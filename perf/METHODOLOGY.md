@@ -163,3 +163,30 @@ GPU/server/native JSON; P2 has the FXPROF / ENTTIME / MEMBENCH lines; MF switche
 - `tools/make_bench_vpk.py`: `--title-id --title --log --banner`: one installable app per experiment with its own
   log, so a suite is installed once and run bubble by bubble without copying files on the Vita.
 - `tools/build_suite.py` + presets `bench/presets/s*.txt`: the isolated test suite (BENCHMARK_PROTOCOL.md).
+
+## 10. Investigation and consolidation (2026-12-08, later)
+
+Details and tables: EXPERIMENT_CATALOG.md. Points that change how measurements are made:
+- **GSC-driven in-run A/B works.** The benchmark script can set `bo1_abtest` mid-run; the engine switches at its next
+  5 s window boundary and logs every switch. Several frame-read settings can be tested in one run, each in its own
+  scene (lever schedule). Between-run comparisons are needed only for map-start settings (the `bo1_mod_*` server
+  options) and command-line tokens.
+- **Prove that a setting applied** before measuring it: the A/B commands include the bare dvar name so the engine
+  echoes the value in force; per-lever counters (flushes/frame, `BO1_FILM on/off`) confirm the effect. A setting
+  with nothing to switch (r_vita_shadows on Kino) is dropped instead of measured.
+- **Workload check per lever**: draws/frame and actors are reported for each lever block, so a lever that changes
+  the work itself shows up.
+- **Analyzer fix: render-thread lines.** The render thread's 5 s lines (GPU time, draw and flush counters) have no
+  level time. The analyzer gave them to the next BO1_FRAMEPERF; at a low frame rate (a Vita3K horde) they are printed
+  just after their own window's FRAMEPERF, so they landed one window late, which inverted a midflush A/B (flushes
+  per frame 0.60 on the 128 side) and made up a -17 % draws difference. They now go to the nearest FRAMEPERF in the
+  log. Re-analysing run 1 and exp1 changes no scene figure (only the whole-run draws/frame, 395 -> 394): on the Vita
+  the lines came in the expected order.
+- **settings.txt wins over the command line** for dvars both set (LOD scale 2 in the release command line, 1 from the
+  user's settings): the log's `settings.txt:` line, not the preset, says what was in force.
+- **Profiler overhead and the benchmark mod** cancel inside an in-run A/B. The script profiler puts the mod's hold
+  loop at 2.1 % of script samples (~0.2 ms of a 50 ms server frame), so the mod's overhead is small; MO and P2 are
+  dropped, P0 is optional.
+- **Vita3K artefacts**: 2 of 141 screenshots showed missing/floating world geometry, in runs with and without
+  experimental settings; Vita3K pictures are not proof of a rendering bug, and visual judgements of a lever are made
+  on the Vita.

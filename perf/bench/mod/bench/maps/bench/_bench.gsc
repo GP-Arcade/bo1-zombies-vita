@@ -160,6 +160,11 @@ bench_main()
 	player FreezeControls( true );
 	flag_clear( "spawn_zombies" );
 	bench_kill_zombies();
+	if ( GetDvar( #"bench_plan" ) == "levers" )
+	{
+		bench_levers( player, t0 );
+		return;
+	}
 	bench_say( "BENCHMARK: do not touch the controls (" + ( cycles * 4 + 1 ) + " min)" );
 
 	for ( cycle = 0; cycle < cycles; cycle++ )
@@ -185,8 +190,82 @@ bench_main()
 		bench_sweep( player, c + 180000, c + 240000 );
 	}
 
+	bench_finish( player );
+}
+
+
+// End of every plan. bench_quit 1 (Vita3K checks only) quits the game 5 s later through the engine's own command
+// path (bo1_abtest runs console commands), so the engine's quit-time reports (BO1_SCRPROF, the script profiler) are
+// written; on the Vita the player quits by hand as before.
+bench_finish( player )
+{
 	flag_clear( "spawn_zombies" );
 	bench_kill_zombies();
 	player FreezeControls( false );
 	bench_say( "BENCH DONE - quit the game (the log is in ux0:data/bo1zombies)" );
+	if ( GetDvar( #"bench_quit" ) == "1" )
+	{
+		wait( 5 );
+		SetDvar( "bo1_abtest", "quit|quit" );
+	}
+}
+
+
+// ---------------------------------------------------------------------------------------------------------------
+// LEVER SCHEDULE (bench_plan levers, 2026-12-08): runtime settings tested one after another, each in the scene it is
+// meant to help, with the engine's own A/B switch. For each block the script writes bo1_abtest
+// "<dvar> <A>,<dvar>|<dvar> <B>,<dvar>" (the bare dvar name makes the engine print its current value, so the log shows
+// the value that was really in force); the engine switches every 5 s window and logs BO1_ABTEST with the commands,
+// so the analyzer can tell lever and side of every window without any marker. At the end of a block the A/B stops
+// and the dvar is set back to A. Blocks: idle (GPU-bound) then, once the horde is at full size, the CPU-bound horde.
+// r_vita_shadows was tried here and removed: no shadow map is ever created on Kino (no "gxm: shadow map" line in any
+// Vita or Vita3K log, nothing in the shadow-map debug view), so it has nothing to switch.
+// Only dvars the engine reads every frame belong here (METHODOLOGY.md, EXPERIMENT_CATALOG.md).
+
+bench_lever_block( player, dvar, a, b, secs )
+{
+	SetDvar( "bo1_abtest", dvar + " " + a + "," + dvar + "|" + dvar + " " + b + "," + dvar );
+	bench_hold( player, 0, GetTime() + secs * 1000 );
+	SetDvar( "bo1_abtest", "" );
+	SetDvar( dvar, a );
+	bench_hold( player, 0, GetTime() + 5000 );
+}
+
+
+bench_zombie_count()
+{
+	zombies = GetAiSpeciesArray( "axis", "all" );
+	if ( !IsDefined( zombies ) )
+	{
+		return 0;
+	}
+	return zombies.size;
+}
+
+
+bench_levers( player, t0 )
+{
+	bench_say( "BENCHMARK LEVERS: do not touch the controls (about 7 min)" );
+	bench_hold( player, 0, t0 );
+
+	bench_say( "LEVERS: idle" );
+	flag_clear( "spawn_zombies" );
+	bench_kill_zombies();
+	bench_hold( player, 0, GetTime() + 5000 );
+	bench_lever_block( player, "r_vita_midflush", "128", "0", 60 );
+	bench_lever_block( player, "r_vita_film", GetDvar( #"r_vita_film" ), "1", 60 );
+
+	bench_say( "LEVERS: horde" );
+	flag_set( "spawn_zombies" );
+	level thread bench_goto_round( 15 );
+	t_end = GetTime() + 120000;
+	while ( bench_zombie_count() < 22 && GetTime() < t_end )
+	{
+		bench_hold( player, 0, GetTime() + 1000 );
+	}
+	bench_hold( player, 0, GetTime() + 10000 );
+	bench_lever_block( player, "bo1_mod_ailod", "0", "1", 60 );
+	bench_lever_block( player, "r_vita_midflush", "128", "0", 60 );
+
+	bench_finish( player );
 }

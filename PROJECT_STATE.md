@@ -11,7 +11,8 @@ Updated 2026-12-08.
 | Zombie Hits 2 to 5 modifiers | n/a (GSC) | PR #1, `converter/data/vita/mods/zombiehits*` | Not hardware-tested |
 | **BENCH** (profiling build) | BOZB00001 | The Sprint-on-Circle eboot with 3 path strings changed (command line from `app0:bench/cmdline.txt`, log `bo1_perf.log`) plus profiling presets. `perf/tools/make_bench_vpk.py`, eboot MD5 `5661ddc0f68928900945b01366b2dd03`, VPK MD5 `1d4b299a0208e33ed15db0f0da433cfa` (p1_standard) | **Physical Vita: installed and ran (run 1, exp1, 2026-12-08)** |
 | **BENCHMARK modifier** | n/a (GSC) | `perf/bench/mod/bench`: fixed scene timeline, `bench_cycles` (1 = quick, 5 min), `bench_noop` overhead switch, log-quiet hold loop (2026-12-08) | 3-cycle version ran on the Vita (run 1, exp1); current version runs in Vita3K with the user's game data |
-| **Test suite** (8 apps) | BOZB00010-17 | `perf/tools/build_suite.py`: one app per isolated test (P0, P1, P2, SF, SP, MF, GX, MO), own bubble and log `perf_<id>.log`, 1 cycle each | Vita3K-checked; **waiting for the hardware runs** |
+| Test suite v1 (8 apps) | BOZB00010-17 | `perf/tools/build_suite.py`: one app per isolated test (P0, P1, P2, SF, SP, MF, GX, MO) | Vita3K-checked; **on hold, superseded by v2** |
+| **Package v2** (LV, LX, optional GX) | BOZB00020, 21 (16) | `build_suite.py ... v2`: GSC-driven lever schedule (`bench_plan levers`), LX adds the exact server paths + scriptperf | Vita3K release gate passed (EXPERIMENT_CATALOG.md); not yet run on the Vita |
 
 ## Performance engineering phase
 
@@ -22,7 +23,8 @@ Directory `perf/`:
 - `METHODOLOGY.md`: validation of the benchmark (cycle consistency, A/B balance, mod overhead, metric reliability,
   differences from play, resolution / GPU question)
 - `PERFORMANCE_BASELINE.md`: run 1 (2026-12-08)
-- `OPTIMIZATION_HISTORY.md`: experiments 1 and 2 and their status
+- `OPTIMIZATION_HISTORY.md`: experiments 1 and 2, the investigation, and their status
+- `EXPERIMENT_CATALOG.md`: every experiment, what it changes, Vita3K evidence, ranked hypotheses, the v2 package
 - `captures/`: one dated folder per hardware capture
 - `tools/`: `setup_toolchain.sh`, `setup_vita3k.sh`, `verify_toolchain.sh`, `vita3k_smoke.sh`, `vita3k_gamedata.sh`,
   `vita3k_run.sh`, `make_bench_vpk.py`, `build_suite.py`, `analyze_perf.py`, `compare_runs.py`, `selftest_analyzer.py`,
@@ -35,11 +37,11 @@ format strings; Vita3K installs and boots the release and BENCH VPKs up to the g
 
 ## Next
 
-1. The user runs the test suite (BENCHMARK_PROTOCOL.md, two sittings) and sends the `perf_*.log` files.
-2. Profiler overhead (P0/P1/P2), run-to-run noise (P1 twice), isolated svfast / scriptperf / midflush results,
-   the GPU pixel probe and the benchmark-mod overhead go into METHODOLOGY.md, PERFORMANCE_BASELINE.md and
-   OPTIMIZATION_HISTORY.md.
-3. Only then more aggressive optimization (the user's 2026-12-08 instruction: a reliable measurement system first).
+1. The user runs LV then LX (BENCHMARK_PROTOCOL.md, "Consolidated package v2", one sitting) and sends
+   `perf_lv.log` and `perf_lx.log`.
+2. Decisions from them: the film pass (visible, the user's call), midflush, ailod, the exact server paths.
+3. Main-thread breakdown in the full horde (the frame-rate limiter there) before any native change
+   (EXPERIMENT_CATALOG.md H5).
 
 ## Settled facts
 

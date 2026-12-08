@@ -24,7 +24,7 @@ What is exact and what is estimated (see perf/BENCHMARK_PROTOCOL.md, "Metric rel
   GPU vertex/pixel ms: the engine's own GPU timing (bo1_vita_gputime). Phase durations of a tile-based GPU, not
     busy time; their method is not documented, so treat as relative indicators.
 """
-import argparse, bisect, collections, csv, json, os, re, statistics, sys
+import argparse, bisect, bisect, collections, csv, json, os, re, statistics, sys
 
 LINE = re.compile(r'^(?:\[\s*([\d.]+)\]\s*)?(BO1_[A-Z0-9_]+)\s?(.*)$')
 GXM = re.compile(r'gxm: frame \d+: .*?drawn (\d+), clears (\d+)')
@@ -80,10 +80,16 @@ def parse(paths):
     events, other, meta = collections.defaultdict(list), [], {'logs': [], 'lines': 0, 'json_errors': 0}
     counters = []
     for run, p in enumerate(paths):
-        pending, cur = [], {}
+        # The render thread's 5 s lines (BO1_GPUTIME, BO1_BUFUSE, the text counters) carry no level time. They are
+        # printed close to the main thread's BO1_FRAMEPERF of the same window, but on another thread: at a good frame
+        # rate just before it, at a low one (Vita3K, heavy horde) just after it. So each is given to the FRAMEPERF
+        # nearest in the log (by line), not simply to the next one (found 2026-12-08 in a Vita3K horde block).
+        fp_lines, rl = [], []      # (line, level_time) of FRAMEPERF; (line, kind, payload) of render-thread lines
+        lineno = 0
         meta['logs'].append({'path': os.path.basename(p), 'bytes': os.path.getsize(p)})
         for raw in open(p, encoding='latin-1'):
             meta['lines'] += 1
+            lineno += 1
             s = raw.rstrip('\r\n')
             for key, pat in (('clocks', 'bo1zombies: clocks:'), ('command_line', 'bo1zombies: command line:'),
                              ('settings', 'bo1zombies: settings.txt:'),
@@ -97,7 +103,7 @@ def parse(paths):
                 meta.setdefault('bench_markers', []).append(s.split('BO1_BENCH', 1)[1].strip())
             g = GXM.search(s)
             if g:
-                cur['gxm_drawn'] = int(g.group(1))
+                rl.append((lineno, 'c', ('gxm_drawn', int(g.group(1)))))
                 continue
             m = LINE.match(s.strip())
             if not m:
@@ -113,14 +119,9 @@ def parse(paths):
                     continue
                 ev['_run'] = run
                 if kind == 'BO1_FRAMEPERF':
-                    for pe in pending:     # the render thread's 5 s lines (BO1_GPUTIME, BO1_BUFUSE, text counters)
-                        pe['_lt'] = ev['level_time']   # carry no level time and come just before the window's FRAMEPERF
-                    if cur:
-                        cur['_lt'], cur['_run'] = ev['level_time'], run
-                        counters.append(cur)
-                    pending, cur = [], {}
+                    fp_lines.append((lineno, ev['level_time']))
                 elif 'level_time' not in ev:
-                    pending.append(ev)
+                    rl.append((lineno, 'e', ev))
                 if ts:
                     ev['_t'] = float(ts)
                 events[kind].append(ev)
@@ -128,19 +129,37 @@ def parse(paths):
             hit = False
             nm = NATIVE_TXT.match(s.strip())
             if nm:
-                cur['native_' + nm.group(1)] = int(nm.group(2))
+                rl.append((lineno, 'c', ('native_' + nm.group(1), int(nm.group(2)))))
                 hit = True
             for k, rx in COUNTER_RES:
                 mm = rx.search(s)
                 if mm:
-                    v = float(mm.group(1))
-                    if k.startswith('heavy_'):
-                        cur[k] = max(cur.get(k, 0), v)     # several HEAVYFRAME lines: keep the heaviest
-                    else:
-                        cur[k] = v
+                    rl.append((lineno, 'c', (k, float(mm.group(1)))))
                     hit = True
             if not hit:
                 other.append(s)
+        if not fp_lines:
+            continue
+        fl = [x[0] for x in fp_lines]
+        per = collections.OrderedDict((lt, {}) for _, lt in fp_lines)
+        for ln, what, payload in rl:
+            i = bisect.bisect_left(fl, ln)
+            if i > 0 and (i == len(fl) or ln - fl[i - 1] < fl[i] - ln):
+                i -= 1
+            lt = fp_lines[i][1]
+            if what == 'e':
+                payload['_lt'] = lt
+            else:
+                k, v = payload
+                cur = per[lt]
+                if k.startswith('heavy_'):
+                    cur[k] = max(cur.get(k, 0), v)     # several HEAVYFRAME lines: keep the heaviest
+                else:
+                    cur[k] = v
+        for lt, cur in per.items():
+            if cur:
+                cur['_lt'], cur['_run'] = lt, run
+                counters.append(cur)
     return events, other, meta, counters
 
 
@@ -328,6 +347,76 @@ def paired_ab(rows, ctx, summary):
     return out
 
 
+LEVER_METRICS = PAIR_METRICS + [('midflush_pf', 'mid-scene flushes/frame (lever check)')]
+
+
+def lever_ab(rows, ctx, ab, summary):
+    """Lever schedule (_bench.gsc bench_plan levers): the GSC sets bo1_abtest to one lever after another, each
+    block alternating that lever's two values every 5 s window. A window counts for a lever only when it ends at
+    one of that lever's switches and the switch before it was the same lever (so it ran wholly on one value);
+    blocks are told apart by their order. Pairs are adjacent windows of one block with opposite sides."""
+    if not ab:
+        return []
+    def lever(cmd):
+        return cmd.split(';')[0].split(',')[0].split(' ')[0] if cmd else ''
+    sw = [(lt, ph, lever(c), c.split(';')[0]) for lt, ph, c in ab]
+    if len({x[2] for x in sw}) < 2:
+        return []   # one lever for the whole run: paired_ab covers it
+    block, blocks, prev = 0, {}, None
+    for x in sw:
+        if prev is None or x[2] != prev[2] or x[0] - prev[0] > 7000:
+            block += 1
+        blocks[x[0]] = block
+        prev = x
+    bylt = {x[0]: x for x in sw}
+    per, seq = {}, []
+    for r in rows:
+        lt = r['level_time']
+        end = [x for x in sw if abs(x[0] - lt) <= 100]
+        before = [x for x in sw if x[0] < lt - 100]
+        if not end or not before or end[0][2] != before[-1][2] or blocks[end[0][0]] != blocks[before[-1][0]]:
+            continue
+        b = before[-1]
+        r['lever'], r['lever_block'], r['lever_side'], r['lever_cmd'] = b[2], blocks[b[0]], 'AB'[b[1]], b[3]
+        per[lt] = summarise([r], ctx)
+        seq.append(r)
+    out = ['', '### Lever schedule A/B (adjacent windows of one lever block, B minus A; mean and 95 % interval)', '',
+           '| block | lever | A | B | metric | A mean | B mean | B-A % | 95 % interval % | pairs |',
+           '|---|---|---|---|---|---|---|---|---|---|']
+    res = {}
+    for blk in sorted({r['lever_block'] for r in seq}):
+        rs = [r for r in seq if r['lever_block'] == blk]
+        pairs = []
+        for x, y in zip(rs, rs[1:]):
+            if x['lever_side'] != y['lever_side']:
+                A, B = (x, y) if x['lever_side'] == 'A' else (y, x)
+                pairs.append((per[A['level_time']], per[B['level_time']]))
+        if len(pairs) < 2:
+            continue
+        ca = next(r['lever_cmd'] for r in rs if r['lever_side'] == 'A')
+        cb = next((r['lever_cmd'] for r in rs if r['lever_side'] == 'B'), '?')
+        acts = [per[r['level_time']].get('actors') for r in rs]
+        acts = [v for v in acts if v is not None]
+        key = '%d %s' % (blk, rs[0]['lever'])
+        res[key] = {'a': ca, 'b': cb, 'windows': len(rs), 'actors_mean': statistics.mean(acts) if acts else None}
+        for k, label in LEVER_METRICS:
+            d = [(b[k], a[k]) for a, b in pairs if a.get(k) is not None and b.get(k) is not None]
+            if len(d) < 2:
+                continue
+            am = statistics.mean(v for _, v in d)
+            bm = statistics.mean(v for v, _ in d)
+            diffs = [bb - aa for bb, aa in d]
+            dm = statistics.mean(diffs)
+            se = statistics.stdev(diffs) / (len(diffs) ** 0.5) * (2 ** 0.5)
+            pc = 100.0 * dm / am if am else 0.0
+            lo, hi = (100.0 * (dm - 1.96 * se) / am, 100.0 * (dm + 1.96 * se) / am) if am else (0, 0)
+            res[key][k] = {'a': am, 'b': bm, 'pct': pc, 'ci_pct': [lo, hi], 'pairs': len(d)}
+            out.append('| %d | %s | %s | %s | %s | %.2f | %.2f | %+.1f | %+.1f .. %+.1f | %d |' % (
+                blk, rs[0]['lever'], ca, cb, label, am, bm, pc, lo, hi, len(d)))
+    summary['_lever_ab'] = res
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('logs', nargs='+')
@@ -498,7 +587,10 @@ def main():
                     m = statistics.mean(vv)
                     sp = 100.0 * (max(vv) - min(vv)) / m if m else 0.0
                     md.append('| %s | %s | %s | %.1f |' % (name, label, ' / '.join('%.1f' % v for v in vv), sp))
-        if ab and not a.no_timeline:
+        lev = lever_ab(rows, ctx, ab, summary)
+        if lev:
+            md += lev
+        elif ab and not a.no_timeline:
             md += paired_ab(rows, ctx, summary)
         md += ['', 'Notes: scene rows leave out each scene\'s first 5 s window (warm-up) and windows that straddle '
                'two scenes. p50/p99 are medians of the engine\'s per-window values; max is the worst window. p95 is '

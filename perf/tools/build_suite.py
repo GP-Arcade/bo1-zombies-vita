@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Build the methodology test suite: one BENCH app per preset, each with its own title ID, LiveArea bubble and log.
 
-Usage: python3 build_suite.py <sprint-circle base.vpk> <out dir>
+Usage: python3 build_suite.py <sprint-circle base.vpk> <out dir> [v1|v2]
+v1 (default): the 8-app methodology suite of 2026-12-08 (on hold, superseded by v2).
+v2: the consolidated hardware package (EXPERIMENT_CATALOG.md): LV and LX run the lever schedule (bench_plan levers),
+LX with the exact server paths and scriptperf on for the whole run; GX is the optional GPU probe.
 Writes <out dir>/bo1zombies-SUITE-<id>.vpk for every entry of SUITE and <out dir>/SUITE_MANIFEST.txt (title IDs, logs,
 presets, MD5s). The base VPK is only read. All apps run the BENCHMARK modifier for 1 cycle (about 5 minutes).
 """
@@ -20,14 +23,23 @@ SUITE = [
     ('MO', 'BOZB00017', 's7_mo', 'benchmark-mod overhead: bench_noop 0 / 1 every 5 s (read idle and horde only)'),
 ]
 
+SUITE_V2 = [
+    ('LV', 'BOZB00020', 's8_lv', 'release settings + profiler; lever schedule: idle midflush 128/0, film <yours>/1; '
+                                 'full horde ailod 0/1, midflush 128/0 (in-run A/B per lever). Reference for LX'),
+    ('LX', 'BOZB00021', 's9_lx', 'as LV + exact server paths (sectorlist, moveaway, teammove, sentientcopy, entcontents, '
+                                 'sentientscan, entboxcache = 1) + scriptperf 1 for the whole run (compare with LV)'),
+    ('GX', 'BOZB00016', 's6_gx', 'optional GPU probe: bo1_vita_gpuexp modes 0 / 2 (normal / 32x32 picture) every ~6 s'),
+]
+
 
 def main():
     base, out = sys.argv[1], sys.argv[2]
+    suite = SUITE_V2 if len(sys.argv) > 3 and sys.argv[3] == 'v2' else SUITE
     os.makedirs(out, exist_ok=True)
     lines = ['BO1 Zombies BENCH test suite (built from %s, MD5 %s)' % (
         os.path.basename(base), hashlib.md5(open(base, 'rb').read()).hexdigest()), '',
         'id  title ID   bubble name          log (ux0:data/bo1zombies/)   preset   VPK MD5', '']
-    for i, tid, preset, what in SUITE:
+    for i, tid, preset, what in suite:
         vpk = os.path.join(out, 'bo1zombies-SUITE-%s.vpk' % i)
         log = 'perf_' + i.lower()
         subprocess.run([sys.executable, os.path.join(HERE, 'make_bench_vpk.py'), base, vpk, '--preset', preset,

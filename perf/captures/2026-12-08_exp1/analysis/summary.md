@@ -13,7 +13,7 @@ A/B test (bo1_abtest): 155 switches; phase 0 = A, 1 = B; commands seen: 0: r_vit
 
 | group | scene | windows | frames | avg fps | p50 ms | p95 ms (est.) | p99 ms | max ms | >33 ms % | server ms/frame | server p99 | script ms | trace ms | actor ms | actors | GPU vertex ms | GPU pixel ms | GPU done ms | GPU-wait ms/frame | draws/frame | world draws/frame | tris (heaviest frame) | midflush/frame | pretess wait ms/frame | fx elems updated/frame | main CPU % | render CPU % | server CPU % | jobs CPU % (2 thr) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| all | all windows | 155 | 29352 | 37.7 | 26.7 | 37.3 | 37.1 | 3833.4 | 10.9 | 21.8 | 32.2 | 4.12 | 2.91 | 1.65 | 10.2 | 6.1 | 18.2 | 24.3 | 8.9 | 405 | 141 | 115497 | 3.2 | 2.02 | 105 | 82 | 50 | 46 | 47 |
+| all | all windows | 155 | 29352 | 37.7 | 26.7 | 37.3 | 37.1 | 3833.4 | 10.9 | 21.8 | 32.2 | 4.12 | 2.91 | 1.65 | 10.2 | 6.1 | 18.2 | 24.3 | 8.9 | 405 | 141 | 115496 | 3.2 | 2.02 | 105 | 82 | 50 | 46 | 47 |
 | all cycles | idle | 18 | 3334 | 36.9 | 27.1 | 31.8 | 35.7 | 60.7 | 1.5 | 11.6 | 19.3 | 1.93 | 0.72 | 0.05 | 0.0 | 7.9 | 22.8 | 30.6 | 12.7 | 495 | 182 | 128424 | 3.9 | 3.67 | 109 | 67 | 53 | 27 | 46 |
 | all cycles | sweep | 30 | 6732 | 44.8 | 22.9 | 29.0 | 30.6 | 54.3 | 0.5 | 11.3 | 18.4 | 1.87 | 0.60 | 0.00 | 0.0 | 7.9 | 19.2 | 27.0 | 14.3 | 249 | 96 | 69750 | 1.9 | 3.62 | 80 | 67 | 36 | 26 | 38 |
 | all cycles | horde | 42 | 7170 | 34.0 | 30.2 | 40.6 | 41.3 | 70.9 | 26.3 | 24.5 | 35.8 | 4.61 | 3.37 | 2.10 | 13.5 | 5.4 | 18.5 | 23.9 | 6.4 | 530 | 183 | 146681 | 4.1 | 1.17 | 123 | 82 | 55 | 54 | 49 |

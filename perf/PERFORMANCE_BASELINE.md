@@ -35,6 +35,13 @@ in runs 2 and 3: it may be memory or entity growth over a long session, or chanc
 | horde | 23.1 (5.1 + 18.1) | 6.1 | 82 / 55 / 55 / 25 / 25 / 14 | 256 | 26.6 (15 actors) |
 | horde + sweep | 16.3 (4.0 + 12.3) | 2.1 | 90 / 42 / 78 / 27 / 27 / 15 | 279 | 37.8 (24 actors) |
 
+Full horde (windows with 22+ zombies, run 1): 29.5 fps, main thread ~30.7 ms/frame. Server frame 40.7 ms mean
+(level time 262 s): script 9.2, trace 7.0, builtins 4.3, actor 4.1, anim 3.9, physics 2.8, snapshot build+write 4.5,
+entities 2.4. Job timers per rendered frame (5 s window, 185 frames): r_dpvs_entity 2.7 ms, dobj_skin 2.2, dobj_skel
+2.2, fx_update 2.2, fx_draw 2.0, updatesound_worker 2.0, r_add_sceneent 1.0; client packet entities ~420 a frame,
+~3.6 ms (BO1_ACTORTIME packet_ms). These locate the main-thread work only partly (jobs also run on jq0/jq1); a
+main-thread breakdown is the next measurement before any native change (EXPERIMENT_CATALOG.md H5).
+
 "Backend waiting for the GPU" is render-backend stage 12 of `BO1_RBTIME`. Stage names are not printed; treating
 stage 12 as a GPU wait is an inference from it shrinking as the GPU time falls. "GPU done" is measured from the
 scene's start, so it can exceed the frame interval when frames overlap. Read it as how much GPU work there is, not as

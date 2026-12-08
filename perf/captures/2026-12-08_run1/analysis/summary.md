@@ -11,7 +11,7 @@ Benchmark mod log lines (SetClientViewAngle): 14950
 
 | group | scene | windows | frames | avg fps | p50 ms | p95 ms (est.) | p99 ms | max ms | >33 ms % | server ms/frame | server p99 | script ms | trace ms | actor ms | actors | GPU vertex ms | GPU pixel ms | GPU done ms | GPU-wait ms/frame | draws/frame | world draws/frame | tris (heaviest frame) | midflush/frame | pretess wait ms/frame | fx elems updated/frame | main CPU % | render CPU % | server CPU % | jobs CPU % (2 thr) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| all | all windows | 159 | 30893 | 38.8 | 26.3 | 36.7 | 37.0 | 3831.4 | 9.9 | 22.1 | 32.8 | 4.45 | 2.87 | 1.63 | 10.1 | 5.6 | 17.3 | 22.9 | 8.7 | 395 | 137 | 109281 | 3.1 | 1.74 | 102 | 85 | 50 | 45 | 46 |
+| all | all windows | 159 | 30893 | 38.8 | 26.3 | 36.7 | 37.0 | 3831.4 | 9.9 | 22.1 | 32.8 | 4.45 | 2.87 | 1.63 | 10.1 | 5.6 | 17.3 | 22.9 | 8.7 | 394 | 137 | 109298 | 3.1 | 1.74 | 102 | 85 | 50 | 45 | 46 |
 | all cycles | idle | 18 | 3384 | 37.5 | 26.7 | 31.6 | 35.4 | 54.5 | 1.3 | 11.6 | 19.2 | 1.93 | 0.73 | 0.05 | 0.0 | 7.5 | 22.4 | 29.9 | 12.3 | 499 | 182 | 126025 | 3.9 | 3.35 | 109 | 68 | 54 | 27 | 47 |
 | all cycles | sweep | 30 | 6841 | 45.5 | 22.3 | 28.6 | 29.0 | 58.0 | 0.5 | 11.3 | 17.9 | 1.87 | 0.61 | 0.00 | 0.0 | 7.5 | 18.9 | 26.3 | 13.8 | 252 | 96 | 67386 | 2.0 | 3.41 | 80 | 68 | 37 | 26 | 38 |
 | all cycles | horde | 42 | 7215 | 34.3 | 30.4 | 40.4 | 41.1 | 72.3 | 25.8 | 24.7 | 36.4 | 4.99 | 3.32 | 2.06 | 13.6 | 5.1 | 18.1 | 23.1 | 6.1 | 531 | 182 | 143640 | 4.1 | 1.00 | 123 | 82 | 55 | 55 | 49 |

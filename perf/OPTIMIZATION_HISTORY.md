@@ -55,3 +55,16 @@ isolated test suite (BENCHMARK_PROTOCOL.md, "Methodology test suite"): SF (svfas
 valid as a first hardware check of the 1-cycle mode and of midflush with svfast and scriptperf on; if it is run, its
 log is analysed too. Experiment 1's scriptperf result was a single between-run comparison (run 1 against exp1's A
 windows, different resolutions); SP repeats it in isolation. No lever is kept until the suite confirms it.
+
+## Investigation and consolidated package v2 (2026-12-08)
+
+The user paused the 8-app suite and asked for an investigation first. Results (EXPERIMENT_CATALOG.md):
+- Every suite setting was decoded and checked in Vita3K for whether it really applies. midflush, film and ailod
+  switch at run time; svfast/scriptperf and the other `bo1_mod_*` server options apply at map start;
+  `r_vita_shadows` has nothing to switch on Kino (no shadow map is ever created) and is rejected for Kino.
+- The exact server paths pass their own verify modes in Vita3K with 0 mismatches over millions of checks.
+- The script profiler shows no GSC hot spot (top function 5 % of script samples), so GSC rewrites are low priority.
+- The 8 apps are replaced by 2 (LV, LX) plus an optional GX: one GSC-driven lever schedule per run, LX adding the
+  exact server paths and scriptperf for the whole run. Built 2026-12-08, Vita3K release gate in
+  EXPERIMENT_CATALOG.md section 2. **No lever is kept yet**; the first decision expected from LV is the film pass
+  (a visible trade-off the user decides on).

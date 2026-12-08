@@ -34,7 +34,23 @@ Presets with `+set bench_cycles 1` (from exp2 on) run one cycle instead of three
 in-run A/B effects of about 3 % or more (noise measured from exp1). Use the full 3-cycle run for
 baselines and for effects smaller than that.
 
-## Methodology test suite (2026-12-08): one app per test
+## Consolidated package v2 (2026-12-08, current): two apps, one sitting
+
+Built by `tools/build_suite.py <base.vpk> <out> v2` (EXPERIMENT_CATALOG.md section 3). Install **LV** (BOZB00020)
+and **LX** (BOZB00021) and the new `bench-mod.zip` (it adds the lever schedule). Each run: tap the bubble, Kino,
+BENCHMARK modifier only, hands off until BENCH DONE (about 7 minutes: idle levers, then the horde builds up to 22+
+zombies, then the horde levers), quit. Order: LV, then LX, Vita cool at the start of each. Optional third: GX
+(BOZB00016). Copy `ux0:data/bo1zombies/perf_lv.log` and `perf_lx.log` (and `perf_gx.log`).
+
+Lever schedule (`+set bench_plan levers`): the GSC writes `bo1_abtest` for one lever after another, each for 60 s
+(12 windows) in the scene it is meant to help: idle `r_vita_midflush 128|0`, `r_vita_film <yours>|1`; full horde
+(after at least 22 zombies are up, or 120 s) `bo1_mod_ailod 0|1`, `r_vita_midflush 128|0`. The log shows every
+switch and the value in force. `analyze_perf.py` pairs adjacent windows within each block ("Lever schedule A/B").
+LX also runs the exact server paths and scriptperf for the whole run; compare its A windows and horde with LV's.
+For Vita3K checks only, `+set bench_quit 1` quits the game 5 s after BENCH DONE (the engine writes its quit-time
+reports, such as the script profiler's).
+
+## Methodology test suite (2026-12-08): one app per test (on hold, superseded by v2 above)
 
 Built by `tools/build_suite.py` into `/mnt/project-files/perf-bench/suite/` (manifest with MD5s:
 `SUITE_MANIFEST.txt`). Eight separate apps, each with its own LiveArea bubble (**BO1Z BENCH P1**, ... with a red

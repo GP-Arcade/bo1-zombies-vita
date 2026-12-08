@@ -63,6 +63,13 @@ What Vita3K showed on 2026-12-08:
   expected without firmware.
 - Vita3K frame rates are never used as performance data.
 
+Since 2026-12-08 (with the user's game data): config `resolution-multiplier: 0.5`, `v-sync: false`, one instance
+at a time (two in parallel ran at ~4 fps). `vita3k_run.sh <TID> <secs> "<extra cmdline>" <shot s>` boots a BENCH app
+straight into Kino with extra command-line words, takes screenshots and copies every new log. Useful extra words:
+`+dvardump` (all dvars at ~20 s), mode-2 verify dvars (`bo1_mod_sectorlist 2` ...: exactness reports),
+`bo1_vita_scrprof 1` (script profiler; its BO1_SCRFUNC table at start and BO1_SCRPOS samples at quit),
+`bo1_entclassprof 1` (server entity loop by class), `r_vita_shadowdebug 1`, `bench_plan levers`, `bench_quit 1`.
+
 ## Debugging and profiling tools evaluated
 
 | Tool | Verdict |
