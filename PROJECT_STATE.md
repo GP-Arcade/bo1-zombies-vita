@@ -9,7 +9,7 @@ Updated 2026-12-08.
 | Upstream 1.0 release VPK | BOZM00001 | Voyd282 release (VPK MD5 `97d89853...`, eboot `dfe0bbdf...`) | Upstream |
 | **Sprint on Circle** (current baseline) | BOZM00001 | Eboot binary patch (`patch_sprint_circle.py`, eboot MD5 `42b85f135813c96b7a701e44d94fb348`), kept in the project files, `sprint-circle/` | **Physical Vita: works (user, 2026-12-08)** |
 | Zombie Hits 2 to 5 modifiers | n/a (GSC) | PR #1, `converter/data/vita/mods/zombiehits*` | Not hardware-tested |
-| **BENCH** (profiling build) | BOZB00001 | The Sprint-on-Circle eboot with 3 path strings changed (command line from `app0:bench/cmdline.txt`, log `bo1_perf.log`) plus profiling presets. `perf/tools/make_bench_vpk.py`, eboot MD5 `5661ddc0f68928900945b01366b2dd03`, VPK MD5 `6eeabd78c7ec19993707d9938cc76c55` (p1_standard) | Builds reproducibly; Vita3K boots it and engine init reaches the game-data load; **not yet run on hardware** |
+| **BENCH** (profiling build) | BOZB00001 | The Sprint-on-Circle eboot with 3 path strings changed (command line from `app0:bench/cmdline.txt`, log `bo1_perf.log`) plus profiling presets. `perf/tools/make_bench_vpk.py`, eboot MD5 `5661ddc0f68928900945b01366b2dd03`, VPK MD5 `1d4b299a0208e33ed15db0f0da433cfa` (p1_standard) | Builds reproducibly; Vita3K boots it and engine init reaches the game-data load; **not yet run on hardware** |
 | **BENCHMARK modifier** | n/a (GSC) | `perf/bench/mod/bench`: fixed 3-cycle scene timeline | Not compiled or run anywhere yet (no GSC compiler in the cloud; the engine compiles it at map load) |
 
 ## Performance engineering phase

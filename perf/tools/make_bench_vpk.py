@@ -92,7 +92,7 @@ def banner_icon(png):
     except ImportError:
         print('warning: Pillow missing, icon0.png left as it is', file=sys.stderr)
         return png
-    im = Image.open(io.BytesIO(png)).convert('RGB')     # 8-bit RGB: 16-bit PNGs fail to install (0x8010113D)
+    im = Image.open(io.BytesIO(png)).convert('RGB')
     w, h = im.size
     dr = ImageDraw.Draw(im)
     dr.rectangle([0, h - 30, w, h], fill=(200, 30, 30))
@@ -102,8 +102,11 @@ def banner_icon(png):
         f = ImageFont.load_default()
     tw = dr.textlength('BENCH', font=f)
     dr.text(((w - tw) / 2, h - 28), 'BENCH', fill=(255, 255, 255), font=f)
+    # LiveArea PNGs must be 8-bit INDEXED (palette) like the originals: a truecolor RGB icon0.png makes the
+    # install fail with 0x8010113D (seen on hardware 2026-12-08)
+    im = im.quantize(colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
     b = io.BytesIO()
-    im.save(b, 'PNG')
+    im.save(b, 'PNG', optimize=True)
     return b.getvalue()
 
 
@@ -135,7 +138,12 @@ def main():
         put(zout, 'bench/cmdline.txt', presets[a.preset])
         for k, v in presets.items():
             put(zout, 'bench/presets/%s.txt' % k, v)
-    eb = zipfile.ZipFile(a.out).read('eboot.bin')
+    zchk = zipfile.ZipFile(a.out)
+    for n in zchk.namelist():   # every LiveArea/system PNG must stay 8-bit palette, as in the base VPK
+        if n.startswith('sce_sys/') and n.endswith('.png'):
+            png = zchk.read(n)
+            assert png[24] == 8 and png[25] == 3, (n, 'not 8-bit indexed PNG: depth %d color type %d' % (png[24], png[25]))
+    eb = zchk.read('eboot.bin')
     print('wrote', a.out, 'preset', a.preset, 'eboot md5', hashlib.md5(eb).hexdigest(),
           'vpk md5', hashlib.md5(open(a.out, 'rb').read()).hexdigest())
 
