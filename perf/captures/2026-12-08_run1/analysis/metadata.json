@@ -1,0 +1,47 @@
+{
+ "logs": [
+  {
+   "path": "bo1_perf.log",
+   "bytes": 5871444
+  }
+ ],
+ "lines": 53621,
+ "json_errors": 0,
+ "clocks": "bo1zombies: clocks: cpu 444 MHz, bus 222 MHz, gpu 111 -> 222 MHz, gpu crossbar 111 -> 166 MHz",
+ "command_line": "bo1zombies: command line: +set bo1_zombies 1 +set bo1_headless_client 1 +set com_maxfps 60 +set ragdoll_enable 0 +set cg_mod_asyncServer 1 +set sm_enable 0 +set r_depthPrepass 0 +set bo1_mod_ailod 0 +set bo1_mod_svfast 0 +set bo1_mod_scriptperf 0 +set r_lodScaleRigid 2 +set r_lodScaleSkinned 2 +set r_gfxopt_dynamic_foliage 0 +set bo1_frameperf 1 +set bo1_vita_gputime 1 +set bo1_mod_svprof 1 +set bo1_native_prof 1  +set logfile 0 +set net_ip 127.0.0.1 +set r_fullscreen 0 +set r_customMode 640x368 +set r_aaSamples 1 +set r_picmip_manual 1 +set r_picmip 0 +set r_picmip_bump 0 +set r_picmip_spec 0 +set fs_b ux0:data/bo1zombies +set fs_h ux0:data/bo1zombies",
+ "free_mem": "bo1zombies: 227 MB free user memory before the zone pool",
+ "zone_pool": "PMem_Init: zone pool 201 MB (227 MB free, 26 MB kept free)",
+ "engine_build": "7.0.61 CL(794515) CODPCAB-V64 Fri Nov 05 11:33:52 2010 COD_T5_R MP build win-x86 Nov    5 2010",
+ "t0_source": "default 30000 (no BO1_BENCH marker in the log)",
+ "t0": 30000,
+ "event_counts": {
+  "BO1_ACTORTIME": 159,
+  "BO1_BUFUSE": 171,
+  "BO1_CLOCKCOST": 1,
+  "BO1_D3DCOUNT": 159,
+  "BO1_EVWAIT": 159,
+  "BO1_FRAMEFIRST": 1,
+  "BO1_FRAMEHITCH": 4000,
+  "BO1_FRAMEPERF": 159,
+  "BO1_FRAMERUN": 157,
+  "BO1_FXSTAT": 159,
+  "BO1_GPUTIME": 169,
+  "BO1_GPUWAIT": 159,
+  "BO1_JQSPIN": 159,
+  "BO1_JQSPIN2": 159,
+  "BO1_JQTIME": 159,
+  "BO1_NATIVE": 318,
+  "BO1_RBTIME": 159,
+  "BO1_SCRIPTLOAD": 2,
+  "BO1_SNAPTIME": 159,
+  "BO1_SOUNDMIX": 85,
+  "BO1_SVBUILTINS": 151,
+  "BO1_SVHITCH": 15194,
+  "BO1_SVPROF": 151,
+  "BO1_SVSCRIPT": 151,
+  "BO1_THREADCPU": 159,
+  "BO1_ZONELOAD": 26,
+  "BO1_ZONELOAD_TYPES": 26
+ },
+ "non_json_bo1_lines": 9377
+}

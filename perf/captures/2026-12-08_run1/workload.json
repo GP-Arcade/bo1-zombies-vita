@@ -1,0 +1,5 @@
+{"evidence": "hardware capture", "run": 1, "vita_model": "not reported", "firmware": "not reported",
+ "app": "BO1 Zombies BENCH BOZB00001, VPK 1d4b299a0208e33ed15db0f0da433cfa, eboot 5661ddc0f68928900945b01366b2dd03",
+ "preset": "p1_standard", "map": "zombie_theater", "modifiers": ["bench"], "t0_ms": 30000,
+ "settings": "from settings.txt in the log: bo1_vita_res 640, HD MODE on (hdmodels/worldlight/shadows 1), r_vita_film 2",
+ "received": "2026-12-08 09:26 UTC via the project thread"}

@@ -23,6 +23,7 @@ BUDGET_MS = 1000.0 / 60    # com_maxfps 60 in the release cmdline.txt
 def parse(paths):
     events, other, meta = collections.defaultdict(list), [], {'logs': [], 'lines': 0, 'json_errors': 0}
     for run, p in enumerate(paths):
+        pending = []
         meta['logs'].append({'path': os.path.basename(p), 'bytes': os.path.getsize(p)})
         for raw in open(p, encoding='latin-1'):
             meta['lines'] += 1
@@ -47,6 +48,12 @@ def parse(paths):
                     other.append(s)
                     continue
                 ev['_run'] = run
+                if kind == 'BO1_FRAMEPERF':
+                    for pe in pending:     # the render thread's 5 s lines (BO1_GPUTIME, BO1_BUFUSE, ...) carry no
+                        pe['_lt'] = ev['level_time']   # level time and come just before the window's FRAMEPERF
+                    pending = []
+                elif 'level_time' not in ev:
+                    pending.append(ev)
                 if ts:
                     ev['_t'] = float(ts)
                 events[kind].append(ev)
@@ -191,6 +198,44 @@ def main():
             s = summarise(sel)
             summary['%s/%s' % (g, ph)] = s
             md.append('| %s | %s | ' % (g, ph) + ' | '.join(fmt(s.get(c)) for c in cols) + ' |')
+        md += ['', '### Where the time goes (per phase, means over windows)', '',
+               '| group | phase | GPU done ms | GPU vertex ms | GPU pixel ms | backend GPU-wait ms/frame (RB stage 12) | '
+               'thread CPU % (main / backend / server / jq0 / jq1 / mixer) | server ms max (median) | job wait ms/frame |',
+               '|---|---|---|---|---|---|---|---|---|']
+        def ctx(kind):
+            out = {}
+            for ev in events.get(kind, []):
+                lt = ev.get('level_time', ev.get('_lt'))
+                if lt is not None:
+                    out.setdefault(lt, ev)
+            return out
+        gpu, rbt, thr, jq = ctx('BO1_GPUTIME'), ctx('BO1_RBTIME'), ctx('BO1_THREADCPU'), ctx('BO1_JQSPIN2')
+        def mean(v):
+            v = [x for x in v if x is not None]
+            return statistics.mean(v) if v else None
+        extra = {}
+        for (g, ph), sel in groups.items():
+            lts = [r['level_time'] for r in sel]
+            G = [gpu.get(lt) for lt in lts]
+            row = {
+                'gpu_done': mean([e['done_ms'] for e in G if e]),
+                'gpu_vert': mean([e['vertices_done_ms'] for e in G if e]),
+                'gpu_pix': mean([e['pixel_phase_ms'] for e in G if e]),
+                'rb12': mean([rbt[lt]['stage_ms'][12] / max(rbt[lt]['frames'], 1) for lt in lts
+                              if lt in rbt and len(rbt[lt].get('stage_ms', [])) > 12]),
+                'sv': statistics.median(r['sv_ms_max'] for r in sel),
+                'jq': mean([jq[lt]['wait_ms'] / max(jq[lt]['frames'], 1) for lt in lts if lt in jq]),
+            }
+            pcts = []
+            for t in ('main', 'backend', 'server', 'jq0', 'jq1', 'mixer'):
+                pcts.append(mean([100.0 * thr[lt]['cpu_ms'].get(t, 0) / max(thr[lt]['window_ms'], 1) for lt in lts if lt in thr]))
+            row['threads'] = pcts
+            extra['%s/%s' % (g, ph)] = row
+            md.append('| %s | %s | %s | %s | %s | %s | %s | %s | %s |' % (
+                g, ph, fmt(row['gpu_done']), fmt(row['gpu_vert']), fmt(row['gpu_pix']), fmt(row['rb12']),
+                ' / '.join('%.0f' % x if x is not None else '-' for x in pcts), fmt(row['sv']), fmt(row['jq'])))
+        with open(os.path.join(a.out, 'summary_extra.json'), 'w') as f:
+            json.dump(extra, f, indent=1)
         with open(os.path.join(a.out, 'summary.json'), 'w') as f:
             json.dump(summary, f, indent=1)
         md += ['', 'Notes: per-phase rows leave out each phase\'s first 5 s window (warm-up) and windows that straddle '
