@@ -1,0 +1,5 @@
+type modifier
+name ZOMBIE HITS 3
+description Ordinary zombies down you on their 3rd hit in a row, or 5 with Juggernog; the count starts again once your health is back to full. Dogs, special enemies, fire and explosions are unchanged. Tick one: with two, the higher wins.
+maps original
+order 51
