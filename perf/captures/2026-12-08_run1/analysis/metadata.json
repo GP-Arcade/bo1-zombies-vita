@@ -43,5 +43,6 @@
   "BO1_ZONELOAD": 26,
   "BO1_ZONELOAD_TYPES": 26
  },
- "non_json_bo1_lines": 9377
+ "non_json_bo1_lines": 9377,
+ "abtest_switches": 0
 }

@@ -28,6 +28,8 @@ for lt in range(5000, 30000 + 3 * 240000 + 20000, 5000):
         s = re.sub(r'"level_time":\d+', '"level_time":%d' % lt, s)
         s = s.replace('"first":[', '"first":[').replace('[%s]', '[]')
         lines.append(ts + s)
+    ph = (lt // 5000) % 2
+    lines.append('BO1_ABTEST {"level_time":%d,"next_phase":%d,"commands":"%s"}' % (lt, ph, 'r_vita_fastlmap %d' % ph))
 os.makedirs(out, exist_ok=True)
 open(os.path.join(out, 'synthetic_bo1_perf.log'), 'w').write('\n'.join(lines) + '\n')
 r = subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), 'analyze_perf.py'),
@@ -39,4 +41,7 @@ m = json.load(open(os.path.join(out, 'analysis', 'metadata.json')))
 assert m['json_errors'] == 0, m
 for k in ('BO1_FRAMEPERF', 'BO1_GPUTIME', 'BO1_CLIENTPERF', 'BO1_THREADCPU', 'BO1_SOUNDMIX'):
     assert m['event_counts'].get(k, 0) > 100, (k, m['event_counts'])
+assert m['abtest_switches'] > 100
+md = open(os.path.join(out, 'analysis', 'summary.md')).read()
+assert '| ab A | idle |' in md and '| ab B | horde |' in md, 'A/B groups missing'
 print('SELFTEST PASS', m['event_counts'])

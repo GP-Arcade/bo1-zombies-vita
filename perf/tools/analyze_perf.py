@@ -153,14 +153,19 @@ def main():
         f.write('\n'.join(other) + ('\n' if other else ''))
 
     fp = events.get('BO1_FRAMEPERF', [])
+    ab = sorted((e['level_time'], e['next_phase'], e.get('commands', '')) for e in events.get('BO1_ABTEST', []))
+    meta['abtest_switches'] = len(ab)
     rows = []
     for ev in fp:
         r = dict(ev)
+        # bo1_abtest: a BO1_ABTEST line ends a window and names the phase of the NEXT window(s)
+        prev = [x for x in ab if x[0] < ev['level_time']]
+        r['ab'] = ('A' if prev[-1][1] == 0 else 'B') if prev else None
         ph = None if a.no_timeline else phase_of(ev.get('level_time', -1), t0)
         r['cycle'], r['phase'], r['warmup'] = (ph if ph else (None, None, None))
         rows.append(r)
     if rows:
-        keys = ['_run', '_t', 'cycle', 'phase', 'warmup'] + [k for k in rows[0] if k not in ('_run', '_t', 'cycle', 'phase', 'warmup')]
+        keys = ['_run', '_t', 'cycle', 'phase', 'warmup', 'ab'] + [k for k in rows[0] if k not in ('_run', '_t', 'cycle', 'phase', 'warmup', 'ab')]
         with open(os.path.join(a.out, 'frameperf.csv'), 'w', newline='') as f:
             w = csv.DictWriter(f, keys, extrasaction='ignore')
             w.writeheader()
@@ -174,6 +179,9 @@ def main():
           'Engine: %s' % meta.get('engine_build', '?'),
           'Frame budget: %.2f ms (com_maxfps 60). Benchmark T0 = %d ms (%s).' % (BUDGET_MS, t0, meta['t0_source']),
           'Events: ' + ', '.join('%s %d' % kv for kv in meta['event_counts'].items()), '']
+    if ab:
+        md += ['A/B test (bo1_abtest): %d switches; phase 0 = A, 1 = B; commands seen: %s' % (
+            len(ab), '; '.join(sorted({'%d: %s' % (x[1], x[2]) for x in ab}))), '']
     if not rows:
         md.append('**No BO1_FRAMEPERF lines**: the profiler did not run or the log is not from the BENCH app.')
     else:
@@ -188,6 +196,12 @@ def main():
                     sel = [r for r in rows if r['phase'] == name and r['cycle'] == c and not r['warmup']]
                     if sel:
                         groups[('cycle %d' % c, name)] = sel
+            if ab:
+                for name, _, _ in PHASES:
+                    for side in 'AB':
+                        sel = [r for r in rows if r['phase'] == name and not r['warmup'] and r['ab'] == side]
+                        if sel:
+                            groups[('ab ' + side, name)] = sel
         cols = ['windows', 'frames', 'fps_mean', 'fps_min_window', 'ms_p50_median', 'ms_p99_median', 'ms_p99_worst',
                 'ms_max', 'over16_pct', 'over33_pct', 'hitches', 'window_fps_cv_pct', 'gpu_ms_p50_median',
                 'gpu_ms_p99_median', 'gpu_ms_max_worst', 'present_ms_max_worst', 'sv_ms_max_worst',

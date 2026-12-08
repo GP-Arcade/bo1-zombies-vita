@@ -1,6 +1,19 @@
 # Optimization history
 
-No optimizations yet. None will be made before a hardware baseline exists (PERFORMANCE_BASELINE.md).
+No optimization kept yet. Baseline: run 1 (2026-12-08, PERFORMANCE_BASELINE.md). The user approved starting with one
+baseline run (2026-12-08), so the baseline's run-to-run spread comes from its 3 cycles (1 to 3 %).
+
+## Experiment 1 (built 2026-12-08, waiting for the hardware run)
+
+`bo1zombies-BENCH-exp1.vpk` (preset `x1_fastlmap_ab_scriptperf`, VPK MD5 `5a12e50a10391681514273efb88c64db`, same
+eboot `5661ddc0...`). One run of the standard BENCHMARK scenario tests two independent changes:
+
+| Lever | Why (evidence) | How it is measured | Risk |
+| --- | --- | --- | --- |
+| `r_vita_fastlmap 1` (default 0): world lightmap shading in half precision with a cheaper direction weight | idle and sweep are GPU-bound with 19 to 22 ms of pixel work, and the world surfaces fill most of those views | **Within the run**: `bo1_abtest "r_vita_fastlmap 0\|r_vita_fastlmap 1"` switches every 5 s window (`ab A` against `ab B` rows), which cancels drift | Slight lighting change on world surfaces, to be judged by eye (it would show as a lighting change every 5 s) |
+| `bo1_mod_scriptperf 1` (release 0): the author's native rewrite of zombie-script crowd loops (`get_enemy_count`, `find_flesh` crowd count) "with the same result" | the horde is CPU-bound (3 cores ~93 %); GSC script is the largest server cost (8.3 of 37.8 ms) | **Between runs**: exp1's `ab A` windows (fastlmap 0, as in run 1) against run 1, mainly horde and horde+sweep server ms, main/server CPU and fps; the log's `bo1_mod_scriptperf: ... rewritten` lines show whether it applied on Kino | The author calls it exact. The A/B is between runs, so only changes clearly above the 1 to 3 % cycle spread count |
+
+Keep a lever only if it is a clear gain in its target scenes with no visible or gameplay regression.
 
 Each entry will record: the hypothesis and the profiling evidence behind it; the change (dvar setting, `cmdline.txt`
 option, GSC change, or eboot binary patch with its script); the build identifier; before and after captures (folder
