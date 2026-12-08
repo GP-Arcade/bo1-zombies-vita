@@ -76,3 +76,20 @@ One change at a time, measured either as separate BENCH runs (three each, same c
 - Vita3K results are never performance data. The cloud cannot reach the Vita, so every hardware number in this
   project comes from a log you ran.
 - Never use `2 = verify` modes or `bo1_vita_gpuexp` in performance runs, because they change the work being done.
+
+## Vita3K pre-flight check (cloud, before asking for a hardware run)
+
+Since 2026-12-08 the user's converted game data (project files `bo1zombies.zip.001-003`, never in git) and
+their `libshacccg.suprx` let the BENCH app run in Vita3K. This is a **functional and crash check only**:
+the GPU is emulated in software (lavapipe) and the game runs at 7-16 fps there, so no Vita3K number is a
+performance result.
+
+1. `sh perf/tools/setup_vita3k.sh` (once per container), then `sh perf/tools/vita3k_gamedata.sh /mnt/project-files <libshacccg.suprx>`.
+2. `sh perf/tools/vita3k_smoke.sh <BENCH vpk> BOZB00001 150` installs the app (ends in the main menu).
+3. `sh perf/tools/vita3k_run.sh BOZB00001 480 "+set fs_mods bench +set bo1_vita_pb 8 +set ui_vita_session 1 +set ui_vita_sel_map zombie_theater +devmap zombie_theater" 30`
+   boots straight into Kino with the BENCHMARK modifier (the same string the front end relaunches with), takes a
+   screenshot every 30 s and writes a verdict (early exit, script/engine errors, last FRAMEPERF line).
+
+Level time runs at real speed in Vita3K, so a 1-cycle bench takes about 7 minutes of wall time.
+First result (exp2 VPK, 2026-12-08): Kino loaded in ~13 s, bench mod scripts loaded, all four scenes ran
+(idle, sweep, round 15 horde, horde+sweep), no errors; A/B switching of r_vita_midflush logged.
