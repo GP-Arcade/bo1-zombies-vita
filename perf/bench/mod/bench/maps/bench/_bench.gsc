@@ -1,0 +1,159 @@
+// BENCHMARK MOD - not part of the original game. A repeatable workload for the BENCH app's frame profiler
+// (perf/BENCHMARK_PROTOCOL.md). The engine writes a BO1_FRAMEPERF line every 5 s with the level time; this script
+// runs a FIXED TIMELINE in level time, so the analyzer (perf/tools/analyze_perf.py) knows which scene each 5 s
+// window belongs to without any marker in the log.
+//
+// Timeline: T0 = the first multiple of 30 s of level time at least 5 s after the player spawned (normally 30 s).
+// Then 3 cycles of 240 s, each:
+//   +0   idle    40 s  spawning off, no zombies, player frozen, the spawn view          (static / idle workload)
+//   +40  sweep   60 s  the same, the view turned 60 degrees every 10 s                  (rendering workload)
+//   +100 horde   80 s  spawning on, round 15, player frozen in god mode, spawn view     (AI, physics, collision)
+//   +180 hordesw 60 s  the horde with the 10 s view turns                               (combined workload)
+//   +240 next cycle (zombies removed, spawning off again)
+// After the 3rd cycle: BENCH DONE on screen, the player gets the controls back (still in god mode).
+// Only functions the retail scripts and this port's other mods already use (sandbox mod: god mode, spawning flag,
+// go-to-round, view placement).
+
+#include maps\_utility;
+#include common_scripts\utility;
+#include maps\_zombiemode_utility;
+
+start()
+{
+	if ( IsDefined( level.bench_started ) )
+	{
+		return;
+	}
+	level.bench_started = true;
+	level thread bench_main();
+}
+
+
+bench_log( msg )
+{
+	LogPrint( "BO1_BENCH " + GetTime() + " " + msg + "\n" );
+}
+
+
+bench_say( msg )
+{
+	IPrintLnBold( msg );
+	bench_log( msg );
+}
+
+
+bench_wait_until( t )
+{
+	while ( GetTime() < t )
+	{
+		wait( 0.05 );
+	}
+}
+
+
+bench_kill_zombies()
+{
+	zombies = GetAiSpeciesArray( "axis", "all" );
+	if ( !IsDefined( zombies ) )
+	{
+		return;
+	}
+	for ( i = 0; i < zombies.size; i++ )
+	{
+		if ( is_true( zombies[i].ignore_devgui_death ) )
+		{
+			continue;
+		}
+		zombies[i] DoDamage( zombies[i].health + 666, zombies[i].origin );
+	}
+}
+
+
+// the sandbox mod's go-to-round (sandbox_goto_round), without its wait for a round start
+bench_goto_round( target_round )
+{
+	level.zombie_total = 0;
+	maps\_zombiemode::ai_calculate_health( target_round );
+	level.round_number = target_round - 1;
+	level notify( "kill_round" );
+	wait( 1 );
+	bench_kill_zombies();
+}
+
+
+// keeps the player in place and looking along yaw (degrees from the spawn view) until level time t_end
+bench_hold( player, yaw, t_end )
+{
+	angles = ( level.bench_angles[0], level.bench_angles[1] + yaw, 0 );
+	while ( GetTime() < t_end )
+	{
+		player SetOrigin( level.bench_origin );
+		player SetPlayerAngles( angles );
+		player.health = player.maxhealth;
+		wait( 0.05 );
+	}
+}
+
+
+bench_sweep( player, t_start, t_end )
+{
+	step = 0;
+	for ( t = t_start; t < t_end; t += 10000 )
+	{
+		bench_hold( player, step * 60, t + 10000 );
+		step++;
+	}
+}
+
+
+bench_main()
+{
+	flag_wait( "all_players_connected" );
+	flag_wait( "all_players_spawned" );
+	wait( 1 );
+
+	players = get_players();
+	player = players[0];
+	level.bench_origin = player.origin;
+	level.bench_angles = player GetPlayerAngles();
+
+	t0 = 30000;
+	while ( t0 < GetTime() + 5000 )
+	{
+		t0 += 30000;
+	}
+	bench_log( "start t0 " + t0 + " origin " + level.bench_origin + " angles " + level.bench_angles + " players " + players.size );
+	player EnableInvulnerability();
+	player FreezeControls( true );
+	flag_clear( "spawn_zombies" );
+	bench_kill_zombies();
+	bench_say( "BENCHMARK: do not touch the controls (about 13 min)" );
+
+	for ( cycle = 0; cycle < 3; cycle++ )
+	{
+		c = t0 + cycle * 240000;
+		bench_hold( player, 0, c );
+
+		bench_say( "BENCH cycle " + ( cycle + 1 ) + "/3: idle" );
+		flag_clear( "spawn_zombies" );
+		bench_kill_zombies();
+		bench_hold( player, 0, c + 40000 );
+
+		bench_say( "BENCH cycle " + ( cycle + 1 ) + "/3: view sweep" );
+		bench_sweep( player, c + 40000, c + 100000 );
+
+		bench_say( "BENCH cycle " + ( cycle + 1 ) + "/3: horde" );
+		flag_set( "spawn_zombies" );
+		level thread bench_goto_round( 15 );
+		bench_hold( player, 0, c + 180000 );
+		bench_log( "round " + level.round_number );
+
+		bench_say( "BENCH cycle " + ( cycle + 1 ) + "/3: horde + view sweep" );
+		bench_sweep( player, c + 180000, c + 240000 );
+	}
+
+	flag_clear( "spawn_zombies" );
+	bench_kill_zombies();
+	player FreezeControls( false );
+	bench_say( "BENCH DONE - quit the game and copy ux0:data/bo1zombies/bo1_perf.log" );
+}

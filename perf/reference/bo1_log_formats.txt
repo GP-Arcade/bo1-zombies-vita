@@ -1,0 +1,817 @@
+bo1_emutls
+BO1_OPENFILES (5 s): %d open (%d folders, %d untracked), peak %d; %u opens, %u closes so far; probe %s 0x%08X; too many open files %u times (last: %s)
+BO1_OPENLIST %d open, %u paths (oldest open %u s):
+BO1_OPENLIST %3d x %s
+bo1_vita_phycont
+bo1_vita_gpuexp_modes 
+bo1_vita_gpuexpshots 1
+BO1_GPUEXP_SHOT mode %d
+BO1_GPUEXP {"mode":%d,"frames":%u,"ms":%u,"fps":%.2f,"gpu_wait_ms":%.1f,"draws":%.0f,"skinned":%.0f,"vertices_ms":%.1f,"pixels_ms":%.1f}
+BO1_HALFFX passes %u draws %u left out %u (twins %u, blends approximated %u); foliage passes %u draws %u
+BO1_HEAVYFRAME frame %u: %u draws (%u under 64 triangles), %u triangles, %u materials
+BO1_HEAVYFRAME by family [draws, tris, verts]: none [%u,%u,%u] unlit [%u,%u,%u] untextured [%u,%u,%u] lmap [%u,%u,%u] probe [%u,%u,%u]
+BO1_HEAVYFRAME   %4u draws %6u tris %6u verts %s (%s)
+BO1_HEAVYTRIS    %4u draws %6u tris %6u verts %s (%s)
+BO1_DRAWCACHE (5 s, r_vita_drawcache): variant %u hits %u misses, programs %u hits %u misses
+BO1_INSTANCING (5 s, r_vita_instancing): %u instanced draws of %u static model instances, %u drawn one by one (no program)
+BO1_BMPALETTE (5 s, r_vita_bmodelpalette): %u palette draws of %u brush models, %u of one (drawn as before), %u without a program, %u left out (no matrix)%s
+BO1_SMLISTS (5 s, r_vita_smodellists): lists ended by model %u, probe %u, primary light %u, dynamic lights %u, shadow %u, fade %u; went on %u
+BO1_SMC static models (5 s): cache off %u, no cache index %u, cache full %u, cached %u
+BO1_SMCBALANCE (5 s, r_vita_smcbalance): cache off in %u of %u scenes, %u switches
+BO1_RBDRAW (5 s, calls and us a call): material batch %u %.1f, technique %u %.1f, setup pass %u %.1f, object args %u %.1f, prim args %u %.1f, draw indexed %u %.1f
+BO1_RBTESS (5 s: [surface type, calls, draw surfaces a call, GPU draws a call, us a call]) %s
+BO1_CODEMESH (5 s): lists %u, meshes %u, draws %u; new draw for arguments %u, for indices %u; list ends: same material %u, other material %u; meshes with arguments %u; ends only by sort key %u, by fade/hdr/lights %u, by primary light %u
+BO1_WORLDMERGE (5 s): lists %u, surfaces %u, draws %u; new draw: first %u, lightmap/probe %u, earlier vertex %u, range %u, stream2 %u, layer %u, tris %u; not pretess %u
+BO1_LISTBREAK (5 s): new material %u (of which seen before in the call %u), same material %u: objectId %u, fade %u, customIndex %u, probe %u, hdr %u, lights %u, primary light %u, surfType %u, prepass %u, noDynamicShadow %u, sort key %u
+BO1_WORLDSORT (5 s): %u regroups, %u surfaces, %u us with the lists (%.1f us a regroup), sort alone %u us; %u by place (%u out of order); indices copied %u, moved %u; walks looked at %u surfaces; copy jobs: %u copies, %u batches, %u run by the main thread
+BO1_PRETESS (5 s): %u frames written in place, %u waited for the GPU (%u us), %u gave up; most indices a frame %u (%u KB)
+BO1_DPVS (5 s): %u portal walks, %.1f visible cells a walk (most %u, camera cell %d), %u from outside every cell, %u cells in the map; the most: %s
+BO1_MIDFLUSH (5 s): %u flushes, %llu us in them, %u failed
+BO1_GPUTIME {"frames":%u,"vertices_done_ms":%.1f,"pixel_phase_ms":%.1f,"done_ms":%.1f,"done_max_ms":%.1f}
+BO1_BUFUSE {"frames":%u,"renames":%u,"buffers":[%s]}
+BO1_HALFFX blend approximated: func %u src %u dst %u
+BO1_HALFFX no twin: vertex program %s, fragment program %s
+BO1_HALFFOL no twin (bits %x): %s
+BO1_COMPACTWORLD declaration (stream:offset:type:usage)%s -> %s
+BO1_WORLDCOPY vertex buffer of %u KB (%u vertices, %u bytes each, position %u color %u uv %u): %s (%u KB; %.1f ms for the memory, %.1f ms the copy)
+bo1_vita_lmscale 
+bo1_vita_lmswap 1
+bo1_vita_texmax 
+bo1_vita_zfeather 0
+BO1_TEXWHITE %s (%s): color texture %s, semantic %u: %s
+BO1_NATIVE_RESOLVE_PROG %s %s (%s, decl type %u, family %s): %s; bits %x/%x (draw %x/%x), strides %u %u %u %u (draw %u %u %u %u)
+BO1_NATIVE_DIFF %s %s draw %u of %u (%s, %s): %s; params %.9g %.9g %.9g %.9g / native %.9g %.9g %.9g %.9g
+BO1_NATIVE_DIFF_TEX %s slot %d unit %d: seen set %d raw %p real %d baked %d (entry %d, %s) sampler %u %u %u %u %u / record raw %p real %d entry %d sampler %u %u %u %u %u
+BO1_NATIVE_OFF %s %s: %s
+BO1_D3DCALL_BASE %p
+BO1_D3DCALL_NEW %s caller %p
+BO1_NATIVE_TABLE_FULL %u records
+BO1_D3DPATH_BASE %p
+BO1_D3DPATH_NEW %s
+bo1_vita_lmmips 1
+BO1_WORLDLIGHT the world's normals (%u KB): NO GPU MEMORY - the lit draws read the zone pool
+BO1_WORLDLIGHT the world's normals: %u vertices, %u KB of video memory
+BO1_NATIVE_MATRICES %s (%s, kind %d): w%d vp%d wvp%d wv%d invview%d proj%d
+BO1_NATIVE_RESOLVE_FAIL %s %s: %s (observed instead)
+BO1_WORLDLIGHT %s: unlit (%s)
+BO1_NATIVE_SKINOFF %s surface %u of %u: xsurf %p vb %p (gpu %p) ib %p (gpu %p, format %d) palette %p bones %u (most %u) skin stream %p verts %u tris %u
+BO1_SKYCHANGE t=%u ms %s: fog color %g %g %g, color matrix %g %g %g, hdr %g, multiplier %g, fog %g %g %g %g / %g
+BO1_NATIVE %s (5 s, r_vita_native %d): lists drawn %u (%u draws, %u instances; timed %u lists, %.1f us and %.2f draws each), records made %u of %u tries, lists compared %u (%u draws; %u lists differing, %u with another draw count); differences: programs %u depth %u wvp %u fragment %u textures %u lightmap %u stream %u indices %u special %u; off: state %u, table %u, record failed %u; records remade %u; records %u (ready %u, failed %u); engine: lists %u, not lit %u, left out %u, too big %u
+BO1_NATIVE hook (5 s): lists of the native kinds not asked -%s
+BO1_NATIVE resolve (5 s): records %u, texture slots %u (not a material texture's %u, differing %u); states: records %u (without state bits %u, differing %u)
+BO1_NATIVE resolver (5 s): records made / not made -%s
+BO1_D3DPATH (5 s): %s%s
+BO1_D3DCALL (5 s): %s%s
+BO1_NATIVE resolve programs (5 s): sets %u (not resolved %u, differing %u)
+BO1_NATIVE_RESOLVE %s %s: %s (sampler %d): texture %p / device %p; states u %u v %u mag %u min %u mip %u / device %u %u %u %u %u%s
+BO1_NATIVE_RESOLVE_STATE %s %s: bits %08x %08x, differing:%s; device z %u/%u/%u cull %u mask %u atest %u/%u/%u blend %u %u/%u/%u %u/%u/%u (separate %u)
+BO1_SOUNDMIX
+BO1_MEASURE 
+BO1_NATIVE_RECORD %s %s: not made (try %u%s): %s; %u of %u draws seen
+BO1_NATIVE_DIFF %s %s: %u draws seen, %u given%s
+bo1_vita_dyncopies 0
+bo1_vita_gxm 0
+bo1_vita_pb
+bo1_vita_membench 1
+BO1_MEMBENCH %s: no block (0x%08X)
+BO1_MEMBENCH %s: write (memcpy) %.0f MB/s, index copy with delta %.0f MB/s, read (memcpy) %.0f MB/s (%u)
+bo1_vita_gputime 1
+bo1_vita_gpuskin 0
+bo1_shaderrelaunch
+bo1_vita_shots
+bo1_vita_vertexwait 0
+bo1_vita_gpuexp 1
+bo1_vita_drawlog 
+bo1_vita_idshot
+bo1_vita_reartouch
+bo1_vita_fronttouch
+bo1_vita_autosprint
+bo1_vita_gyro
+bo1_vita_gyrosens
+bo1_vita_looksens
+bo1_vita_invertlook
+bo1_vita_buttons
+bo1_vita_aimsens
+bo1_video
+bo1_virtual
+BO1_SCRPROF samples %u in_vm_server %u in_vm_client %u lost %u
+BO1_SCROP %d %d %u
+BO1_SCRPOS %08X %u
+BO1_SOUNDMIX {"busy_pct":%.1f,"lock_pct":%.1f,"decode_pct":%.1f,"run_pct":%.1f,"voices_avg":%.1f,"voices_peak":%llu,"decoded_blocks":%u,"cache_hits":%u}
+bo1_autoquit
+bo1_quitnotify
+bo1_hang_watchdog
+bo1_vita_res 
+bo1_vita_finetime 1
+bo1_vita_fxprof 1
+bo1_vita_enttime 1
+bo1_vita_textlog 1
+bo1_shadercontinue
+bo1_start_screen
+bo1_vita_mainprio 0
+bo1_frameperf 
+bo1_headless_client 1
+bo1_initCommands
+bo1_clientCommands
+bo1_vita_shot%s
+bo1_uikey: %d
+bo1_evtest
+bo1_event
+bo1_thread_resume
+bo1_thread_exit
+bo1_thread_running
+BO1_HEADLESS Sys_Error: %s
+BO1_HEADLESS Out of memory: filename '%s', line %d (%u KB free)
+BO1_NATIVE_DIFF %s %s: %u of %u bytes differ, first at %u (original %02x, native %02x)
+BO1_NATIVE_DIFF %s %s: %u of %u floats out of tolerance (abs %g, rel %g), first at %u (original %.9g, native %.9g), largest error %g
+BO1_NATIVE_FALLBACK %s: failed (%s) - the original until the next map start
+BO1_NATIVE_FALLBACK %s: mode %d requested, %s - the original
+bo1_native_prof
+bo1_native_%s
+bo1_native_%s_%u
+bo1_mod_maxactors
+bo1_mod_netents
+bo1_mod_svprof
+bo1_mod_snapprio
+bo1_mod_svtracebox
+bo1_mod_entboxcache
+bo1_mod_moveaway
+bo1_mod_svfast
+bo1_mod_entcontents
+bo1_mod_sentientscan
+bo1_mod_sentientcopy
+bo1_measure
+bo1_measure_ms
+bo1_measure_slowms
+bo1_measure_movers
+bo1_measure_animents
+bo1_measure_actortrace_from
+bo1_measure_actortrace_to
+bo1_playtrace
+bo1_playtrace_ms
+bo1_playtrace_radius
+bo1_audio
+bo1_audio_voices
+bo1_snd_nodevice_length
+BO1_AUDIO bank %s: %u aliases, %u radverbs, %u snapshots
+BO1_AUDIO group %u %s parent=%s sp=%.3f mp=%.3f chainSp=%.3f chainMp=%.3f used=%.3f%s
+BO1_AUDIO banks (%s): %u banks, %u aliases, sound %s
+bo1_glass_trace
+bo1_glass: init id %u state %u health %.1f origin %.1f %.1f %.1f def %s
+bo1_mod_svab
+bo1_mod_svab_frames
+bo1_mod_ailod
+bo1_mod_teammove
+BO1_SVPROF {"level_time":%d,"wall_ms":%.0f,"frames":%d,"actors":%d,"ms_mean":%.2f,"ms_p50":%.2f,"ms_p99":%.2f,"ms_max":%.2f,%s"path_n":%.1f,"trace_n":%.0f,"va_mb":%d,"rw_consts":%ld,"rw_skin":%ld,"rw_gfxents":%ld,"ge_peak":%ld,"ge_over256":%ld,"snap_ents":%d,"snap_bytes":%d,"pcore_pct":%d}
+BO1_SVAB {"level_time":%d,"actors":%d,"lod_far":%d,"lod_calls":%d,"off":%s,"on":%s}
+BO1_SVSCRIPT {"level_time":%d,"samples":%u,"top":{%s}}
+BO1_SVBUILTINS {"level_time":%d,"top":{%s}}
+BO1_SVPC {"level_time":%d,"samples":%u,"top":{%s}}
+bo1_entclassprof
+BO1_ENTCLASS (5 s, %d frames; class/type: ms a frame, entities a frame):
+bo1_corpse_purge: time %d held %d all %d flags %d
+bo1_scriptat: time %d ran
+bo1_feeltrace
+bo1_feel_sv: t=%d c=%d st=%d wt=%d wd=%d charge=%d,%d,%.4f o=%.3f,%.3f,%.3f v=%.3f,%.3f,%.3f g=%d near=%d,%.3f,%d
+BO1_MUSIC sv time %d playsound %s ent %d
+bo1_setnormalhealth: time=%d ent=%d normal=%.9g max=%d old=%d new=%d
+bo1_damagecone: time %d target %d ignore %d sp %g mp %g dist %.1f
+bo1_entcensus
+bo1_mod_tempguard
+bo1_animent_fxontag: time %d ent %d eType %d cs %s index %d eventSequence %d
+bo1_shellshock: time=%d ent=%d shock=%s index=%d duration=%d health=%d screen=%d blur=%d movement=%g lookControl=%d ms=%.4f viewFade=%d prev=%d prevDuration=%d prevElapsed=%d cutShort=%d ignored=%d
+bo1_launchragdoll: time %d ent %d trType %d
+BO1_FIXEDLINK differs: ent %d
+BO1_FIXEDLINK checks %u differences %u
+BO1_ENTCENSUS t=%d total=%d lo=%d hi=%d nethi=%d num_entities=%d nethiUsed=%d free=%d netfree=%d fxdrop=%d tempdrop=%d |
+bo1_animcmd_free: time %d ent %d eType %d inuse %d freed %d pending %d referenced %d
+bo1_gib: time %d ent %d mask 0x%x
+bo1_testclient
+bo1_testclient_fight
+bo1_testclient_passive
+bo1_testclient_holdfire
+bo1_testclient_god
+bo1_testclient_hurt
+bo1_testclient_hurtstep
+bo1_testclient_aimtag
+bo1_testclient_stance
+bo1_testclient_slowwalk
+bo1_testclient_goto
+bo1_testclient_look
+bo1_testclient_press
+bo1_testclient_fightweapons
+bo1_testclient_sparecrawlers
+bo1_testclient_selfblast
+bo1_testclient_knife
+bo1_testclient_watchkill
+bo1_testclient_firerange
+bo1_testclient_use
+bo1_spawnweapon
+bo1_testclientflag
+bo1_actorspeed
+bo1_testclient_labs
+bo1_testclient_scriptgive
+bo1_testclient_retrieve
+bo1_testclient_shatter
+bo1_testclient_rebuild
+bo1_testclient_watchlure
+bo1_testclient_scriptat
+bo1_testclient_plan
+bo1_testclient_plan_alty
+bo1_testclient_resupply
+bo1_testclient_dryammo
+bo1_testclient_score
+bo1_testclient_quitdone
+bo1_testclient_shots
+bo1_testclient_thiefkill
+bo1_testclient_thiefstrafe
+BO1_ACTORSPEED (5 s, units/s: fastest, mean while moving, frames):
+bo1_lure: time %d ent %d weapon %s age %d pos %.0f %.0f %.0f actors %d in128 %d in256 %d mean %.0f min %.0f pmean %.0f player %.0f
+bo1_lure_actor: time %d ent %d dist %.0f goaldist %.0f goalr %.0f moved %.0f pathlen %d pathflags %x move %d state %d anim %d script %d
+bo1_lure_poi: time %d ent %d noteworthy '%s' poi_active %d attract_to_origin %d positions %d attractors %d claimed %d zombies_override %d ignoreall %d scriptgoal256 %d codegoal256 %d
+bo1_rebuild: time %d trigger %d dist %.0f contact %d hint %d/%d isHint %d team %d/%d item %d score %d
+bo1_knife: time %d weapon %s ammo %d -> %d clip %d held %s
+bo1_knife: time %d retrieve trigger %d dist %.0f pos %.0f %.0f %.0f hint %d/%d
+bo1_shatter: time %d trigger %d dist %.0f weapon %s state %d
+bo1_fall: no collision-verified ledge found
+bo1_fall: setup node=%u ledge=%.3f,%.3f,%.3f yaw=%.0f lower=%.3f,%.3f,%.3f drop=%.3f health=%d
+bo1_fall: t=%d elapsed=%d o=%.3f,%.3f,%.3f v=%.3f,%.3f,%.3f ground=%d health=%d landed=%d dtp=%d sprint=%d
+bo1_testclient: time %d TEST SWITCH hurt %d health %d god %d
+bo1_testclient: time %d TEST SWITCH hurt done health %d
+bo1_testclient: time %d TEST SWITCH hurtstep %d/%d damage %d health %d -> %d
+bo1_fightweapon: time %d melee weapon %s index %u meleeWeapon %s
+bo1_fightweapon: time %d cycle %d weapon %s index %u has %d hold %s thrown %d
+bo1_watchkill: time %d kill %d ent %d shot %d
+bo1_testclient: aim tag '%s' -> %u (j_head %u)
+bo1_lookat: time %d weapFlags 0x%x lookatent %d target %d dist %.0f weapon %s range %.0f
+bo1_throw: time %d scriptgive ran %d functions
+bo1_throw: time %d used %s ammo %d -> %d target %d dist %.0f
+bo1_throw: time %d refill %s ammo %d
+bo1_throw: time %d wait %s ammo %d dist %.0f state %d last %d
+bo1_throw: time %d press %s bit %d target %d dist %.0f ammo %d
+bo1_throw: time %d press %s fire target %d dist %.0f ammo %d
+bo1_testclient_hipfire
+bo1_labs: test client moved into elevator1 at %.1f %.1f %.1f (trigger ent %d) at %d
+bo1_labs: elevator1_up_riders missing or no standing room; test client not moved
+bo1_playerhealth: time %d health %d
+bo1_fight: time %d target %d distance %.1f weapon %u clip %d reserve %d fire %d reload %d melee %d goal %d goalDistance %.1f move %d %d score %d health %d origin %.1f %.1f %.1f
+bo1_testclient_dogs
+bo1_testclient_round
+bo1_scriptat: %s::%s at %d handle %d
+bo1_throw: scriptgive %s::%s handle %d
+bo1_testclient_crowdmove
+bo1_testclient_move
+bo1_testclient_fall
+bo1_testclient_falldive
+bo1_testclient_weapon
+bo1_testclient_weapons
+bo1_crowdmove: t=%d origin=%.1f,%.1f,%.1f yaw=%.1f fov=%g
+bo1_weapon_asset: w=%u name=%s raise=%d drop=%d first=%d sprint=%d,%d reload=%d,%d,%d fire=%d,%d melee=%d,%d,%d,%d adsrate=%.9f,%.9f zoom=%.3f,%.3f,%.3f zoomfrac=%.3f,%.3f sway=%.3f,%.3f,%.3f,%.3f range=%.3f
+bo1_weapcyc_asset: cycle=%d no weapon
+bo1_weapcyc_asset: w=%d name=%s has=%d fireType=%d fire=%d,%d lastFire=%d reload=%d,%d add=%d,%d raise=%d drop=%d quickRaise=%d,%d ads=%.6f,%.6f spread=%.3f,%.3f,%.3f add=%.3f decay=%.3f clip=%d
+bo1_weapcyc_asset2: w=%d name=%s first=%d sprint=%d,%d start=%d,%d end=%d emptyRaise=%d emptyDrop=%d quickDrop=%d rechamber=%d
+bo1_weapcyc: t=%d c=%d next=%s cmd=%d w=%d state=%d anim=%d time=%d delay=%d clip=%d stock=%d ads=%.6f spread=%.3f fire=%d
+bo1_weapon: t=%d elapsed=%d next=%s cmd=%d w=%d state=%d time=%d delay=%d ads=%.6f sprint=%d charge=%d,%d vel=%.3f,%.3f,%.3f health=%d
+bo1_move: t=%d ph=%s ox=%.3f oy=%.3f oz=%.3f vx=%.3f vy=%.3f vz=%.3f g=%d vh=%.3f fm=%d rm=%d sp=%d j=%d spr=%d speed=%d pmf=0x%x wst=%d health=%d st=%d ss=%d se=%d sl=%d w=%d yaw=%.2f pdir=%.2f
+bo1_liveactor
+bo1_deadactor
+bo1_spawnweapon: client %d time %d weapon %s index %u has %d
+bo1_testclient: SV_AddTestClient at time %d
+bo1_testclient: local client %d is the player at time %d
+bo1_testclient: admitted client %d
+bo1_replay: local t=%d ct=%d rec=%d err=%.2f snap=%d snaps=%d/%d o=%.1f,%.1f,%.1f vh=%.1f rvh=%.1f pmf=0x%x hp=%d
+bo1_actor_spawn: time %d total %d actor %d ent %d species %d origin %.1f %.1f %.1f
+bo1_watchkill: time %d kill %d ent %d start origin %.1f %.1f %.1f
+bo1_actor: time %d actor %d ent %d state %d origin %.1f %.1f %.1f delta %.2f playerDist %.1f health %d
+bo1_actors: time %d spawned %d live %d moved %d nearest %.1f playerHealth %d
+bo1_entities: time %d inuse %d actors %d corpses %d num %d
+bo1_testclient: frame %d activeFrame %d time %d client %d state %d connected %d expected %d all_players_are_connected %d session %d team %d sentientTeam %d score %d health %d
+bo1_dice: cannot open '%s'
+bo1_dice: loaded '%s' zombies %u ok %d
+bo1_testclient_dice
+bo1_dice: no call-site map (set bo1_scripterrors > 0); dice not pinned
+bo1_dice: time %d %s(%d,%d) n %d rng %d not pinned
+bo1_dice: time %d %s(%d,%d) n %d rng %d -> %d pinned %d
+bo1_replay: recorded down reached at %d, god bit cleared
+bo1_replay: local weapon map %d -> %s (%d)
+bo1_testclient_replay
+bo1_testclient_replay_align
+bo1_testclient_replay_snap
+bo1_testclient_replay_god
+bo1_testclient_replay_godend
+bo1_testclient_replay_weapons
+bo1_testclient_replay_buttons
+bo1_replay: cannot open '%s'
+bo1_replay: loaded '%s' cmds %u ps %u clockOffset %d firstSpawn %d down %d end %d align %d ok %d snapclock %u/%d
+bo1_plan: time %d thief round %d %s step %d %s: %s weapon %s weapons %s origin %.0f %.0f %.0f
+bo1_plan: time %d step %d %s %s %s
+bo1_plan: start %.0f %.0f %.0f: %s plan
+bo1_plan: unknown step '%s' ignored
+bo1_plan: %d steps: %s
+bo1_plan: bowie sample r %d a %d at %.0f %.0f z %.0f frac %.3f %s
+bo1_plan: time %d bowie view %.0f %.0f %.0f reach %.1f visible %d hit %d hint %d/%d bounds %.0f %.0f .. %.0f %.0f
+bo1_plan: time %d bowie approach center %.0f %.0f %.0f absmin z %.0f player %.0f %.0f %.0f reject nofloor %d hull %d far %d eye %d (best eye frac %.3f) accepted %d goal %.0f %.0f %.0f
+bo1_plan: time %d insert step %d %s before %s: %s
+bo1_feature: time %d fire_sale %d bonfire_sale %d phones %d music_override %d
+bo1_feature: time %d price ent %d %s cost %d origin %.0f %.0f %.0f
+bo1_effect: time %d chest_accessed %d chest_moves %d
+bo1_effect: time %d reserve %s %d -> %d clip %d
+bo1_effect: time %d score %d -> %d delta %d insta %d scalar %d
+bo1_effect: time %d board ent %d state %s
+bo1_effect: time %d ammo purchase %s %d -> %d spent %d
+bo1_plan: time %d observe %s
+bo1_plan: time %d quit %d ms after complete (bo1_testclient_quitdone)
+bo1_plan: time %d approach ent %d flat %.1f hint %d/%d origin %.0f %.0f %.0f goal %.0f %.0f %.0f
+bo1_plan: time %d TEST SWITCH thiefkill ent %d health %d weapon %s
+bo1_%s_%d
+BO1_MEASURE {"v":1,"seq":%d,"time":%d,"event":"%s"%s}
+bo1_actortrace: time %d ent %d o %.9g %.9g %.9g yaw %.9g dyaw %.9g om %d am %d mm %d path %d/%d nn %d dodge %d/%d la %.5f %.5f dist %.3f amt %.3f tonext %.3f flags 0x%x inc %d red %d wish %.9g %.9g hit %d
+bo1_animent_sv: time %d ent %d eType %d cls %s model %s origin %.0f %.0f %.0f hidden %d parent %d anims %s
+bo1_plan: time %d powerup %s ent %d gone after %d ms grabbed %d
+bo1_effect: time %d boards %s repaired %d destroyed %d other %d
+bo1_testclient: time %d TEST SWITCH give ammo (dry %d ms, weapon %s, origin %.0f %.0f %.0f)
+bo1_plan: time %d status use ent %d %s reach %.1f dot %.2f lookat %d visible %d hit %d
+bo1_plan: time %d status touch ent %d contents 0x%x linked %d sector %d leaf brush 0x%x terrain 0x%x contact %d
+bo1_plan: time %d status touchgeo org %.1f %.1f %.1f ang %.1f %.1f %.1f abs %.1f %.1f %.1f .. %.1f %.1f %.1f cmod %.1f %.1f %.1f .. %.1f %.1f %.1f leaf %.1f %.1f %.1f .. %.1f %.1f %.1f node %d aabb %d/%d player %.1f %.1f %.1f .. %.1f %.1f %.1f svflags 0x%x
+bo1_plan: touchbrush %d contents 0x%x sides %d bounds %.1f %.1f %.1f .. %.1f %.1f %.1f
+bo1_plan: time %d status sight brush %d contents 0x%x bounds %.1f %.1f %.1f .. %.1f %.1f %.1f target %.1f %.1f %.1f
+bo1_plan: time %d status step %d %s phase %d origin %.0f %.0f %.0f laststand %d melee %d target %d dist %.0f hint %d/%d view yaw %.0f pitch %.0f
+bo1_resupply: time %d floor %d weapon %s ent %d ammo %d
+bo1_plan: time %d complete, powerups grabbed %d
+bo1_plan: time %d TEST SWITCH score %d -> %d (bo1_testclient_score)
+bo1_plan: time %d devgui dvar '%s' devcheater %d devgui_power %d drop_count %d
+bo1_plan: time %d box view ent %d center %.0f %.0f %.0f
+bo1_testclient_glass
+bo1_glass: plan id %u shots %d state %u health %.1f
+bo1_glass: plan time %d elapsed %d id %u shots %d state %u health %.1f aim %.1f %.1f %.1f
+bo1_plan: time %d trap observation ent %d bounds %.0f %.0f .. %.0f %.0f retreat %.0f %.0f %.0f
+bo1_plan: time %d trap lure player %.0f %.0f %.0f target %d at %.0f %.0f %.0f distance %.0f
+bo1_plan: time %d trap ent %d live %d
+bo1_crawler: time %d LIVE ent %d health %d origin %.1f %.1f %.1f
+bo1_crawler: time %d throw target %d distance %.1f health %d ammo %d
+bo1_plan: time %d cook weaponstate %d grenadeTimeLeft %d offhand %d cookOffHold %d holdToThrow %d pm_flags 0x%x old14 %d cmd14 %d weaponTime %d delay %d
+bo1_plan: time %d jump %d apex %.2f air %d ms gravity %d at %.0f %.0f %.0f
+BO1_LOADMARK %s %.1f %s
+bo1_feature: time %d level notify %s round %d next_thief_round %d
+bo1_plan: time %d powerup dropped ent %d at %.0f %.0f %.0f
+bo1_effect: time %d grenade_fire player %d missile %d weapon %s trType %d gravity %d
+bo1_effect: time %d trap_touch ent %d toucher %d actor %d
+bo1_effect: time %d notify %s ent %d targetname %s
+bo1_effect: time %d actor %d %s health %d damage %d source %d source_name %s insta %d scalar %d
+bo1_effect: time %d actor %d death mod %s weapon %s classname %s origin %.0f %.0f %.0f
+bo1_plan: time %d notify %s ent %d
+bo1_plan: time %d powerup grabbed %s ent %d
+bo1_replay: begin_spawning at %d, recording first spawn aligned to %d (align dvar %d)
+bo1_quitnotify: level.time %d, level notify '%s' #%d; quitting at level.time %d
+BO1_RENDERFRAME {"level_time":%d,"frame":%ld,"swap_ms":%.1f,"present_ms":%.1f,"gpu_ms":%.1f,"gpu_end_delta_ms":%.1f,"present_cpu_ms":%.1f,"present_proc_ms":%.1f,"present_main_ms":%.1f,"gpu_state":%ld,"avail_mb":%u,"counts":[%ld,%ld,%ld,%ld,%ld,%ld,%ld,%ld,%ld,%ld],"threads":"%s","first":[%ld,%ld,%ld,%ld,%ld,%ld],"gpu_seg":[%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f],"prev":[%s,%s],"next":%s}
+BO1_ZONES_MORE {"level_time":%d,"frames":%u,"main":[%s]}
+BO1_ZONES {"level_time":%d,"frames":%u,"main":[%s]}
+BO1_ZONES_OTHER {"level_time":%d,"frames":%u,"other":[%s]}
+BO1_ZONES_FX {"level_time":%d,"frames":%u,"fx":[%s]}
+BO1_ZONES_OFF {"level_time":%d,"zones":[%s]}
+bo1_vita_zones 1
+bo1_vita_zones 2
+BO1_TL_BEGIN {"level_time":%d,"entries":%ld,"dropped":%ld}
+BO1_TL_END
+BO1_TL %s %c %lld %llu %s
+BO1_FRAMEFIRST {"level_time":%d,"frames":%u,"ms_p50":%.2f,"ms_p95":%.2f,"ms_p99":%.2f,"ms_max":%.1f,"over20":%u,"over33":%u}
+BO1_FRAMEHITCH {"level_time":%d,"interval_ms":%.1f,"sv_ms":%.1f,"pre_ms":%.1f,"cl_ms":%.1f,"scr_ms":%.1f,"spin_ms":%.1f,"rest_ms":%.1f,"first":[%ld,%ld,%ld,%ld,%ld],"first_prev":[%ld,%ld,%ld,%ld,%ld],"first_names":"%s","first_names_prev":"%s","names_dropped":%d,"combo":[%ld,%ld]%s}
+bo1_abtest
+bo1_abtest_hold
+BO1_ABTEST {"level_time":%d,"next_phase":%d,"commands":"%s"}
+BO1_FRAMEPERF {"level_time":%d,"frames":%u,"fps":%.1f,"ms_p50":%.2f,"ms_p99":%.2f,"ms_max":%.1f,"over16":%u,"over33":%u,"hitches":%u,"sv_frames":%ld,"sv_ms_max":%.1f,"sv_over25":%ld,"sys_busy_pct":%.0f,"proc_pct":%.0f,"first":[%ld,%ld,%ld,%ld,%ld,%ld],"gpu_ms_p50":%.2f,"gpu_ms_p99":%.2f,"gpu_ms_max":%.1f,"present_ms_max":%.1f,"avail_mb":[%u,%u],"rc":[%ld,%ld,%ld,%ld,%ld,%ld,%ld,%ld,%ld,%ld],"sv_ms_sum":%.1f,"sv_over50":%ld}
+BO1_THREADCPU {"level_time":%d,"window_ms":%.0f,"frames":%u,"cpu_ms":{%s}}
+BO1_NATIVE {"level_time":%d,"frames":%u,"system":"%s","mode":%d,"requested":%d,"ms":{%s},"calls":{%s},"wait_ms":%.1f,"waits":%u,"elements":%u,"batches":%u,"compares":%u,"diffs":%u,"max_error":%g,"fallbacks":%u,"mem_kb":%u,"mem_reserved_kb":%u,"mem_peak_kb":%u,"overhead_ms":%.2f%s%s}
+BO1_RBTIME {"level_time":%d,"frames":%ld,"stage_ms":[%s]}
+BO1_D3DCOUNT {"level_time":%d,"frames":%ld,"counts":{%s}}
+BO1_JQSPIN2 {"level_time":%d,"frames":%ld,"wait_calls":%llu,"wait_ms":%.1f,"cond_sleeps":%llu,"job_requeues":%llu,"worker_job_ms":%.1f,"loops":%llu}
+BO1_FXSTAT {"level_time":%d,"frames":%ld,"thinned":%llu,"culled":%llu,"deferred_sprites":%llu,"batches":%llu,"seen":%llu,"updated":%llu,"spins":%llu,"batch_ms":%.1f,"effect_ms":%.1f}
+BO1_ACTORTIME {"level_time":%d,"frames":%ld,"actors":%llu,"script_ms":%.1f,"precontrollers_ms":%.1f,"footsteps_ms":%.1f,"bounds_ms":%.1f,"add_ms":%.1f,"actor_ms":%.1f,"packet_ents":%llu,"packet_ms":%.1f,"highlight_ms":%.1f,"skinqueue_ms":%.1f,"pulses":%llu,"pulse_ms":%.1f}
+BO1_SNAPTIME {"level_time":%d,"passes":%llu,"farents_ms":%.1f,"animcmds_ms":%.1f,"visible_ms":%.1f,"build_ms":%.1f,"ps_ms":%.1f,"ents_ms":%.1f,"write_ms":%.1f,"begin_ms":%.1f,"end_ms":%.1f,"animinit_ms":%.1f,"animupdate_ms":%.1f,"animrerun_ms":%.1f,"anim_ents":%llu,"snap_ents":%llu}
+BO1_EVWAIT {"level_time":%d,"frames":%ld,"ok":%u,"timeout":%u,"error":%u,"sets":%u}
+BO1_GPUWAIT {"level_time":%d,"frames":%ld,"buffer_ms":%.1f,"buffer_waits":%u,"present_ms":%.1f}
+BO1_JQSPIN {"level_time":%d,"frames":%ld,"lock_wait_ms":%.1f,"lock_waits":%llu,"sleep_ms":%.1f,"pop_ms":%.1f,"requeues":%llu}
+BO1_JQTIME {"level_time":%d,"window_ms":%.0f,"frames":%u,"jobs":{%s}}
+BO1_FRAMERUN {"level_time":%d,"frames":%u,"ms_p50":%.2f,"ms_p95":%.2f,"ms_p99":%.2f,"ms_max":%.1f}
+bo1_scripterrors
+bo1_scripterrors: %d script functions mapped (instance %d)
+bo1_scriptthread: thread %u local %u vmTime %u %s %u at %s
+bo1_restore_partial
+bo1_restart_full
+bo1_resave_ms
+bo1_timeline: %d ms after init; %s
+bo1_mod_quickrestart
+bo1_quickrestart: off (bo1_mod_quickrestart 0, or no zombies level running)
+bo1_quickrestart: the game is not over
+bo1_quickrestart: restarting %s (horde_max_zombies '%s' horde_start_round '%s' noperks '%s' fs_game '%s')
+bo1_fall_impact: command=%d height=%.6f velocity=%.6f damage=%d gravity=%d
+bo1_meleeinit: cmd %d weapon %d meleeWeapon %d charge %d time %d delay %d
+bo1_testclient_seed
+bo1_seed: %d (wall clock %u)
+BO1_SVTRACEBOX mismatch %u: ent %d type %d svFlags %d fraction %.9g -> %.9g
+BO1_SVTRACEBOX entities %u skipped %u mismatches %u
+BO1_LEAFSTOP differs: ent %d, %d / %d leaves, last %d / %d
+BO1_LEAFSTOP checks %u differences %u
+BO1_LINKCACHE differs: ent %d
+BO1_LINKCACHE checks %u differences %u
+bo1_quickrestart
+bo1_testclient: begin notify client %u time %d
+bo1_replay: t=%d ct=%d rec=%d cmds=%d err=%.2f snap=%d snaps=%d/%d o=%.1f,%.1f,%.1f vh=%.1f rvh=%.1f pmf=0x%x hp=%d
+BO1_SVHITCH {"level_time":%d,"ms":%.1f}
+BO1_SNAPFULL time %i: %i entities over the 1024 snapshot cap, %i children dropped with them (parent cut) since the last line
+BO1_SNDSTAT time %i: played near %i far %i other %i, dropped near %i far %i other %i, snapshot cut zombie %i other %i
+BO1_FARENT time %i ent %i eType %i outside the playable area: %s
+BO1_ARCHIVE 200 frames: %u bytes a frame on average, most %u; %d clients connected
+bo1_mod_runanimfreq
+bo1_mod_sameenemycount
+bo1_mod_nearestactordist
+bo1_mapkit_editcount
+bo1_mapkit_layout
+bo1_mapkit_get
+bo1_mapkit_mark
+bo1_mapkit_visible
+bo1_mapkit_dump
+bo1_mapkit_selftestdone
+bo1_mapkit_graphcheck
+bo1_mapkit_catalog
+bo1_mapkit_light
+bo1_mapkit_lightuses
+bo1_mod_getenemycount
+BO1_SCRIPTLOAD {"inst":%d,"scripts":%u,"source_kb":%.0f,"ms":%.0f,"addsource_ms":%.0f,"parse_ms":%.0f,"emit_ms":%.0f,"cleanup_ms":%.0f,"link_ms":%.0f,"linkfile_ms":%.0f,"other_ms":%.0f%s}
+bo1_vita_scrprof 1
+bo1_script_profiler
+BO1_SCRFUNC %d %08X %s %s
+bo1_mod_scriptperf: %s: %s not found, left as is
+bo1_mod_scriptperf: %s: %s rewritten
+bo1_mod_scriptperf
+bo1_scripterrors: limit of %d reports reached; further errors are not located
+bo1_mod_mapkit
+BO1_SECTORLIST mismatch: sector %u list %u array %u
+BO1_SECTORLIST checks %u mismatches %u
+BO1_SECTORLIST remove miss: ent %u sector %u
+BO1_SORTLEAF moved: sector %u
+BO1_SORTLEAF checks %u moves %u
+BO1_ENTCONTENTS miss %u: ent %u mask %x copy %x
+BO1_ENTCONTENTS checks %u misses %u
+BO1_ENTBOX mismatch %d: ent %u cache %d real %d
+BO1_SMCLIP mismatch %u: fraction %.9g clipped %.9g
+BO1_SMCLIP traces %u mismatches %u skipped subtrees %u
+bo1_mod_sectorsize
+bo1_mod_sectorlist
+bo1_mod_sortleaf
+bo1_mod_leafstop
+bo1_mod_linkcache
+bo1_mod_fixedlinkcache
+bo1_mod_moverinfo
+bo1_mod_moverupdate
+bo1_mod_boardstill
+bo1_zombies
+bo1_writeconfig
+bo1_mod_pcore
+bo1_mod_priority
+bo1_mod_sharedconfig
+bo1_mod_fov: couldn't write %s
+bo1_mod_fov %g saved to players\bo1_shared.cfg
+bo1_mod_zones
+bo1_mod_lazymodels
+bo1_zonereader: loading the zones of %s
+bo1_zonereader: done (%s)
+bo1_vita_frontend
+bo1_mod_fov
+bo1_mod_fov %g (players\bo1_shared.cfg)
+bo1_zonereader
+bo1_uikey
+bo1_vita_shot
+bo1_tl
+bo1_mod_scriptvars
+BO1_CLIENTPERF {"level_time":%d,"frames":%u,"fps":%.1f,"cl_ms_median":%.2f,"cl_ms_p99":%.2f,"cl_ms_max":%.2f,"cg_ms_median":%.2f,"cg_ms_p99":%.2f,"cg_ms_max":%.2f,"cg_cpu_ms_mean":%.2f,"cg_cpu_samples":%u,"alive":%d}
+bo1_pmem_reserve_mb
+bo1_pmem_mb
+BO1_DVARFIND differs: %s
+BO1_DVARFIND checks %u differences %u
+bo1_bone: ray %.2f %.2f %.2f -> %.2f %.2f %.2f models %u ignore 0x%x frac %.5f
+bo1_bone: m %u b %u %s cls %u prio %u low %u r2 %.2f d2 %.2f sf %.5f c %.2f %.2f %.2f bnd %.2f %.2f %.2f / %.2f %.2f %.2f frac %.5f
+bo1_bone: hit m %u b %u enter %.5f leave %.5f frac %.5f
+bo1_imagestats
+bo1_syncimages
+bo1_zonestats
+bo1_zombies: SndDriverGlobals '%s' from zone '%s' replaces the resident one
+BO1_IMAGEPOOL {"pool":%d,"in_use":%d,"highest_in_use":%d,"first_never_used":%d}
+bo1_headless: %s thread waits for %s '%s' (entry %s, remote screen update %d)
+bo1_zone_gpu
+BO1_ZONELOAD {"zone":"%s","ms":%.0f,"file_kb":%u,"out_kb":%u,"read_ms":%.0f,"reads":%u,"inflate_ms":%.0f,"alloc_ms":%.0f,"strings_ms":%.0f,"assets_ms":%.0f,"delaystream_ms":%.0f,"delayedimages_ms":%.0f,"img_trip":[%u,%.0f],"img_file":[%u,%.0f],"img_open_ms":%.0f,"img_read_ms":%.0f,"img_upload_ms":%.0f,"img_missing":[%u,%.0f],"img_inline_copy":[%u,%.0f],"img_inline":[%u,%.0f],"img_queued":[%u,%.0f],"img_wait":[%u,%.0f]
+BO1_ZONELOAD_TYPES {"zone":"%s"
+BO1_AIMASSIST %s assist %d range %.0f ads %.0f autoaim %.0f
+bo1_falltrace
+BO1_LEDGE time %i ent %i from %.1f %.1f %.1f rejected %.1f %.1f %.1f
+bo1_actorfinish: time %d ent %d weapon %s mod %d damage %d health %d hitloc %d
+bo1_actorfinish: time %d ent %d weapon %s mod %d damage %d health %d
+BO1_FALLTRACE time %i ent %i origin %.1f %.1f %.1f GJK %.3f direct %.3f solid %i walk %i hit %i
+bo1_measure_animscripted_cl
+bo1_bonedump
+bo1_btrace: time %d ent %d type %d contents 0x%x cflags 0x%x sflags 0x%x pos %.2f %.2f %.2f last %u td %d hp %d
+bo1_bullethit: time %d target %d weapon %s dist %.2f mult %.4f damage %d hitloc %d dflags %d ads %.2f health %d
+BO1_SENTIENTCOPY mismatch to %d from %d row %d
+BO1_SENTIENTCOPY verified=%u sentients=%d mismatches=0
+bo1_bullet: time %d seed %d spread %.4f fwd %.5f %.5f %.5f dir %.5f %.5f %.5f start %.2f %.2f %.2f
+BO1_TEAMMOVE miss: time %d self %d other %d dsq %.1f max %.1f
+bo1_teammove: time %d self %d other %d should %d try %d dsq %.4f scale %.4f velself %.4f %.4f velother %.4f %.4f delta %.4f %.4f perp %.4f %.4f failla %d maxint %.2f dodgedsq %.2f pileup %d corr %.4f
+BO1_TEAMMOVE calls %u misses %u fallbacks %u
+bo1_testclient: score %d -> %d at %s time %d
+bo1_grenade: time %d explode ent %d weapon %s pos %.0f %.0f %.0f age %d
+bo1_grenade: time %d cone ent %d actor %d dist %.0f angle %.0f cone %.0f
+bo1_grenade: time %d bounce ent %d weapon %s surf %d in %.0f out %.0f nz %.2f roll %d par %.2f per %.2f
+bo1_grenade: time %d stationary ent %d weapon %s pos %.0f %.0f %.0f age %d ground %d
+bo1_missile: clipmap brushes %d contents0x800 %d contents0x2 %d materials %d contents0x800 %d contents0x2 %d
+bo1_missile: time %d impact ent %d weapon %s hitType %d hit %d kind %s health %d damage %d explode %d pos %.1f %.1f %.1f normal %.2f %.2f %.2f cflags 0x%x sflags 0x%x startsolid %d
+bo1_grenade: time %d fire ent %d weapon %s parent %d start %.0f %.0f %.0f speed %.0f fuse %d time %d
+BO1_MOVERINFO differs: ent %u
+BO1_MOVERINFO checks %u differences %u
+BO1_MOVERUPDATE differs
+BO1_MOVERUPDATE checks %u differences %u
+BO1_BOARDSTILL diff: entity %u (pushes %u)
+BO1_BOARDSTILL %u checks, %u differences
+bo1_dice: time %d melee %d target %d recorded %d base %d: not a roll, not pinned
+bo1_dice: time %d melee %d target %d rng %d -> %d pinned %d
+bo1_melee: time %d weapon %s melee %s damage %d target %d kind %s health %d -> %d charge %d
+bo1_missile: time %d fire ent %d weapon %s start %.1f %.1f %.1f dir %.3f %.3f %.3f model %s clipmask 0x%x contents 0x%x
+bo1_shotonfire
+BO1_SENTIENTSCAN miss %u: from %d flags %x copy %d retail %d
+BO1_SENTIENTSCAN checks %u misses %u
+bo1_actor_pain: time %d ent %d damage %d mod %s hitloc %d %s
+bo1_actor_killed: time %d ent %d damage %d mod %s hitloc %d %s
+BO1_MOVEAWAY miss: actor %d ent %d contents 0x%x linked %d
+BO1_MOVEAWAY calls %u misses %u fallbacks %u
+BO1_FALL time %i ent %i health %i alive %i state %i script %s anim %i ragdoll %i nocol %i ground %i origin %.1f %.1f %.1f velocity %.1f %.1f %.1f mask %x lastground %.1f %.1f %.1f node %.1f %.1f %.1f badnode %i path %i
+bo1_corpse: time %d ent %d slot %d live %d limit %d slots %d entities %d rd %d
+bo1_corpse: time %d ent %d slot %d live %d limit %d slots %d entities %d
+bo1_stance: t=%d client %d disabled 0x%x stance %d -> %d (1 prone, 2 crouch)
+bo1_death: time %d grenade suicide event client %d health %d fuse %d (SP drop + G_Damage)
+bo1_calcweaponoptions: time %d params %d value 0x%x
+bo1_inventory: time %d take %s at %s
+bo1_inventory: time %d givemaxammo %s stock %d max %d
+bo1_death: time %d enter last stand client %d mod %d damage %d health %d
+bo1_playerdamage: time %d damage %d mod %d attacker %d health %d laststand %d maxhealth %d player_damageMultiplier %g player_meleeDamageMultiplier %g
+bo1_svlinktrace
+bo1_svlink: t=%d ent=%d pmt=%d pmf=0x%x fl=0x%x va=%.4f,%.4f,%.4f da=%.4f,%.4f,%.4f la=%.4f,%.4f,%.4f par=%d pa=%.4f,%.4f,%.4f org=%.3f,%.3f,%.3f cmd=%d,%d ct=%d
+bo1_dmgkick: t=%d blood=%d count=%d kick=%.2f world=%d health=%d
+bo1_inventory: time %d give %s free_slot %d current %s
+bo1_death: time %d player_die client %d mod %d damage %d health %d
+bo1_damagescale: time %d target %d attacker %d mod %u flags %d input %d scaled %d radius %g
+bo1_radius: time %d ent %d kind %s dist %.1f damage %d sp %d mp %.3f health %d mod %d weapon %s inflictor %d
+bo1_effect: time %d setblur client %d blur %.2f time %.2f at %s
+bo1_actorhit: time %d target %d mod %d hitloc %d input %d damage %d point %.2f %.2f %.2f org %.3f %.3f %.3f yaw %.3f att %.3f %.3f %.3f view %.3f %.3f
+bo1_actorpose: time %d target %d
+bo1_actordmg: time %d ent %d weapon %s mod %u damage %d health %d hitloc %d attacker %d inflictor %d
+bo1_mod_fov: cg_fov %g -> %g
+BO1_VISUAL event_fx time=%d client=%d ent=%d fx=%s origin=%.1f,%.1f,%.1f
+bo1_physlaunch: ent %d ragdoll %d handle %d force %.0f %.0f %.0f loc %d
+BO1_VISUAL event_fx_tag time=%d client=%d ent=%d type=%d fx=%s tag=%s bone=%d origin=%.1f,%.1f,%.1f handle=%u
+BO1_VISUAL play_fx time=%d client=%d fx=%s origin=%.3f,%.3f,%.3f handle=%u
+BO1_VISUAL set_model time=%d client=%d ent=%d model=%s oldIndex=%d
+BO1_VISUAL trigger_fx time=%d client=%d ent=%d fx=%s origin=%.1f,%.1f,%.1f
+bo1_fx%d_%d
+BO1_VISUAL shot time=%d client=%d match=%s name=%s file=%s delay=%d
+bo1_viewtrace
+bo1_view: t=%d ft=%d pmt=%d pmf=0x%x ef=0x%x vht=%d vh=%.4f bob=%d fb=%.5f xy=%.3f pos=%.4f org=%.3f,%.3f,%.3f vel=%.2f,%.2f,%.2f d=%.4f,%.4f,%.4f rva=%.4f,%.4f,%.4f pva=%.4f,%.4f,%.4f land=%.3f,%d dmg=%d,%.3f,%.3f kick=%.4f,%.4f,%.4f step=%.3f,%d fov=%.4f,%.5f,%.5f g=%.4f,%.4f,%.4f ga=%.4f,%.4f,%.4f w=%d
+bo1_viewtrace_link
+bo1_viewlink: t=%d pmt=%d pmf=0x%x lf=0x%x da=%.4f,%.4f,%.4f la=%.4f,%.4f,%.4f cb=%.3f,%.3f cr=%.3f,%.3f sn=%d nsn=%d fi=%.4f pe=%.3f,%.3f,%.3f pet=%d cmd=%d cva=%.4f,%.4f spf=0x%x
+bo1_feel_knife
+bo1_feel_yawofs
+bo1_kick_asset: w=%d name=%s type=%d dual=%d hip=%.9g,%.9g,%.9g,%.9g ads=%.9g,%.9g,%.9g,%.9g center=%.9g,%.9g reduce=%.9g,%.9g
+bo1_kick_asset: w=%d left=%d lhip=%.9g,%.9g,%.9g,%.9g lcenter=%.9g
+bo1_kick: t=%d s=%d ft=%d w=%d ws=%d wsl=%d pos=%.9g rk=%d ka=%.9g,%.9g,%.9g kv=%.9g,%.9g,%.9g va=%.5f,%.5f
+bo1_body: %s
+BO1_FAKEENTS peak %d of %d
+BO1_VISUAL vision_cache time=%d client=%d slot=%d name=%s previous=%s previousFilm=%d
+BO1_VISUAL vision time=%d client=%d mode=%d name=%s duration=%d
+BO1_VISDUMP time=%d at=%d channel=%d name=%s start=%d duration=%d style=%d
+BO1_VISFIELD %s	0	%d
+BO1_VISFIELD %s	%d	%.6g
+BO1_VISFIELD %s	2	%.6g %.6g %.6g
+BO1_VISFIELD %s	3	%.6g %.6g %.6g %.6g
+BO1_VISFIELD %s	5	%d
+BO1_VISFIELD %s	%d	-
+bo1_weapoverride: weapon %s parent %s row %d gold %d black %d
+bo1_feel_asset: w=%d name=%s ads=%d reticle=%d zoom=%.3f,%.3f,%.3f frac=%.3f,%.3f sway=%.3f,%.3f,%.3f,%.3f,%.3f,%.3f adssway=%.3f,%.3f,%.3f,%.3f,%.3f,%.3f ss=%.3f cgfov=%.3f,%.3f,%.3f toggle=%d
+bo1_feel: t=%d ft=%.6f w=%d st=%d pos=%.6f toads=%d zs=%d fov=%.5f va=%.5f,%.5f,%.5f sa=%.6f,%.6f so=%.6f,%.6f sv=%.5f,%.5f,%.5f ss=%d,%d,%d,%d eflags=0x%x
+bo1_feel_knife: t=%d press ent=%d dist=%.3f yawofs=%.3f org=%.3f,%.3f,%.3f
+BO1_CLIPBOX link box differs %u: ent %d type %d
+BO1_CLIPBOX mismatch %u: ent %d type %d fraction %.9g -> %.9g
+BO1_CLIPBOX entities %u skipped %u mismatches %u link box differences %u
+BO1_AREABOX link box differs %u: ent %u type %d
+BO1_AREABOX mismatch %u: ent %u type %d
+BO1_AREABOX entities %u skipped %u mismatches %u link box differences %u
+BO1_LINKHI child=%i parent=%i children=%i calls=%u
+BO1_VISUAL electrified_clear time=%d client=%d
+bo1_animent_note: time %d ent %u eType %d note %s
+BO1_CGIDLE %s %u differences %u
+BO1_CGIDLE differs: ent %u centity offset %d link %d node %d origin %d
+BO1_CLOCKCOST {"reads":1000,"us":%llu,"sink":%llu}
+bo1_entdump
+BO1_ENTDUMP %d et=%d brush=%d nodraw=%d tr=%d/%d const=%d/%d link=%d tag=%d parent=%d ground=%d loop=%u dobj=%d same=%d
+BO1_ENTTIME (5 s, %u frames; kind: per frame, us each lerp/partbits/effects/type/tail): fake ents %.2f ms a frame, %.1f active;
+bo1_dmgshot: hit %d +%d ms (actual %d) cg time %d flash alpha %.3f health %d eFlags2 0x%x pm_type %d
+bo1_dmgshot:   icon slot %d t %d/%d alpha %.3f yaw %.1f material %s
+bo1_cgmover.txt
+bo1_cgmissile: time %d ent %d weapon %s model %s dobj %d trail %s handle %d
+bo1_visuals
+bo1_visuals_shots
+bo1_visuals_shotdelay
+bo1_visuals_frame
+bo1_visuals_dumpat
+BO1_VISUAL delete_fx time=%d client=%d handle=%u force=%d
+BO1_VISUAL bolted_fx time=%d client=%d ent=%d fx=%s tag=%s handle=%u
+BO1_VISUAL electrified time=%d client=%d duration=%d
+BO1_VISUAL sysstate time=%d client=%d sys=%s state=%s
+bo1_headless_client
+bo1_menu: openmainmenu %u '%s'
+bo1_menu: UI_SetActiveMenu(%d) = %d, top '%s'
+BO1_VISUAL exploder time=%d client=%d id=%d
+bo1_colltree_check
+BO1_VISUAL reset_skip time=%d client=%d ent=%d type=%d seq=%d prev=%d ev=%d,%d,%d,%d parm=%d,%d,%d,%d use=%d/%d
+bo1_measure_sway
+bo1_sway.log
+bo1_animent_cl: time %d ent %d eType %d dobj %d tree %d centtree %d origin %.0f %.0f %.0f anims %s
+bo1_anim_snapshot: time=%d read=%d replay=%d watermark=%d ai_useServerAnims=%d entity=%d
+bo1_nettrace
+bo1_hudtrace
+bo1_shocktrace
+bo1_vita_devshortcuts 1
+bo1_debugmenu: %s
+bo1_debugmenu: set %s %d
+bo1_debugmenu: set %s %s
+bo1_debugmenu: zombie_devgui %s
+bo1_vita_membars
+bo1_minlod
+bo1_fpscounter
+bo1_testclient_keys
+bo1_weapsel: t=%d select=%s ps=%s state=%d held=%d lastForAlt=%s
+bo1_keys: t=%d %s held, timetable starts
+bo1_keys: t=%d '%s' select=%s ps=%s state=%d
+bo1_feel_am: t=%d edge=%d state=%d ent=%d ws=%d targets=%d dist=%d yaw=%.4f p=%.4f,%.4f y=%.4f,%.4f view=%.4f,%.4f org=%.3f,%.3f,%.3f
+bo1_menu: toggle state %d catchers %x menu %d allow %d
+bo1_mod_netents 1 must be set on the command line (+set bo1_mod_netents 1)
+bo1_techdump
+bo1_techdump: wrote techdump.txt
+BO1_CLIENTHITCH {"level_time":%d,"frame":%u,"wall_ms":%.2f,"cpu_ms":%.2f}
+BO1_NETRING overwrite: writer %i is %i ahead of old entry %i/%i (old frame at %i, ring %i)
+bo1_netring peak: writer %i ahead of the delta source (ring %i)
+bo1_glass: brush id %u model %u surfaces %u material %s
+bo1_glass: sv time %d id %u state %u -> %u health %.1f
+bo1_glass: cl time %d id %u state %u -> %u gameState %d
+bo1_fxcolor
+BO1_EYEPROF {"level_time":%d,"frames":%ld,"calls":%llu,"hits":%llu,"lock_ms":%.2f,"check_ms":%.2f,"bits_ms":%.2f,"ctrl_ms":%.2f,"skel_ms":%.2f,"total_ms":%.2f,"pose_calls":%llu,"pose_ms":%.2f,"pose_after_eye":%llu,"pose_after_eye_ms":%.2f}
+BO1_SKELPROF {"level_time":%d,"frames":%ld,"pose_calls":%llu,"pose_ms":%.2f,"create_ms":%.2f,"hier_ms":%.2f,"ctrl_ms":%.2f,"poseskel_ms":%.2f,"skel_calls":%llu,"skel_ms":%.2f,"anim_ms":%.2f,"nodes":%llu,"leaves":%llu,"leaf_ms":%.2f,"bones":%llu,"models":%llu}
+BO1_FXPROF_TOTAL {"level_time":%d,"frames":%ld,"defs":%d,"c":[%s]}
+BO1_FXPROF {"level_time":%d,"frames":%ld,"defs":[%s]}
+BO1_FXPROF_DEF {"name":"%.60s","loop_life":%d,"elems":[%s]}
+BO1_VISUAL eye_bolt_lost time=%d client=%d ent=%u bone=%u temporal=%d
+BO1_LOOPSKIP differs: %s elem %d
+BO1_LOOPSKIP checks %lu differences %ld
+bo1_mod_fov: menu %s item %d %s type %d y %g dvar %s visibleExp %s
+bo1_vita_frontend: parsed menus forgotten, %u KB of their expressions freed
+bo1_vita_frontend: custom map %s (%s) from %s
+bo1_vita_frontend: mod %s (%s)
+bo1_vita_frontend: modifier %s (%s)
+bo1_vita_menu: %s: the game starts again
+bo1_vita_menu: %s has no Graphics entry
+bo1_vita_menu: %s: %d items of the other settings pages hidden
+bo1_vita_frontend: music %s%s
+bo1_vita_menu: settings back to the defaults
+bo1_vita_menu
+bo1_vita_menu: options_graphics has no rows
+bo1_vita_menu: no highlight expression to copy
+bo1_vita_menu: row %d (item %d) '%s' dvar %s y %g
+bo1_vita_menu: %d settings without a row
+bo1_vita_menu: options_graphics: %d rows, %d items hidden
+bo1_vita_menu: options_sound: speaker setup and device rows hidden (%d items)
+bo1_vita_menu: options_sound has no speaker setup row
+bo1_vita_defaults
+bo1_vita_menu: reset_graphics_popmenu/%d: bo1_vita_defaults
+bo1_vita_menu: settings: %s
+bo1_menu: SP front end menu list '%s' present %d
+bo1_vita_menu: pausedmenu/%d opens vitasettings
+bo1_vita_frontend: installed maps:%s
+bo1_vita_list
+bo1_vita_tab
+bo1_vita_detail
+bo1_vita_pick
+bo1_vita_lobby
+bo1_vita_start
+bo1_vita_resume
+bo1_vita_hdmode
+bo1_vita_setfill
+bo1_vita_setmove
+bo1_vita_settab
+bo1_vita_setfocus
+bo1_vita_setstep
+bo1_vita_setaction
+bo1_vita_setback
+bo1_vita_frontend: %d menus from ui_vita/menus.txt
+bo1_vita_res
+BO1_MENUFIND differs: %s kept %p found %p
+BO1_MENUFIND checks %u differences %u
+bo1_menu: options %d stacked %d delta %d online %d systemlink %d
+BO1_SNDCFG speakers=%u angles=%u a0=%.9g s0=%d a1=%.9g s1=%d fmt=%d
+BO1_SNDCURVE i=%d name=%s pts=
+BO1_SNDVOICE t=%d v=%d id=%d alias=%s ent=%d 3d=%d pos=%.9g,%.9g,%.9g lis=%.9g,%.9g,%.9g fwd=%.9g,%.9g,%.9g dist=%.9g dmin=%.9g dmax=%.9g drmax=%.9g curves=%d,%d,%d,%d rsend=%u csend=%u env=%d datt=%.9g ratt=%.9g omni=%.9g occ=%.9g dry=%.9g wet=%.9g goal=%.9g,%.9g pan=%.9g,%.9g ch=%d futz=%d
+BO1_AUDIO %s %s alias=%s ent=%d org=(%.0f %.0f %.0f) t=%u -> %s%s%s%s
+BO1_AUDIO %s secondary alias=%s ent=%d org=(%.0f %.0f %.0f) t=%u -> %s of=%s%s
+BO1_AUDIO %s t=%u
+bo1_sound_streams
+bo1_sound_mixer
+BO1_COLLTREE FAIL: %s (checked before op %u)
+BO1_COLLTREE op %u: %s ent %u sector %u -> %u eType %u number %d caller +0x%X
+BO1_NAMELIST missing: %d type %d
+BO1_NAMELIST checks %u missing %u
+BO1_XHAIRSKIP wrong: hit %d type %d
+BO1_XHAIRSKIP checks %u skips %u wrong %u
+bo1_damage_icon: time %d slot %d t %d angle %.1f center %.0f %.0f material %s
+bo1_shotondamage
+bo1_dmgfeedback: cg time %d yaw %d pitch %d count %d v_dmg_pitch %.2f roll %.2f health %d
+bo1_mod_tabinfo
+bo1_actor_models: time=%d ent=%d actor=%d attached=%d ignore=%u base=%s first=%s tag=%s
+BO1_VISUAL zombie_eyes time=%d client=%d ent=%d on=%d
+BO1_FXCOLOR fx=%s elem=%d f=(%.4f %.4f %.4f %.4f) trunc=(%d %d %d %d) round=(%d %d %d %d)
+BO1_FXCOLOR_STATS evals=%d channels=%d differ=(%d %d %d %d) alphaZeroEarly=%d
+BO1_VISUAL eye_draw time=%d client=%d ent=%u bone=%u elem=%u origin=%.3f,%.3f,%.3f
+bo1_native_selftest
+BO1_NATIVE_SELFTEST bytes equal %d, bytes differ %d, floats in tolerance %d, out of tolerance %d, memory %d (%u KB used, %u KB reserved); diffs counted %u (expected 2) - %s
+BO1_OCCSEL differs: %s
+BO1_OCCSEL checks %u differences %u
+BO1_FCCACHE differs: cell %u portal %d: old skip %d, mask skip %d
+BO1_FCCACHE checks %u differences %u
+BO1_SHADOWPASS checks %u differences %u
+BO1_SHADOWPASS differs: entry %u
+BO1_OCCNARROW tree check: %u cells, %u nodes, %u boxes: %u outside their node (worst %.3f), %u lists not their children's
+BO1_OCCNARROW differs: %u entries, first %s %u: all occluders %u, dropped %u
+BO1_OCCNARROW checks %u differences %u
+BO1_CMGROUP differs: %s %u
+BO1_CMGROUP checks %u differences %u (groups skipped %u, tested %u)
+BO1_OCCLUDERS %s: %u occluders (%u enabled)
+BO1_CELL %2d (%.0f %.0f %.0f)-(%.0f %.0f %.0f): %u surfaces, %u triangles, %u static models, %d portals
+BO1_CELL    portal %d -> cell %d: %u points, middle (%.0f %.0f %.0f) size (%.0f %.0f %.0f)
+BO1_OCCLUDERS   %2u %.16s flags %u (%.0f %.0f %.0f) (%.0f %.0f %.0f) (%.0f %.0f %.0f) (%.0f %.0f %.0f)
+BO1_DYNMERGE differs: cell %u visits %u
+BO1_DYNMERGE checks %u (visits %u) differences %u overlaps %u
+BO1_DYNENTMERGE differs: kind %u cell %u visits %u
+BO1_DYNENTMERGE checks %u differences %u
+BO1_FOG the map's fog: T %.3f at 1000 units - %s
+BO1_FOG dog round fog off - fog left out
+BO1_FOG dog round: T %.3f at 1000 units - fog drawn
+BO1_FOG dog round over: T %.3f at 1000 units - fog left out
+BO1_CMGROUP made: %u leaves, %u groups, %u items
+BO1_FOGCULL a frame: nodes %.1f, models / surfaces %.1f, entities %.1f, effects %.1f %s
+BO1_FOGCULL opaque items: %u of %u surfaces and %u static models
+BO1_FOGCULL opaque nodes: %u of %u in %u cells
+BO1_CMCAMCELL differs: cell %d, %u visits, %u entries, first %s %u: all %u, frustum %u
+BO1_CMCAMCELL checks %u differences %u (cell %d, %u visits; marked %.0f a check)
+BO1_CELLMERGE differs: cell %u, %u visits, %u entries, first %s %u: each %u, one walk %u
+BO1_CELLMERGE checks %u (visits %u) differences %u
+bo1_testlostdevice
+bo1_testlostdevice_close
+bo1_testfocusloss
+BO1_IMAGEMISSING '%s' map %u sem %u cat %u %ux%u
+bo1_mutex
+bo1_skin: ms %d frames %d peak %d verts %d almost %d out %d
+bo1_dlighttrace
+bo1_dlight: view %.0f %.0f %.0f added %d visible %d
+bo1_dlight:  added %d type %d origin %.0f %.0f %.0f radius %.0f color %.2f %.2f %.2f culled %d
+BO1_RENDERVIS time=%d client=%d changed=%d film=%d revive=%d
+BO1_VISUAL renderer time=%d client=%d film=%d contrast=%.5g,%.5g,%.5g saturation=%.5g,%.5g,%.5g fogStart=%.5g density=%.7g heightDensity=%.7g baseHeight=%.5g fogColor=%.5g,%.5g,%.5g sunDir=%.5g,%.5g,%.5g sunDiffuse=%.5g,%.5g,%.5g
+BO1_VISUAL postfx time=%d client=%d mask=0x%x revive=%d edgeSat=%.4g edgeAmount=%.4g mat=%d electrified=%d start=%d cur=%d dur=%d fps=%.4g mag=%.4g scale=%.4g,%.4g mat=%d flame=%d blur=%.4g film=%d bloomBlur=%.4g
+BO1_NATIVE_OFF xmodel %s: technique type %u, %s
+BO1_LOSTDEVICE: simulating a lost device for %d ms
+BO1_FOCUSLOSS: simulating a focus loss for %d ms (borderless %d, fullscreen %d)
+BO1_FOCUSLOSS: after the return: activeApp %d in_appactive %d minimized %d
+BO1_FOCUSLOSS: over: frames %d, Present failed %d, TestCooperativeLevel not OK %d, minimized %d, activeApp 1 in %d, in_appactive 1 in %d; window rect same %d; display mode %ux%u@%u -> %ux%u@%u
+BO1_LOSTDEVICE: posting WM_CLOSE to the game window
+BO1_LOSTDEVICE: simulated loss over, device not reset
+bo1_worldcolors
+bo1_materialinfo
+bo1_headless: the renderer tried to create the game window
+bo1_headless_client: the renderer tried to create a fullscreen window
+BO1_FILM off
+BO1_FILM on: saturation %.2f %.2f %.2f contrast %.2f %.2f %.2f bleach %.2f %.2f %.2f
+BO1_SHADOW spot %d at (%.0f %.0f %.0f) radius %.0f: %.1f of %.1f skinned surfaces a frame in its cone (%u frames); sun %d dir (%.2f %.2f %.2f): %.1f casters a frame (%u frames); %.1f shadowed draws a frame
+BO1_WORLDLIGHT no %s: the world lit by its lightmaps alone
+BO1_WORLDLIGHT surfaces with a primary light: %u reached, %u dark (of %u)
+BO1_WORLDLIGHT %s: %u of %u primary lightmaps
+BO1_WORLDLIGHT %s %u lights into %u texels in %u ms (largest %.2f); lit surfaces %u -> %u
+BO1_NATIVE_BMODEL_OUT %s: %s
+bo1_vita_worldmerge 0
+bo1_materialinfo: no material '%s' is loaded
+bo1_materialinfo: %s texture %u: hash 0x%08x semantic %u image %s %ux%u
+bo1_materialinfo: %s technique %d %s: vs %s ps %s
+BO1_PLACEBITS differs: %u surfaces, %u read
+BO1_PLACEBITS checks %u differences %u
+BO1_LITCACHE differs: surface %u kept %u now %u
+BO1_LITCACHE checks %u differences %u made %u generation %u
+bo1_worldcolors: no world vertices
+bo1_worldcolors: %-40s %-36s verts %6u colored %6u purple %6u alpha<240 %6u avg %3.0f %3.0f %3.0f %3.0f lightmaps 0x%x lmapout %u
+bo1_asc: t %d ent %d eType %d anim %s since %d svw %.3f clw %.3f cltime %.3f dpos %.2f dyaw %.2f org %.1f %.1f %.1f leaves %s
+%sBO1_SCRVARS %s: objects most %u of %u, values most %u of %u
+Vita native subsystems: profile every subsystem's work and waits (BO1_NATIVE lines with bo1_frameperf)
+MEASUREMENT: BO1_ENTCLASS every 5 s, the server entity loop's time by class name and type
+MEASUREMENT: every 5 s of level time a BO1_ACTORSPEED line, the AI's ground speeds by model (PC and Vita alike)
