@@ -1,0 +1,5 @@
+type modifier
+name HARMLESS ASTRONAUT
+description Moon: the astronaut zombie ignores gunfire and never hurts you. No headbutt, no perk taken, no teleport, no hits. Combines with HARMLESS ROMERO.
+maps zombie_moon
+order 61
