@@ -297,6 +297,10 @@ def summarise(rows, ctx):
         'fx_seen_pf': mean([f['seen'] / max(f['frames'], 1) for f in F if f]),
         'cpu_main': thr_pct(['main']), 'cpu_backend': thr_pct(['backend']), 'cpu_server': thr_pct(['server']),
         'cpu_jq': thr_pct(['jq0', 'jq1']),
+        # CPU skinning jobs (BO1_JQTIME dobj_skin + r_model_skin), ms per rendered frame: scales with the skinned
+        # models' vertices, so it is the lever check for r_lodScaleSkinned (bench_plan zlod)
+        'skin_ms_pf': mean([sum(j['jobs'].get(n, [0])[0] for n in ('dobj_skin', 'r_model_skin')) / max(j['frames'], 1)
+                            for j in (ctx.get('jqt', {}).get(lt) for lt in lts) if j and j.get('jobs')]),
     }
     return out
 
@@ -347,7 +351,8 @@ def paired_ab(rows, ctx, summary):
     return out
 
 
-LEVER_METRICS = PAIR_METRICS + [('midflush_pf', 'mid-scene flushes/frame (lever check)')]
+LEVER_METRICS = PAIR_METRICS + [('midflush_pf', 'mid-scene flushes/frame (lever check)'),
+                                ('skin_ms_pf', 'skinning jobs ms/frame (lever check)')]
 
 
 def lever_ab(rows, ctx, ab, summary):
@@ -478,7 +483,7 @@ def main():
                 out.setdefault(fp_lts[j], ev)
         return out
     ctx = {'gpu': by_lt('BO1_GPUTIME'), 'rbt': by_lt('BO1_RBTIME'), 'thr': by_lt('BO1_THREADCPU'),
-           'jq': by_lt('BO1_JQSPIN2'), 'fx': by_lt('BO1_FXSTAT'), 'sv': to_window('BO1_SVPROF'),
+           'jq': by_lt('BO1_JQSPIN2'), 'jqt': by_lt('BO1_JQTIME'), 'fx': by_lt('BO1_FXSTAT'), 'sv': to_window('BO1_SVPROF'),
            'cnt': {c['_lt']: c for c in counters}}
 
     ab = sorted((e['level_time'], e['next_phase'], e.get('commands', '')) for e in events.get('BO1_ABTEST', []))

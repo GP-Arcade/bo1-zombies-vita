@@ -165,6 +165,11 @@ bench_main()
 		bench_levers( player, t0 );
 		return;
 	}
+	if ( GetDvar( #"bench_plan" ) == "zlod" )
+	{
+		bench_zlod( player, t0 );
+		return;
+	}
 	bench_say( "BENCHMARK: do not touch the controls (" + ( cycles * 4 + 1 ) + " min)" );
 
 	for ( cycle = 0; cycle < cycles; cycle++ )
@@ -267,5 +272,57 @@ bench_levers( player, t0 )
 	bench_lever_block( player, "bo1_mod_ailod", "0", "1", 60 );
 	bench_lever_block( player, "r_vita_midflush", "128", "0", 60 );
 
+	bench_finish( player );
+}
+
+
+// ---------------------------------------------------------------------------------------------------------------
+// ZOMBIE LOD PLAN (bench_plan zlod, 2026-12-08): does drawing the zombies with fewer triangles help the full horde?
+// The converted zombies already start at the PC game's LOD 1 (the converter leaves out every non-first-person LOD 0).
+// r_lodScaleSkinned (written by the in-game LOD setting, read every frame) moves skinned models - the zombies - to their
+// lower LODs at shorter distances; nothing else changes. Vita3K scan of the full Kino horde (heaviest-frame counters,
+// 2026-12-08): scale 1, 2 and 4 draw the zombies identically (~39k triangles, all within their first LOD's distance
+// in this scene), 8 halves them (~21k: body 1352 -> 662, head 527 -> 287 triangles), 16 cuts them to ~8.5k.
+// Once the horde is full: r_lodScaleSkinned <yours> / 8 switched every 5 s for 120 s, then <yours> / 16 for 60 s.
+// (bo1_minlod was tried too: switching it mid-run changed no triangle count, so it is not used.)
+// bench_zlod_scan 1 (Vita3K only) instead steps through scale 1, 2, 4, 8, 16, 64 for 20 s each.
+bench_zlod( player, t0 )
+{
+	bench_say( "BENCHMARK ZOMBIE LOD: do not touch the controls (about 6 min)" );
+	bench_hold( player, 0, t0 );
+	bench_say( "ZLOD: horde" );
+	flag_set( "spawn_zombies" );
+	level thread bench_goto_round( 15 );
+	t_end = GetTime() + 120000;
+	while ( bench_zombie_count() < 22 && GetTime() < t_end )
+	{
+		bench_hold( player, 0, GetTime() + 1000 );
+	}
+	bench_hold( player, 0, GetTime() + 10000 );
+	yours = GetDvar( #"r_lodScaleSkinned" );
+	if ( GetDvar( #"bench_zlod_scan" ) == "1" )
+	{
+		scales = [];
+		scales[0] = "1";
+		scales[1] = "2";
+		scales[2] = "4";
+		scales[3] = "8";
+		scales[4] = "16";
+		scales[5] = "64";
+		for ( i = 0; i < scales.size; i++ )
+		{
+			SetDvar( "bo1_abtest", "r_lodScaleSkinned " + scales[i] + ",r_lodScaleSkinned|r_lodScaleSkinned " + scales[i] + ",r_lodScaleSkinned" );
+			bench_log( "zlod scan r_lodScaleSkinned " + scales[i] + " zombies " + bench_zombie_count() );
+			bench_hold( player, 0, GetTime() + 20000 );
+		}
+		SetDvar( "bo1_abtest", "" );
+		SetDvar( "r_lodScaleSkinned", yours );
+		bench_hold( player, 0, GetTime() + 5000 );
+	}
+	else
+	{
+		bench_lever_block( player, "r_lodScaleSkinned", yours, "8", 120 );
+		bench_lever_block( player, "r_lodScaleSkinned", yours, "16", 60 );
+	}
 	bench_finish( player );
 }
