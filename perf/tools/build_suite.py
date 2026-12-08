@@ -40,10 +40,18 @@ SUITE_ZL = [
 ]
 
 
+# 4th CPU core test (2026-12-08): release settings + profiler, no levers, eboot with the core3 affinity patch
+# (make_bench_vpk.py --core3). Needs the CapUnlocker kernel plugin on the Vita; compare its horde with LV / run 1.
+SUITE_C3 = [
+    ('C3', 'BOZB00023', 's1_p1', 'release settings + profiler, threads allowed on CPU core 3 (eboot patch; needs '
+                                 'CapUnlocker). Compare the horde with LV / run 1 (between runs)'),
+]
+
+
 def main():
     base, out = sys.argv[1], sys.argv[2]
     which = sys.argv[3] if len(sys.argv) > 3 else 'v1'
-    suite = {'v2': SUITE_V2, 'zl': SUITE_ZL}.get(which, SUITE)
+    suite = {'v2': SUITE_V2, 'zl': SUITE_ZL, 'c3': SUITE_C3}.get(which, SUITE)
     os.makedirs(out, exist_ok=True)
     lines = ['BO1 Zombies BENCH test suite (built from %s, MD5 %s)' % (
         os.path.basename(base), hashlib.md5(open(base, 'rb').read()).hexdigest()), '',
@@ -52,7 +60,7 @@ def main():
         vpk = os.path.join(out, 'bo1zombies-SUITE-%s.vpk' % i)
         log = 'perf_' + i.lower()
         subprocess.run([sys.executable, os.path.join(HERE, 'make_bench_vpk.py'), base, vpk, '--preset', preset,
-                        '--title-id', tid, '--title', 'BO1Z BENCH ' + i, '--log', log, '--banner', 'BENCH ' + i],
+                        '--title-id', tid, '--title', 'BO1Z BENCH ' + i, '--log', log, '--banner', 'BENCH ' + i] + (['--core3'] if i == 'C3' else []),
                        check=True, stdout=subprocess.DEVNULL)
         md5 = hashlib.md5(open(vpk, 'rb').read()).hexdigest()
         lines.append('%-3s %s  %-20s %-28s %-8s %s' % (i, tid, 'BO1Z BENCH ' + i, log + '.log', preset, md5))
