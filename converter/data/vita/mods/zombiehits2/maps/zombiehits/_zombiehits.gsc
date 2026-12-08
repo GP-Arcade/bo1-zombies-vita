@@ -17,10 +17,14 @@
 //     rest exactly as for any downing hit: Last Stand, solo Quick Revive, co-op revive, game over.
 //   - the count goes back to 0 once the player's health has regenerated to full, and after Last Stand ends (revive,
 //     solo self-revive, respawn). So N means N hits before the player gets a chance to recover, as in the retail game.
-//   - Juggernog adds vita_zombie_hits_jugg hits (default 2: retail 100 health / 50 per hit is 2 hits, Juggernog's 160
-//     is 4).
+//   - Juggernog adds vita_zombie_hits_jugg hits (default 3, as in retail: measured in this port on Kino 2026-12-08, an
+//     ordinary zombie hit does 60, so 100 health is 2 hits and Juggernog's 250 is 5).
+//   - mods/juggernog7 (start_jugg( 7 )) sets the total with Juggernog instead: 7 hits down a player who has it, whatever
+//     the base count is. Ticked on its own, players without Juggernog stay retail; with a Zombie Hits preset, the preset
+//     sets the count without Juggernog. So the two kinds are independent and can be combined.
 // Dvars (all optional): vita_zombie_hits (a number > 0 wins over the preset), vita_zombie_hits_jugg (extra hits with
-// Juggernog), vita_zombie_hits_log 1 (one log line per counted hit).
+// Juggernog when no Juggernog preset is ticked), vita_zombie_hits_jugg_total (a number > 0 wins over the Juggernog
+// preset), vita_zombie_hits_log 1 (one log line per counted hit).
 // If level.overridePlayerDamage is not set when the map starts, nothing is changed and the game stays retail.
 
 #include maps\_utility;
@@ -29,11 +33,28 @@
 
 start( preset )
 {
-	// two presets ticked at once: the highest one wins (every hook runs in this frame, before the wait below)
+	// two presets ticked at once: the highest one wins (every hook runs in this frame, before the wait in install)
 	if ( !IsDefined( level.zhits_preset ) || preset > level.zhits_preset )
 	{
 		level.zhits_preset = preset;
 	}
+	install();
+}
+
+
+// Juggernog preset (mods/juggernog7): total hits that down a player who has Juggernog
+start_jugg( total )
+{
+	if ( !IsDefined( level.zhits_jugg_preset ) || total > level.zhits_jugg_preset )
+	{
+		level.zhits_jugg_preset = total;
+	}
+	install();
+}
+
+
+install()
+{
 	if ( IsDefined( level.zhits_started ) )
 	{
 		return;
@@ -43,18 +64,19 @@ start( preset )
 	// let every selected preset's hook run and maps\_zombiemode::main() finish first
 	waittillframeend;
 
+	// 0 = no limit without Juggernog: retail
 	hits = GetDvarInt( #"vita_zombie_hits" );
-	if ( hits <= 0 )
+	if ( hits <= 0 && IsDefined( level.zhits_preset ) )
 	{
 		hits = level.zhits_preset;
 	}
-	if ( hits < 1 )
+	if ( hits < 0 )
 	{
-		hits = 1;
+		hits = 0;
 	}
 	level.zhits_hits = hits;
 
-	level.zhits_jugg_extra = 2;
+	level.zhits_jugg_extra = 3;
 	if ( GetDvar( #"vita_zombie_hits_jugg" ) != "" )
 	{
 		level.zhits_jugg_extra = GetDvarInt( #"vita_zombie_hits_jugg" );
@@ -64,6 +86,18 @@ start( preset )
 		level.zhits_jugg_extra = 0;
 	}
 
+	// 0 = no Juggernog total: base + extra, or retail when there is no base either
+	jugg = GetDvarInt( #"vita_zombie_hits_jugg_total" );
+	if ( jugg <= 0 && IsDefined( level.zhits_jugg_preset ) )
+	{
+		jugg = level.zhits_jugg_preset;
+	}
+	if ( jugg < 0 )
+	{
+		jugg = 0;
+	}
+	level.zhits_jugg_total = jugg;
+
 	if ( !IsDefined( level.overridePlayerDamage ) )
 	{
 		LogPrint( "zombiehits: level.overridePlayerDamage is not set: zombie hits stay retail\n" );
@@ -71,7 +105,7 @@ start( preset )
 	}
 	level.zhits_retail_damage = level.overridePlayerDamage;
 	level.overridePlayerDamage = ::player_damage;
-	LogPrint( "zombiehits: on, " + level.zhits_hits + " hits, +" + level.zhits_jugg_extra + " with Juggernog\n" );
+	LogPrint( "zombiehits: on, " + level.zhits_hits + " hits (0 = retail), Juggernog " + level.zhits_jugg_total + " hits (0 = " + level.zhits_jugg_extra + " more than without)\n" );
 
 	players = get_players();
 	for ( i = 0; i < players.size; i++ )
@@ -137,14 +171,22 @@ is_zombie_hit( attacker, mod )
 }
 
 
+// hits that down self now; 0 = retail (no mod setting applies to this player)
 hit_limit()
 {
-	limit = level.zhits_hits;
 	if ( self HasPerk( "specialty_armorvest" ) )
 	{
-		limit += level.zhits_jugg_extra;
+		if ( level.zhits_jugg_total > 0 )
+		{
+			return level.zhits_jugg_total;
+		}
+		if ( level.zhits_hits > 0 )
+		{
+			return level.zhits_hits + level.zhits_jugg_extra;
+		}
+		return 0;
 	}
-	return limit;
+	return level.zhits_hits;
 }
 
 
@@ -152,7 +194,8 @@ hit_limit()
 player_damage( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sWeapon, vPoint, vDir, sHitLoc, modelIndex, psOffsetTime )
 {
 	retail = level.zhits_retail_damage;
-	if ( !is_zombie_hit( eAttacker, sMeansOfDeath ) || self maps\_laststand::player_is_in_laststand() )
+	limit = self hit_limit();
+	if ( limit <= 0 || !is_zombie_hit( eAttacker, sMeansOfDeath ) || self maps\_laststand::player_is_in_laststand() )
 	{
 		return self [[ retail ]]( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sWeapon, vPoint, vDir, sHitLoc, modelIndex, psOffsetTime );
 	}
@@ -171,7 +214,6 @@ player_damage( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sWeapon, 
 		self.zhits_count = 0;
 	}
 	self.zhits_count++;
-	limit = self hit_limit();
 
 	if ( self.zhits_count >= limit )
 	{
@@ -186,8 +228,9 @@ player_damage( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sWeapon, 
 	}
 
 	// not the last hit: the player stays up. Retail's damage for an ordinary zombie is the attacker's meleeDamage, else
-	// 50; only when that would not down the player is retail asked (it then takes its non-lethal path: sound, rumble).
-	expected = 50;
+	// 60 (measured); only when that would not down the player is retail asked (it then takes its non-lethal path: sound,
+	// rumble).
+	expected = 60;
 	if ( IsDefined( eAttacker.meleeDamage ) )
 	{
 		expected = eAttacker.meleeDamage;
