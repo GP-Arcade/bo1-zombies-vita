@@ -1,0 +1,5 @@
+{"evidence": "hardware capture", "experiment": 1, "vita_model": "PCH-1000", "firmware": "not reported",
+ "app": "BENCH exp1 VPK 5a12e50a10391681514273efb88c64db, eboot 5661ddc0f68928900945b01366b2dd03",
+ "preset": "x1_fastlmap_ab_scriptperf", "map": "zombie_theater", "modifiers": ["bench"], "t0_ms": 30000,
+ "settings": "bo1_vita_res 960 (run 1 was 640), r_zfar 0, LOD 1, HD MODE on, r_vita_film 2",
+ "received": "2026-12-08 10:09 UTC", "user_visual_note": "none given"}

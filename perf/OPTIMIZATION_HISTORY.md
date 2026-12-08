@@ -3,7 +3,7 @@
 No optimization kept yet. Baseline: run 1 (2026-12-08, PERFORMANCE_BASELINE.md). The user approved starting with one
 baseline run (2026-12-08), so the baseline's run-to-run spread comes from its 3 cycles (1 to 3 %).
 
-## Experiment 1 (built 2026-12-08, waiting for the hardware run)
+## Experiment 1 (run 2026-12-08, `perf/captures/2026-12-08_exp1`)
 
 `bo1zombies-BENCH-exp1.vpk` (preset `x1_fastlmap_ab_scriptperf`, VPK MD5 `5a12e50a10391681514273efb88c64db`, same
 eboot `5661ddc0...`). One run of the standard BENCHMARK scenario tests two independent changes:
@@ -27,3 +27,18 @@ renderer options and `bo1_mod_*` / `cg_mod_*` server and client options
 (`perf/reference/dvars_sprint_circle_eboot.txt`). For example `r_vita_midflush`, `r_vita_halffx`/`halffoliage`,
 `r_vita_fogcull`, `bo1_mod_ailod` (0 in release), `bo1_mod_svfast` (0 in release), `bo1_mod_scriptperf` (0 in
 release). Their effects are unmeasured until the baseline exists.
+
+**Result (details: `perf/captures/2026-12-08_exp1/NOTES.md`).** `r_vita_fastlmap`: no effect, **rejected**.
+`bo1_mod_scriptperf 1`: server script -11 %, server frame -3.9 %, frame rate unchanged within noise. **Kept in the
+experiment presets** (not in the release). Side finding: the 640 -> 960 resolution change cost about 1.6 % fps, so the GPU
+limit is per-draw or geometry, not pixels.
+
+## Experiment 2 (built 2026-12-08, waiting for the hardware run)
+
+`bo1zombies-BENCH-exp2.vpk` (preset `x2_midflush_ab_svfast`, VPK MD5 `9d1a34cd71af81dc0abeaf019b7b6508`). The
+reference is experiment 1 (same 960 settings, scriptperf 1).
+
+| Lever | Why | Measured by | Risk |
+| --- | --- | --- | --- |
+| `r_vita_midflush 0` against the default 128 (a GXM mid-scene flush every 128 draws, about 730 a 5 s window, ~0.5 ms/frame CPU) | the GPU limit is per-draw or geometry, so when vertex work starts may matter. No visual change | within the run: `bo1_abtest "r_vita_midflush 128\|r_vita_midflush 0"` | none visual; possible parameter-buffer pressure without flushes |
+| `bo1_mod_svfast 1` (release 0): the author's exact server fast paths (sector list, move-away, team-move, sentient copy, entity contents, sentient scan) | horde server frame 36 ms of 50 (traces 6.2, actors 3.9 ms) | between runs against experiment 1's ab A windows | the author calls them exact, with verify modes |

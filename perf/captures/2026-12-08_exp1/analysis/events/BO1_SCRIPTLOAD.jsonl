@@ -1,0 +1,2 @@
+{"inst": 0, "scripts": 218, "source_kb": 4084, "ms": 7259, "addsource_ms": 3008, "parse_ms": 2441, "emit_ms": 803, "cleanup_ms": 9, "link_ms": 954, "linkfile_ms": 19, "other_ms": 25, "fails": 2359, "fail_ms": 2031, "log_writes": 7, "log_write_ms": 48, "_run": 0, "_lt": 1400}
+{"inst": 1, "scripts": 44, "source_kb": 552, "ms": 1027, "addsource_ms": 445, "parse_ms": 356, "emit_ms": 107, "cleanup_ms": 2, "link_ms": 110, "linkfile_ms": 2, "other_ms": 4, "fails": 495, "fail_ms": 415, "log_writes": 1, "log_write_ms": 11, "_run": 0, "_lt": 1400}
