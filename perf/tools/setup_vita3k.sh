@@ -19,4 +19,8 @@ squashfs-root/AppRun --version | tail -1
 timeout 20 xvfb-run -a squashfs-root/AppRun --help >/dev/null 2>&1 || true
 C=$HOME/.config/Vita3K/config.yml
 sed -i 's/^initial-setup: false/initial-setup: true/; s/^check-for-updates-mode: 1/check-for-updates-mode: 0/; s/^log-level: 0/log-level: 2/' "$C"
+# with game data the software GPU is the bottleneck: half resolution and no v-sync give ~17 instead of ~10 fps, which
+# keeps level time at real speed (below ~5 fps the server slows and a 1-cycle bench no longer fits its time limit).
+# Run one Vita3K at a time for the same reason.
+sed -i 's/^resolution-multiplier: 1$/resolution-multiplier: 0.5/; s/^v-sync: true/v-sync: false/' "$C"
 echo "Vita3K ready in $D/squashfs-root"

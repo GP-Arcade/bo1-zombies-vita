@@ -34,6 +34,34 @@ Presets with `+set bench_cycles 1` (from exp2 on) run one cycle instead of three
 in-run A/B effects of about 3 % or more (noise measured from exp1). Use the full 3-cycle run for
 baselines and for effects smaller than that.
 
+## Methodology test suite (2026-12-08): one app per test
+
+Built by `tools/build_suite.py` into `/mnt/project-files/perf-bench/suite/` (manifest with MD5s:
+`SUITE_MANIFEST.txt`). Eight separate apps, each with its own LiveArea bubble (**BO1Z BENCH P1**, ... with a red
+"BENCH P1" bar) and its own log `ux0:data/bo1zombies/perf_<id>.log` (the previous one is kept as
+`perf_<id>.prev.log`). Every app runs the BENCHMARK modifier for **1 cycle (about 5 minutes)**, with the release
+command line except for the one thing it tests. Install all eight once; then each run is: tap the bubble, Kino,
+BENCHMARK modifier only, hands off until BENCH DONE, quit.
+
+| app | title ID | log | what differs from P1 | compared how |
+| --- | --- | --- | --- | --- |
+| P1 | BOZB00011 | perf_p1.log | reference: release settings + standard profiler | run first and last (run-to-run noise) |
+| SF | BOZB00013 | perf_sf.log | `bo1_mod_svfast 1` | against P1, between runs |
+| SP | BOZB00014 | perf_sp.log | `bo1_mod_scriptperf 1` | against P1, between runs |
+| P0 | BOZB00010 | perf_p0.log | frame timing only (no GPU timing, server or native profiler) | profiler overhead, against P1 |
+| P2 | BOZB00012 | perf_p2.log | P1 + finetime, enttime, fxprof, membench | profiler overhead, against P1 |
+| MF | BOZB00015 | perf_mf.log | `r_vita_midflush 128` / `0` every 5 s | in-run paired A/B |
+| GX | BOZB00016 | perf_gx.log | `bo1_vita_gpuexp` mode 0 / 2 (normal / 32x32 picture) | in-run, BO1_GPUEXP table |
+| MO | BOZB00017 | perf_mo.log | `bench_noop 0` / `1` every 5 s (benchmark mod off) | in-run paired A/B, idle and horde only |
+
+Order: sitting 1 (between-run tests, keep conditions identical: same charger state, Vita cool at the start):
+P1, SF, SP, P0, P2, P1 again. Sitting 2 (in-run tests, drift-proof): MF, GX, MO. Then copy all
+`ux0:data/bo1zombies/perf_*.log` (including `perf_p1.prev.log`, the first P1 run).
+
+Analysis: `analyze_perf.py <log> --out <capture>` per log, then for example
+`compare_runs.py --base cap_p1a cap_p1b --cand cap_sf` (between runs; the two P1 runs give the run-to-run noise) and
+the "Paired A/B" table in `summary.md` for MF and MO. GX: `gpuexp.md`.
+
 ## Settings and conditions recorded per capture
 
 From the log: clocks (CPU/bus/GPU/crossbar MHz as the game set them), free memory, zone pool, engine build line, the
@@ -52,17 +80,17 @@ on/off, resolution setting, battery or charger, map, anything unusual. Build ide
 | hordesw | 180 to 240 s | Horde plus the 6-view sweep | as above |
 
 Each scene's first 5 s window is discarded as warm-up. The horde is not bit-for-bit deterministic (AI decisions vary),
-so it is compared statistically over cycles and runs. Idle and sweep should repeat within a few percent; the spread
+so it is compared statistically over cycles and runs. The horde scene ramps from 0 to 24 zombies over ~60 s; the
+analyzer's **hordefull** rows (windows with at least 22 zombies) are its steady part (METHODOLOGY.md). Idle and sweep should repeat within a few percent; the spread
 between cycles is in `summary.md` (`window_fps_cv_pct`).
 
 Not covered: procedural generation, because the game has none. Asset loading is measured once per map load
 (start-up and `BO1_LOADMARK` lines), not as a scene.
 
-## Overhead check (once, optional but recommended)
+## Overhead check
 
-With VitaShell, copy `ux0:app/BOZB00001/bench/presets/p0_minimal.txt` over `ux0:app/BOZB00001/bench/cmdline.txt`,
-do one standard run, then the same with `p2_detailed.txt`, then put `p1_standard.txt` back. Comparing idle and sweep
-across P0, P1 and P2 shows what the instrumentation costs.
+Done by the suite apps P0, P1 and P2 (above), no file copying needed. Earlier method (still works): copy a preset
+from `ux0:app/BOZB00001/bench/presets/` over `bench/cmdline.txt` with VitaShell.
 
 ## Later: A/B runs for optimizations
 
@@ -76,6 +104,7 @@ One change at a time, measured either as separate BENCH runs (three each, same c
 - Vita3K results are never performance data. The cloud cannot reach the Vita, so every hardware number in this
   project comes from a log you ran.
 - Never use `2 = verify` modes or `bo1_vita_gpuexp` in performance runs, because they change the work being done.
+  The only exception is the GX probe app, whose purpose is to change the pixel work (its other numbers are not used).
 
 ## Vita3K pre-flight check (cloud, before asking for a hardware run)
 
@@ -90,6 +119,8 @@ performance result.
    boots straight into Kino with the BENCHMARK modifier (the same string the front end relaunches with), takes a
    screenshot every 30 s and writes a verdict (early exit, script/engine errors, last FRAMEPERF line).
 
-Level time runs at real speed in Vita3K, so a 1-cycle bench takes about 7 minutes of wall time.
+Level time runs at real speed in Vita3K at ~10-17 fps (Vita3K at half resolution, no v-sync: setup_vita3k.sh), so a
+1-cycle bench takes about 7 minutes of wall time. Run one emulator at a time: two at once dropped to 4 fps and the
+level clock fell behind. Suite apps are checked with `vita3k_run.sh <title ID> 450 "<Kino launch string>" 45`.
 First result (exp2 VPK, 2026-12-08): Kino loaded in ~13 s, bench mod scripts loaded, all four scenes ran
 (idle, sweep, round 15 horde, horde+sweep), no errors; A/B switching of r_vita_midflush logged.

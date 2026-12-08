@@ -2,6 +2,9 @@
 """Build the BENCHMARK VPK of BO1 Zombies (title BOZB00001) from the known-good release VPK.
 
 Usage: python3 make_bench_vpk.py <base.vpk> <out.vpk> [--preset p1_standard]
+           [--title-id BOZB00001] [--title "BO1 Zombies BENCH"] [--log bo1_perf] [--banner BENCH]
+--title-id/--title/--log make a separate app per experiment (installs side by side, own LiveArea bubble, own log
+ux0:data/bo1zombies/<log>.log and <log>.prev.log), so a whole test suite is installed once and run bubble by bubble.
 
 The base is the hardware-verified Sprint-on-Circle VPK (eboot.bin MD5 42b85f13...). Nothing in the base is modified;
 the output is a separate app that installs next to it. Changes, all in the output only:
@@ -54,11 +57,15 @@ def repack(d, H, sis, segs):
     return bytes(out)
 
 
-def patch_eboot(d):
+def patch_eboot(d, log=b'bo1_perf'):
+    assert 1 <= len(log) <= 8 and all(48 <= c < 123 for c in log), 'log name: up to 8 plain characters (fits the original strings)'
+    patches = [STRING_PATCHES[0],
+               (STRING_PATCHES[1][0], b'ux0:data/bo1zombies/' + log + b'.log'),
+               (STRING_PATCHES[2][0], b'ux0:data/bo1zombies/' + log + b'.prev.log')]
     assert hashlib.md5(d).hexdigest() == BASE_EBOOT_MD5, 'base eboot.bin is not the verified Sprint-on-Circle build'
     H, sis, segs = unpack(d)
     t = segs[0]
-    for old, new in STRING_PATCHES:
+    for old, new in patches:
         key = b'\0' + old + b'\0'
         i = t.find(key)
         assert i >= 0 and t.find(key, i + 1) < 0, ('string not found exactly once', old)
@@ -71,13 +78,13 @@ def patch_eboot(d):
     return out
 
 
-def patch_sfo(d):
+def patch_sfo(d, title_id=TITLE_ID, title=TITLE):
     magic, ver, kt, dt, n = struct.unpack_from('<4sIIII', d, 0)
     d = bytearray(d)
     for i in range(n):
         ko, fmt, ln, mx, do = struct.unpack_from('<HHIII', d, 20 + 16 * i)
         k = bytes(d[kt + ko:d.index(b'\0', kt + ko)])
-        new = {b'TITLE_ID': TITLE_ID, b'TITLE': TITLE, b'STITLE': TITLE}.get(k)
+        new = {b'TITLE_ID': title_id, b'TITLE': title, b'STITLE': title}.get(k)
         if new is None:
             continue
         assert len(new) + 1 <= mx
@@ -86,7 +93,7 @@ def patch_sfo(d):
     return bytes(d)
 
 
-def banner_icon(png):
+def banner_icon(png, text='BENCH'):
     try:
         from PIL import Image, ImageDraw, ImageFont
     except ImportError:
@@ -100,8 +107,8 @@ def banner_icon(png):
         f = ImageFont.truetype('DejaVuSans-Bold.ttf', 22)
     except OSError:
         f = ImageFont.load_default()
-    tw = dr.textlength('BENCH', font=f)
-    dr.text(((w - tw) / 2, h - 28), 'BENCH', fill=(255, 255, 255), font=f)
+    tw = dr.textlength(text, font=f)
+    dr.text(((w - tw) / 2, h - 28), text, fill=(255, 255, 255), font=f)
     # LiveArea PNGs must be 8-bit INDEXED (palette) like the originals: a truecolor RGB icon0.png makes the
     # install fail with 0x8010113D (seen on hardware 2026-12-08)
     im = im.quantize(colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
@@ -121,7 +128,14 @@ def main():
     ap.add_argument('base')
     ap.add_argument('out')
     ap.add_argument('--preset', default='p1_standard')
+    ap.add_argument('--title-id', default=TITLE_ID.decode())
+    ap.add_argument('--title', default=TITLE.decode())
+    ap.add_argument('--log', default='bo1_perf')
+    ap.add_argument('--banner', default='BENCH')
     a = ap.parse_args()
+    import re as _re
+    assert _re.fullmatch(r'[A-Z]{4}\d{5}', a.title_id), 'title ID: 4 capital letters + 5 digits'
+    assert a.title_id != 'BOZM00001', 'never reuse the release title ID'
     zin = zipfile.ZipFile(a.base)
     presets = {f[:-4]: open(os.path.join(PRESETS, f), 'rb').read() for f in sorted(os.listdir(PRESETS)) if f.endswith('.txt')}
     assert a.preset in presets, sorted(presets)
@@ -129,11 +143,11 @@ def main():
         for info in zin.infolist():
             data = zin.read(info)
             if info.filename == 'eboot.bin':
-                data = patch_eboot(data)
+                data = patch_eboot(data, a.log.encode())
             elif info.filename == 'sce_sys/param.sfo':
-                data = patch_sfo(data)
+                data = patch_sfo(data, a.title_id.encode(), a.title.encode())
             elif info.filename == 'sce_sys/icon0.png':
-                data = banner_icon(data)
+                data = banner_icon(data, a.banner)
             put(zout, info.filename, data)
         put(zout, 'bench/cmdline.txt', presets[a.preset])
         for k, v in presets.items():

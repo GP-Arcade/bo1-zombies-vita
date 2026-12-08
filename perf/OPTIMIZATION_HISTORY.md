@@ -47,3 +47,11 @@ Exp2 runs in quick mode (`+set bench_cycles 1`): one 240 s cycle, about 5 minute
 Single-cycle noise, measured from the exp1 fastlmap A/B (a lever with no real effect), as A/B fps difference per cycle:
 idle -0.4/+0.6/+0.5 %, sweep -0.8/-1.2/-1.9 %, horde +0.3/+1.4/+2.0 %, horde+sweep -2.8/-2.5/-0.8 %.
 So one in-run A/B cycle resolves effects of about 3 % or more. Smaller effects need 3 cycles.
+
+**Status 2026-12-08 (methodology review).** Experiment 2 mixes two levers (midflush in-run, svfast and scriptperf
+for the whole run), so it cannot attribute a between-run change to svfast or scriptperf. It is superseded by the
+isolated test suite (BENCHMARK_PROTOCOL.md, "Methodology test suite"): SF (svfast only), SP (scriptperf only), MF
+(midflush A/B at release settings), each against the P1 reference. The exp2 VPK is unchanged (MD5 above) and still
+valid as a first hardware check of the 1-cycle mode and of midflush with svfast and scriptperf on; if it is run, its
+log is analysed too. Experiment 1's scriptperf result was a single between-run comparison (run 1 against exp1's A
+windows, different resolutions); SP repeats it in isolation. No lever is kept until the suite confirms it.

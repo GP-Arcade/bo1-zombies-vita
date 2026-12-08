@@ -21,7 +21,7 @@ if [ -n "$EXTRA" ]; then
   [ -f "$CMD" ] || { echo "no $CMD (only BENCH apps take an extra cmdline)"; exit 2; }
   cp "$CMD" "$OUT/cmdline.orig.txt"; printf '\n%s\n' "$EXTRA" >> "$CMD"
 fi
-rm -f "$FS"/ux0/data/bo1zombies/bo1_perf.log
+touch "$OUT/.start"
 DISP=:${DISP:-77}
 Xvfb $DISP -screen 0 1280x720x24 >/dev/null 2>&1 & XPID=$!
 sleep 2
@@ -34,7 +34,7 @@ done
 kill $VPID 2>/dev/null; sleep 2; kill -9 $VPID 2>/dev/null; kill $XPID 2>/dev/null
 [ -n "$EXTRA" ] && cp "$OUT/cmdline.orig.txt" "$CMD"
 sed -n 's/.*export_sceClibPrintf\]: //p' "$OUT/vita3k.log" | grep -v '^$' > "$OUT/app_console.txt"
-cp "$FS"/ux0/data/bo1zombies/bo1_perf.log "$OUT/" 2>/dev/null
+find "$FS/ux0/data/bo1zombies" -maxdepth 1 -name "*.log" -newer "$OUT/.start" -exec cp {} "$OUT/" \;
 {
   echo "ran ${t}s of ${SECS}s"
   if [ $t -lt "$SECS" ]; then echo "EMULATOR/APP EXITED EARLY"; fi

@@ -81,15 +81,42 @@ bench_goto_round( target_round )
 }
 
 
-// keeps the player in place and looking along yaw (degrees from the spawn view) until level time t_end
+// keeps the player in place and looking along yaw (degrees from the spawn view) until level time t_end.
+// Sets the view and the position only when they are off (each SetPlayerAngles writes a SetClientViewAngle line to the
+// log, 18 a second before 2026-12-08). bench_noop 1 (dvar, may change mid-run, e.g. by bo1_abtest) makes the loop do
+// nothing but wait: the modifier-overhead test. The controls stay frozen and god mode stays on either way; in the
+// sweep scenes the view then stops turning, so measure bench_noop in idle and horde only.
 bench_hold( player, yaw, t_end )
 {
 	angles = ( level.bench_angles[0], level.bench_angles[1] + yaw, 0 );
 	while ( GetTime() < t_end )
 	{
-		player SetOrigin( level.bench_origin );
-		player SetPlayerAngles( angles );
-		player.health = player.maxhealth;
+		if ( GetDvarInt( #"bench_noop" ) != 1 )
+		{
+			a = player GetPlayerAngles();
+			dy = a[1] - angles[1];
+			while ( dy > 180 )
+			{
+				dy -= 360;
+			}
+			while ( dy < -180 )
+			{
+				dy += 360;
+			}
+			dp = a[0] - angles[0];
+			if ( dy > 0.5 || dy < -0.5 || dp > 0.5 || dp < -0.5 )
+			{
+				player SetPlayerAngles( angles );
+			}
+			if ( DistanceSquared( player.origin, level.bench_origin ) > 1 )
+			{
+				player SetOrigin( level.bench_origin );
+			}
+			if ( player.health < player.maxhealth )
+			{
+				player.health = player.maxhealth;
+			}
+		}
 		wait( 0.05 );
 	}
 }
@@ -161,5 +188,5 @@ bench_main()
 	flag_clear( "spawn_zombies" );
 	bench_kill_zombies();
 	player FreezeControls( false );
-	bench_say( "BENCH DONE - quit the game and copy ux0:data/bo1zombies/bo1_perf.log" );
+	bench_say( "BENCH DONE - quit the game (the log is in ux0:data/bo1zombies)" );
 }

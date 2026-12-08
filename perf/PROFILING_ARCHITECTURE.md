@@ -89,6 +89,7 @@ Architecture facts that matter for interpreting the numbers:
   sides wait on them (`BO1_JQSPIN2`).
 - **Two renderers:** the D3D9-to-GXM layer and `r_vita_native` (default 1). Many `r_vita_*` switches offer
   `2 = verify` modes. Those are for correctness checks and must not be used in performance runs.
+- Metric reliability (exact / estimate / unusable) and the methodology checks: `METHODOLOGY.md`.
 - **The CPU/GPU split** has to come from the engine's GPU timing, not from CPU submission time. `BO1_GPUTIME` reports
   vertex-done and pixel-phase times. How they are taken (GXM notifications or something else) is not verified yet.
   Until a second method agrees, treat GPU numbers as indicative.
