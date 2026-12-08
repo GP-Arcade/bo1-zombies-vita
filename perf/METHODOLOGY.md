@@ -70,8 +70,10 @@ idle +-0.8 %, horde +-1.6 %, horde + sweep +-4.2 %, sweep +-4.6 %. With 1 cycle 
 - Upper bound from the data: in the idle scene (no zombies) all server script work, the mod's loop included, is
   1.9 ms per 50 ms server frame (server thread 27 % busy). Most of it is the zombie-mode scripts that run anyway.
 - Direct measurement **(hardware pending)**: suite app MO switches `bench_noop 0|1` every 5 s; with 1 the loop only
-  waits. The controls are frozen and god mode stays on either way, so idle and horde are unaffected by the switch
-  except for the mod's own cost (read those scenes only; in the sweeps the view stops turning).
+  waits. Controls stay frozen and god mode stays on. Read **idle only**: in Vita3K the horde windows with the loop off
+  drew 7 % fewer draws per frame (zombies push the player once nothing holds him in place, so the view changes),
+  which makes the horde comparison unfair; in the sweeps the view stops turning. Check the draws row before
+  trusting the idle result too.
 
 ## 5. Differences from natural gameplay
 
@@ -105,7 +107,18 @@ cost of combat effects or traversal; a separate free-play capture (`analyze_perf
 | GPU-wait ms per frame | `BO1_RBTIME` stage 12 | render-thread wait for the GPU: good indicator of GPU-bound frames |
 | `gpu_ms_*`, `present_ms_max`, `avail_mb`, `first` in FRAMEPERF; `BO1_D3DCOUNT`; `ACTORTIME.script_ms` | | always 0 in this build: **not usable** |
 | `hitches` in FRAMEPERF | | equals frames (threshold below every frame): not usable |
-| Profiler overhead | P0 / P1 / P2 apps | **(hardware pending)**; do not assume it is negligible |
+| Profiler overhead | P0 / P1 / P2 apps | **(hardware pending)**; do not assume it is negligible. Note: P0 is not zero instrumentation (below) |
+
+### What P0 still logs
+
+Checked in Vita3K 2026-12-08 (P0 app, 1 cycle): `bo1_frameperf 1` alone also writes a `BO1_SVHITCH` line for
+**every server frame** (8,659 lines in 7 minutes, 20 a second; run 1 had 15,197) and per-frame `BO1_FRAMEHITCH`
+lines for the first 2,000 to 4,000 frames. The 5 s renderer counters (`BO1_HEAVYFRAME`, `BO1_NATIVE` text,
+`BO1_WORLDMERGE`, ...) are written even by the release game without any profiler (the user's release `bo1_vita.log`
+has them). No switch for the per-server-frame line was found among the eboot's strings. So the suite measures the
+cost of the GPU timing, server profiler and native profiler (P1 - P0) and of the detailed profilers (P2 - P1) on top
+of P0; P0's own cost (frame timing plus 20 log lines a second) cannot be separated without an fps measurement from
+outside the game. Rough bound, not measured: 20 log writes a second on the server thread.
 
 ## 7. Resolution and the GPU limit
 
@@ -129,7 +142,15 @@ per-primitive work, not only shading. Two ways to test it on hardware:
    cost is per-tile/per-primitive work in the pixel phase.
 2. Between-run resolution test: the same suite at 640 and 960 (settings menu; `bo1_vita_res` is read at startup).
 
-## 8. Changes made to the measurement system (2026-12-08)
+## 8. Vita3K pre-flight of the suite (2026-12-08)
+
+All eight apps ran a full 1-cycle benchmark in Vita3K with the user's game data, one at a time, without script or
+engine errors, each writing its own `perf_<id>.log`. Functional checks only (Vita3K runs at 11-25 fps):
+P1 the mod wrote 13 view-change log lines instead of ~18 a second; SP logged both scriptperf rewrites; P0 has no
+GPU/server/native JSON; P2 has the FXPROF / ENTTIME / MEMBENCH lines; MF switched midflush in the run (3.5 against
+0.3 flushes per frame); GX produced BO1_GPUEXP lines for modes 0 and 2 in every scene; MO switched `bench_noop`.
+
+## 9. Changes made to the measurement system (2026-12-08)
 
 - `tools/analyze_perf.py`: p95 estimate (validated), server/script/actor/trace ms, zombie count, draws, triangles,
   flushes, pretess waits, effects, thread CPU per group; `hordefull` scene; cycle consistency table; paired A/B table
