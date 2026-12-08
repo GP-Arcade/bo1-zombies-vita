@@ -26,6 +26,14 @@ No plugin, no `config.txt` edit, no kernel module.
 Do this **three times** (three logs) for the first baseline. Each run already holds three cycles of each scene, so three
 runs give nine samples per scene.
 
+## Quick run (about 5 minutes, hands off)
+
+Presets with `+set bench_cycles 1` (from exp2 on) run one cycle instead of three. The banner says
+"(5 min)" and the run ends after "BENCH cycle 1/1: horde+sweep". Needs the bench-mod.zip from
+2026-12-08 or later; with an older mod you can quit at "BENCH cycle 2/3". One cycle detects
+in-run A/B effects of about 3 % or more (noise measured from exp1). Use the full 3-cycle run for
+baselines and for effects smaller than that.
+
 ## Settings and conditions recorded per capture
 
 From the log: clocks (CPU/bus/GPU/crossbar MHz as the game set them), free memory, zone pool, engine build line, the

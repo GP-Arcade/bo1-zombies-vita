@@ -5,4 +5,5 @@
 +set bo1_native_prof 1
 +set bo1_mod_scriptperf 1
 +set bo1_mod_svfast 1
++set bench_cycles 1
 +set bo1_abtest "r_vita_midflush 128|r_vita_midflush 0"

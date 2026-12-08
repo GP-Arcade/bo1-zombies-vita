@@ -4,13 +4,13 @@
 // window belongs to without any marker in the log.
 //
 // Timeline: T0 = the first multiple of 30 s of level time at least 5 s after the player spawned (normally 30 s).
-// Then 3 cycles of 240 s, each:
+// Then 3 cycles of 240 s (bench_cycles N on the command line: N cycles; the QUICK presets use 1), each:
 //   +0   idle    40 s  spawning off, no zombies, player frozen, the spawn view          (static / idle workload)
 //   +40  sweep   60 s  the same, the view turned 60 degrees every 10 s                  (rendering workload)
 //   +100 horde   80 s  spawning on, round 15, player frozen in god mode, spawn view     (AI, physics, collision)
 //   +180 hordesw 60 s  the horde with the 10 s view turns                               (combined workload)
 //   +240 next cycle (zombies removed, spawning off again)
-// After the 3rd cycle: BENCH DONE on screen, the player gets the controls back (still in god mode).
+// After the last cycle: BENCH DONE on screen, the player gets the controls back (still in god mode).
 // Only functions the retail scripts and this port's other mods already use (sandbox mod: god mode, spawning flag,
 // go-to-round, view placement).
 
@@ -117,38 +117,44 @@ bench_main()
 	level.bench_origin = player.origin;
 	level.bench_angles = player GetPlayerAngles();
 
+	cycles = GetDvarInt( #"bench_cycles" );
+	if ( cycles < 1 )
+	{
+		cycles = 3;
+	}
+
 	t0 = 30000;
 	while ( t0 < GetTime() + 5000 )
 	{
 		t0 += 30000;
 	}
-	bench_log( "start t0 " + t0 + " origin " + level.bench_origin + " angles " + level.bench_angles + " players " + players.size );
+	bench_log( "start t0 " + t0 + " cycles " + cycles + " origin " + level.bench_origin + " angles " + level.bench_angles + " players " + players.size );
 	player EnableInvulnerability();
 	player FreezeControls( true );
 	flag_clear( "spawn_zombies" );
 	bench_kill_zombies();
-	bench_say( "BENCHMARK: do not touch the controls (about 13 min)" );
+	bench_say( "BENCHMARK: do not touch the controls (" + ( cycles * 4 + 1 ) + " min)" );
 
-	for ( cycle = 0; cycle < 3; cycle++ )
+	for ( cycle = 0; cycle < cycles; cycle++ )
 	{
 		c = t0 + cycle * 240000;
 		bench_hold( player, 0, c );
 
-		bench_say( "BENCH cycle " + ( cycle + 1 ) + "/3: idle" );
+		bench_say( "BENCH cycle " + ( cycle + 1 ) + "/" + cycles + ": idle" );
 		flag_clear( "spawn_zombies" );
 		bench_kill_zombies();
 		bench_hold( player, 0, c + 40000 );
 
-		bench_say( "BENCH cycle " + ( cycle + 1 ) + "/3: view sweep" );
+		bench_say( "BENCH cycle " + ( cycle + 1 ) + "/" + cycles + ": view sweep" );
 		bench_sweep( player, c + 40000, c + 100000 );
 
-		bench_say( "BENCH cycle " + ( cycle + 1 ) + "/3: horde" );
+		bench_say( "BENCH cycle " + ( cycle + 1 ) + "/" + cycles + ": horde" );
 		flag_set( "spawn_zombies" );
 		level thread bench_goto_round( 15 );
 		bench_hold( player, 0, c + 180000 );
 		bench_log( "round " + level.round_number );
 
-		bench_say( "BENCH cycle " + ( cycle + 1 ) + "/3: horde + view sweep" );
+		bench_say( "BENCH cycle " + ( cycle + 1 ) + "/" + cycles + ": horde + view sweep" );
 		bench_sweep( player, c + 180000, c + 240000 );
 	}
 
