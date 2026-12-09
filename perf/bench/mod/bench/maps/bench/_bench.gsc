@@ -426,6 +426,16 @@ bench_cull( player, t0 )
 	{
 		steps_s = "base#r_zfar 2000#r_zfar 1500#r_zfar 1000";
 	}
+	if ( steps_s == "fxcat" )
+	{
+		// EFFECTS modifier categories (2026-12-09): every managed ambient effect off, then one category at a time
+		steps_s = "base#fxthin 199#fxthin 101#fxthin 102#fxthin 103#fxthin 104#fxthin 105#fxthin 106#fxthin 107#fxthin 108#fxthin 109#fxthin 110#fx_draw 0#base";
+	}
+	if ( steps_s == "fxlvl" )
+	{
+		// EFFECTS levels: original, moderate, aggressive, every effect hidden (bound)
+		steps_s = "base#fxthin 1#fxthin 2#fx_draw 0#fxthin 0#base";
+	}
 	if ( steps_s == "fx" )
 	{
 		steps_s = "base#fx_draw 0#fx_vita_cullsize 1#fx_vita_cullsize 0.5#fx_vita_cullsize 0.25#fx_drawClouds 0#fx_mod_offscreenDraw 0#base";
@@ -449,7 +459,7 @@ bench_cull( player, t0 )
 	{
 		if ( steps[i] == "base" )
 		{
-			cmds = "r_zfar;r_lodScaleRigid;fx_vita_cullsize;fx_vita_density;fx_mod_offscreenDraw;fx_cull_elem_draw;base" + i;
+			cmds = "r_zfar;r_lodScaleRigid;fx_vita_cullsize;fx_vita_density;fx_mod_offscreenDraw;fx_mod_offscreenUpdateMs;fx_mod_loopSkip;fx_cull_elem_draw;fxthin;fxthin_status;base" + i;
 			restore = "";
 		}
 		else
@@ -464,13 +474,13 @@ bench_cull( player, t0 )
 			}
 			restore = bench_cull_cmds( rp );
 		}
-		bench_log( "cull step " + i + " " + steps[i] );
+		bench_log( "cull step " + i + " " + steps[i] + " fxthin_status " + GetDvar( #"fxthin_status" ) );
 		SetDvar( "bo1_abtest", cmds + "|" + cmds );
 		bench_hold( player, 0, GetTime() + 6000 );
 		for ( v = 0; v < views; v++ )
 		{
 			yaw = v * 360 / views;
-			bench_log( "cull view " + i + " " + v + " " + yaw );
+			bench_log( "cull view " + i + " " + v + " " + yaw + " fx " + GetDvar( #"fxthin_status" ) );
 			bench_hold( player, yaw, GetTime() + 11000 );
 			bench_log( "cull viewend " + i + " " + v );
 		}

@@ -1,0 +1,6 @@
+type modifier
+name SMART DRAW DISTANCE
+description Performance (experimental): the render distance set per map - Call of the Dead 1000, Kino der Toten 2000, Shangri-La ALL, other maps your menu setting - and kept for the whole game (the menu's RENDER DISTANCE is ignored while ticked).
+maps original
+order 70
+args +set smartdist 1 +set fxthin_status none +set smartdist_fade_status none
