@@ -95,3 +95,54 @@ halffoliage 1, fogcull 4, worldmergekey 2, pretessslot 2048, trilinear 0, probem
 ai_runAnimUpdateFrequency 0.05, ai_threatUpdateInterval 500`. Read times: `bo1_mod_*` server options at map start
 ("read when a map starts" in their descriptions); `r_vita_*` every frame (the lever run proves it for midflush and
 film); profiler tokens (`bo1_frameperf`, `bo1_vita_gpuexp`, `bo1_vita_scrprof`, ...) are command-line words, not dvars.
+
+## Zombie poly count (2026-12-08, thread "Reduce zombie poly count for speed")
+
+Question: would fewer zombie triangles make the game faster?
+
+- **Share of the load (hardware run 1, full horde, heaviest frame of each window):** zombie bodies, heads and eyes
+  are ~38k of ~163k triangles (23 %) and ~62 of ~581 draws (11 %). In idle and sweep (the GPU-bound scenes) there are
+  no zombies. In the full horde the GPU waits under 1 ms a frame and is done after ~19 ms of a ~34 ms frame: the
+  frame is CPU-bound (main thread ~88 %).
+- **Already reduced:** the converter (model_lowpoly.py) leaves out LOD 0 of every non-first-person model, so Vita
+  zombies start at the PC game's LOD 1 (body ~1350, head ~530 triangles). `--character-scale` can simplify
+  characters further at conversion, but only below their budget (Kino zombies ~1900 triangles are under 2500).
+- **Runtime lever:** `r_lodScaleSkinned` (read every frame; the in-game LOD setting writes it together with the rigid
+  scale). Vita3K scan (`bench_plan zlod`, `bench_zlod_scan 1`, perf/tools/zlod_tris.py): scale 1, 2, 4 identical
+  (~37-39k zombie triangles; every zombie is close in this scene), 8 = ~18-21k (half), 16 = ~8.5-10k. Visible at 8
+  and clearly blocky at 16 on the zombies next to the player. `bo1_minlod` switched mid-run changes no triangle count.
+- **Mechanism check (Vita3K, functional only):** the CPU skinning jobs (`dobj_skin` + `r_model_skin`, JQTIME) stay at
+  ~3 ms/frame whatever the scale, so they do not scale with vertices; the saving would be GPU vertex work only, where
+  the horde has slack.
+- **Verdict (prediction):** no measurable fps gain in the horde. Hardware proof, optional: app ZL (BOZB00022,
+  preset s10_zl, log perf_zl.log): in-run A/B `r_lodScaleSkinned <yours>/8` 120 s then `/16` 60 s. Gain >= 3 % on the
+  8 side would overturn the verdict. Evidence: perf/captures/vita3k/2026-12-08/zlod/.
+
+## Culling investigation (2026-12-09, thread "Improve culling for GPU performance")
+
+Full write-up: `CULLING.md`. Vita3K counting scans (`bench_plan cull`, app BOZB00030, `tools/cull_scan.py`) on Kino,
+Call of the Dead, Shangri-La (6 views each), Moon and Ascension (spawn view, partial: both maps fast-restart in Vita3K
+with the frozen bench player). Hardware fit: frame ms ~= 17.6 + 0.0185 x draws in Kino's quiet scenes.
+
+- **Render distance** (r_zfar, in the menu): Kino 1500 -17 % draws (heaviest view -27 %), COTD 1500 -29 % / 1000 -42 %,
+  Shangri-La 1500 -8 %. Screenshots: invisible on COTD (thick fog), grey fog through Kino's far walls from 1500, sky
+  holes on Shangri-La already at 2000.
+- **Effects**: 27-44 % of draws on every map; the existing knobs (fx_vita_cullsize, fx_drawClouds, offscreen draw)
+  remove none; ~10 ms of job CPU a frame in the hardware horde. New lever needed (thinning placed effects).
+- **Static models**: Shangri-La 38 % of draws / 51 % of triangles, COTD 21 % / 49 %; LOD scale removes no draw.
+- Rejected: r_lodScaleRigid (triangles only), r_portalMinClipArea, r_dlightLimit, fx_vita_cullsize, fx_drawClouds.
+- Optional hardware app CL (BOZB00024, preset s12_cl, `bench_plan cullhw`, perf_cl.log): idle r_zfar <yours>/1500 and
+  /1000, fx_draw 1/0; horde fx_draw 1/0, fx_enable 1/0, r_zfar <yours>/1500.
+
+## Effects thinning and smart draw distance (2026-12-09, thread "Thin effects and tune per-map render distance")
+
+Details and results: `EFFECTS_AND_DISTANCE.md`; logs `captures/vita3k/2026-12-09_effects/`.
+
+- Built: modifiers EFFECTS: MODERATE / AGGRESSIVE (client-side pausing of distant and doubled-up ambient effects,
+  10 categories, gameplay effects never touched) and SMART DRAW DISTANCE (r_zfar by map: Call of the Dead 1000, Kino
+  1500 with a dark fade, Shangri-La ALL), both locked against settings.txt by `maps/perflock/_perflock.gsc`.
+- Found: settings.txt (the Options menu) is applied after the command line and beats presets and modifier args;
+  earlier hardware runs ran with the user's menu LOD/resolution, not the presets'. Check the echoed values.
+- Rejected: static-model cull distance in the zone (the Vita renderer ignores it), LOD bias/scale for draw count.
+- Hardware app: FX, BOZB00040, preset `s15_fxhw`, `bench_plan fxhw`, log `perf_fx.log` (needs BENCHMARK + SMART
+  DRAW DISTANCE ticked). Vita3K gate: see `EFFECTS_AND_DISTANCE.md` section 7. Not hardware-tested yet.

@@ -1,0 +1,9 @@
+[   0.234] bo1zombies: main thread cpu mask 0x00070000, now 0x00070000
+[   0.518] bo1zombies: thread 0x4000004F running (cpu mask 0x00000000, now 0x00000000; priority 0x0000009F)
+[   0.533] bo1zombies: thread 0x40000063 running (cpu mask 0x00000000, now 0x00000000; priority 0x0000009F)
+[   0.769] bo1zombies: thread 0x400000F5 running (cpu mask 0x00000000, now 0x00000000; priority 0x00000098)
+[   0.786] bo1zombies: thread 0x40000105 running (cpu mask 0x00000000, now 0x00000000; priority 0x0000009F)
+[   0.801] bo1zombies: thread 0x40000111 running (cpu mask 0x00000000, now 0x00000000; priority 0x0000009F)
+[   2.108] bo1zombies: thread 0x40000157 running (cpu mask 0x00000000, now 0x00000000; priority 0x000000A8)
+[   2.221] bo1zombies: thread 0x4000016F running (cpu mask 0x00000000, now 0x00000000; priority 0x0000009F)
+[  10.244] bo1zombies: thread 0x40000189 running (cpu mask 0x00000000, now 0x00000000; priority 0x0000009F)

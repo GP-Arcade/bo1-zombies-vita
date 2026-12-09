@@ -1,0 +1,6 @@
+type modifier
+name EFFECTS: AGGRESSIVE
+description Performance (experimental): ambient effects only near you, insects and dust motes off, clusters thinned harder. Weapons, blood, explosions, perks, box, traps and map events are untouched. Tick one EFFECTS modifier.
+maps original
+order 72
+args +set fxthin 2 +set fxthin_status none +set smartdist_fade_status none

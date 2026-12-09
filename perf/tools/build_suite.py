@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Build the methodology test suite: one BENCH app per preset, each with its own title ID, LiveArea bubble and log.
 
-Usage: python3 build_suite.py <sprint-circle base.vpk> <out dir> [v1|v2]
+Usage: python3 build_suite.py <sprint-circle base.vpk> <out dir> [v1|v2|zl]
 v1 (default): the 8-app methodology suite of 2026-12-08 (on hold, superseded by v2).
+zl: the zombie LOD app (BOZB00022, bench_plan zlod).
 v2: the consolidated hardware package (EXPERIMENT_CATALOG.md): LV and LX run the lever schedule (bench_plan levers),
 LX with the exact server paths and scriptperf on for the whole run; GX is the optional GPU probe.
 Writes <out dir>/bo1zombies-SUITE-<id>.vpk for every entry of SUITE and <out dir>/SUITE_MANIFEST.txt (title IDs, logs,
@@ -31,10 +32,26 @@ SUITE_V2 = [
     ('GX', 'BOZB00016', 's6_gx', 'optional GPU probe: bo1_vita_gpuexp modes 0 / 2 (normal / 32x32 picture) every ~6 s'),
 ]
 
+# zombie LOD test (2026-12-08): one app, the release settings + profiler, the zlod plan (r_lodScaleSkinned A/B in the
+# full horde)
+SUITE_ZL = [
+    ('ZL', 'BOZB00022', 's10_zl', 'release settings + profiler; full horde: r_lodScaleSkinned <yours>/8 for 120 s, then '
+                                  '<yours>/16 for 60 s (in-run A/B every 5 s): fewer zombie triangles'),
+]
+
+
+# 4th CPU core test (2026-12-08): release settings + profiler, no levers, eboot with the core3 affinity patch
+# (make_bench_vpk.py --core3). Needs the CapUnlocker kernel plugin on the Vita; compare its horde with LV / run 1.
+SUITE_C3 = [
+    ('C3', 'BOZB00023', 's1_p1', 'release settings + profiler, threads allowed on CPU core 3 (eboot patch; needs '
+                                 'CapUnlocker). Compare the horde with LV / run 1 (between runs)'),
+]
+
 
 def main():
     base, out = sys.argv[1], sys.argv[2]
-    suite = SUITE_V2 if len(sys.argv) > 3 and sys.argv[3] == 'v2' else SUITE
+    which = sys.argv[3] if len(sys.argv) > 3 else 'v1'
+    suite = {'v2': SUITE_V2, 'zl': SUITE_ZL, 'c3': SUITE_C3}.get(which, SUITE)
     os.makedirs(out, exist_ok=True)
     lines = ['BO1 Zombies BENCH test suite (built from %s, MD5 %s)' % (
         os.path.basename(base), hashlib.md5(open(base, 'rb').read()).hexdigest()), '',
@@ -43,7 +60,7 @@ def main():
         vpk = os.path.join(out, 'bo1zombies-SUITE-%s.vpk' % i)
         log = 'perf_' + i.lower()
         subprocess.run([sys.executable, os.path.join(HERE, 'make_bench_vpk.py'), base, vpk, '--preset', preset,
-                        '--title-id', tid, '--title', 'BO1Z BENCH ' + i, '--log', log, '--banner', 'BENCH ' + i],
+                        '--title-id', tid, '--title', 'BO1Z BENCH ' + i, '--log', log, '--banner', 'BENCH ' + i] + (['--core3'] if i == 'C3' else []),
                        check=True, stdout=subprocess.DEVNULL)
         md5 = hashlib.md5(open(vpk, 'rb').read()).hexdigest()
         lines.append('%-3s %s  %-20s %-28s %-8s %s' % (i, tid, 'BO1Z BENCH ' + i, log + '.log', preset, md5))

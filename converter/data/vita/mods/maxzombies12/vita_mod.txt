@@ -1,0 +1,5 @@
+type modifier
+name MAX ZOMBIES 12
+description Performance: at most 12 zombies alive at once instead of 24. Rounds have the same number of zombies but last a little longer. Smoothest crowds. Tick one: with two, the lower wins.
+maps original
+order 60

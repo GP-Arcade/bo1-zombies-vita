@@ -57,7 +57,18 @@ def repack(d, H, sis, segs):
     return bytes(out)
 
 
-def patch_eboot(d, log=b'bo1_perf'):
+# Optional --core3 (2026-12-08, thread "Find heavy Vita performance optimizations"): the two places that give the
+# game's threads their CPU mask, sceKernelChangeThreadCpuAffinityMask(thread, 0x70000 = user cores 0-2), get
+# 0xF0000 (cores 0-3) instead: main thread at 0x810013c0, every engine thread (server, render back end, job workers,
+# mixer, ...) at 0x81049368. One byte each in the Thumb-2 modified immediate of `mov.w r1, #0x70000` (4ff4e021 ->
+# 4ff47021). Both call sites ignore the return value, so on a Vita without a core-3 unlock plugin (CapUnlocker) the
+# call just fails and the thread keeps its default mask; the engine logs the mask actually in force ("now 0x...").
+# The hang watchdog (created with 0x70000 at 0x81001386) is left alone: a create with a refused mask would fail.
+CORE3_PATCHES = [(0x810013c0, b'\x4f\xf4\xe0\x21', b'\x4f\xf4\x70\x21'),
+                 (0x81049368, b'\x4f\xf4\xe0\x21', b'\x4f\xf4\x70\x21')]
+
+
+def patch_eboot(d, log=b'bo1_perf', core3=False):
     assert 1 <= len(log) <= 8 and all(48 <= c < 123 for c in log), 'log name: up to 8 plain characters (fits the original strings)'
     patches = [STRING_PATCHES[0],
                (STRING_PATCHES[1][0], b'ux0:data/bo1zombies/' + log + b'.log'),
@@ -71,6 +82,11 @@ def patch_eboot(d, log=b'bo1_perf'):
         assert i >= 0 and t.find(key, i + 1) < 0, ('string not found exactly once', old)
         assert len(new) <= len(old)
         t[i + 1:i + 1 + len(old)] = new + b'\0' * (len(old) - len(new))
+    if core3:
+        for va, old, new in CORE3_PATCHES:
+            o = va - 0x81000000
+            assert bytes(t[o:o + 4]) == old, ('core3: unexpected bytes', hex(va))
+            t[o:o + 4] = new
     out = repack(d, H, sis, segs)
     # self-check: the only differences after unpacking are the patched strings
     _, _, chk = unpack(out)
@@ -132,6 +148,7 @@ def main():
     ap.add_argument('--title', default=TITLE.decode())
     ap.add_argument('--log', default='bo1_perf')
     ap.add_argument('--banner', default='BENCH')
+    ap.add_argument('--core3', action='store_true', help='let the threads use CPU core 3 (needs a core-3 unlock plugin)')
     a = ap.parse_args()
     import re as _re
     assert _re.fullmatch(r'[A-Z]{4}\d{5}', a.title_id), 'title ID: 4 capital letters + 5 digits'
@@ -143,7 +160,7 @@ def main():
         for info in zin.infolist():
             data = zin.read(info)
             if info.filename == 'eboot.bin':
-                data = patch_eboot(data, a.log.encode())
+                data = patch_eboot(data, a.log.encode(), a.core3)
             elif info.filename == 'sce_sys/param.sfo':
                 data = patch_sfo(data, a.title_id.encode(), a.title.encode())
             elif info.filename == 'sce_sys/icon0.png':
