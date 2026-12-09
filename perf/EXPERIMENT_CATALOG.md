@@ -117,3 +117,19 @@ Question: would fewer zombie triangles make the game faster?
 - **Verdict (prediction):** no measurable fps gain in the horde. Hardware proof, optional: app ZL (BOZB00022,
   preset s10_zl, log perf_zl.log): in-run A/B `r_lodScaleSkinned <yours>/8` 120 s then `/16` 60 s. Gain >= 3 % on the
   8 side would overturn the verdict. Evidence: perf/captures/vita3k/2026-12-08/zlod/.
+
+## Culling investigation (2026-12-09, thread "Improve culling for GPU performance")
+
+Full write-up: `CULLING.md`. Vita3K counting scans (`bench_plan cull`, app BOZB00030, `tools/cull_scan.py`) on Kino,
+Call of the Dead, Shangri-La (6 views each), Moon and Ascension (spawn view, partial: both maps fast-restart in Vita3K
+with the frozen bench player). Hardware fit: frame ms ~= 17.6 + 0.0185 x draws in Kino's quiet scenes.
+
+- **Render distance** (r_zfar, in the menu): Kino 1500 -17 % draws (heaviest view -27 %), COTD 1500 -29 % / 1000 -42 %,
+  Shangri-La 1500 -8 %. Screenshots: invisible on COTD (thick fog), grey fog through Kino's far walls from 1500, sky
+  holes on Shangri-La already at 2000.
+- **Effects**: 27-44 % of draws on every map; the existing knobs (fx_vita_cullsize, fx_drawClouds, offscreen draw)
+  remove none; ~10 ms of job CPU a frame in the hardware horde. New lever needed (thinning placed effects).
+- **Static models**: Shangri-La 38 % of draws / 51 % of triangles, COTD 21 % / 49 %; LOD scale removes no draw.
+- Rejected: r_lodScaleRigid (triangles only), r_portalMinClipArea, r_dlightLimit, fx_vita_cullsize, fx_drawClouds.
+- Optional hardware app CL (BOZB00024, preset s12_cl, `bench_plan cullhw`, perf_cl.log): idle r_zfar <yours>/1500 and
+  /1000, fx_draw 1/0; horde fx_draw 1/0, fx_enable 1/0, r_zfar <yours>/1500.

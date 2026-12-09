@@ -133,6 +133,23 @@ bench_sweep( player, t_start, t_end )
 }
 
 
+bench_never_out_of_area()
+{
+	return false;
+}
+
+
+bench_log_deaths( player )
+{
+	player endon( "disconnect" );
+	while ( true )
+	{
+		player waittill( "damage", amount, attacker, dir, point, mod );
+		bench_log( "player damage " + amount + " " + mod + " health " + player.health );
+	}
+}
+
+
 bench_main()
 {
 	flag_wait( "all_players_connected" );
@@ -158,6 +175,11 @@ bench_main()
 	bench_log( "start t0 " + t0 + " cycles " + cycles + " origin " + level.bench_origin + " angles " + level.bench_angles + " players " + players.size );
 	player EnableInvulnerability();
 	player FreezeControls( true );
+	// the out-of-playable-area check (_zombiemode.gsc, on Ascension and later maps) kills a player it finds outside
+	// every zone volume; the frozen player at Ascension's spawn was killed ~35 s in (game over, fast restart, 2026-12-09)
+	level.player_out_of_playable_area_monitor_callback = ::bench_never_out_of_area;
+	player notify( "stop_player_out_of_playable_area_monitor" );
+	level thread bench_log_deaths( player );
 	flag_clear( "spawn_zombies" );
 	bench_kill_zombies();
 	if ( GetDvar( #"bench_plan" ) == "levers" )
@@ -168,6 +190,16 @@ bench_main()
 	if ( GetDvar( #"bench_plan" ) == "zlod" )
 	{
 		bench_zlod( player, t0 );
+		return;
+	}
+	if ( GetDvar( #"bench_plan" ) == "cull" )
+	{
+		bench_cull( player, t0 );
+		return;
+	}
+	if ( GetDvar( #"bench_plan" ) == "cullhw" )
+	{
+		bench_cullhw( player, t0 );
 		return;
 	}
 	bench_say( "BENCHMARK: do not touch the controls (" + ( cycles * 4 + 1 ) + " min)" );
@@ -324,5 +356,171 @@ bench_zlod( player, t0 )
 		bench_lever_block( player, "r_lodScaleSkinned", yours, "8", 120 );
 		bench_lever_block( player, "r_lodScaleSkinned", yours, "16", 60 );
 	}
+	bench_finish( player );
+}
+
+
+// ---------------------------------------------------------------------------------------------------------------
+// CULLING SCAN (bench_plan cull, 2026-12-09, Vita3K counting run): how many draws and triangles each culling / LOD /
+// draw-distance setting removes, measured with the engine's heaviest-frame census (BO1_HEAVYFRAME) and per-window
+// counters, not with frame times. No zombies; the player frozen at the spawn point. Every step: the setting applied
+// with bo1_abtest (the same commands on both sides, so it holds for the whole step; the bare dvar name echoes the value
+// in force), one window to settle, then a full turn of bench_cull_views (default 6) views, each held 11 s of level
+// time, then the values restored for 5 s. Each view is logged (games_mp.log: "BO1_BENCH <level time> cull view <step>
+// <view> <yaw>" and "cull viewend"), so the analyzer (perf/tools/cull_scan.py) uses only the 5 s engine windows that lie
+// wholly inside one view (at least one per view, whatever the frame rate).
+// bench_cull_steps (dvar) replaces the default list: steps separated by '#', each "dvar value,dvar value,...";
+// "short" = the list used on the other maps.
+bench_cull_default_steps()
+{
+	s = "base";
+	s += "#r_zfar 3000#r_zfar 2000#r_zfar 1500#r_zfar 1000#r_zfar 700";
+	s += "#r_lodScaleRigid 2#r_lodScaleRigid 4#r_lodScaleRigid 8";
+	s += "#r_portalMinClipArea 0.05#r_portalMinClipArea 0.1";
+	s += "#r_vita_clouds 0#r_dlightLimit 0#r_drawDynEnts 0#r_drawSModels 0#r_drawBModels 0#r_drawXModels 0";
+	s += "#base";
+	return s;
+}
+
+
+bench_cull_cmds( pairs )
+{
+	cmds = "";
+	for ( i = 0; i < pairs.size; i++ )
+	{
+		kv = StrTok( pairs[i], " " );
+		if ( cmds != "" )
+		{
+			cmds += ";";
+		}
+		if ( kv.size > 1 )
+		{
+			cmds += kv[0] + " " + kv[1] + ";";
+		}
+		cmds += kv[0];
+	}
+	return cmds;
+}
+
+
+// Moon's No Man's Land spawns zombies whatever the spawning flag says: the scan keeps the map empty
+bench_cull_keep_clear()
+{
+	while ( true )
+	{
+		flag_clear( "spawn_zombies" );
+		bench_kill_zombies();
+		wait( 0.5 );
+	}
+}
+
+
+bench_cull( player, t0 )
+{
+	steps_s = GetDvar( #"bench_cull_steps" );
+	if ( steps_s == "short" )
+	{
+		steps_s = "base#r_zfar 3000#r_zfar 2000#r_zfar 1500#r_zfar 1000#r_lodScaleRigid 4#r_vita_clouds 0#fx_draw 0#r_drawSModels 0#base";
+	}
+	if ( steps_s == "zfarshots" )
+	{
+		steps_s = "base#r_zfar 2000#r_zfar 1500#r_zfar 1000";
+	}
+	if ( steps_s == "fx" )
+	{
+		steps_s = "base#fx_draw 0#fx_vita_cullsize 1#fx_vita_cullsize 0.5#fx_vita_cullsize 0.25#fx_drawClouds 0#fx_mod_offscreenDraw 0#base";
+	}
+	if ( steps_s == "" )
+	{
+		steps_s = bench_cull_default_steps();
+	}
+	views = GetDvarInt( #"bench_cull_views" );
+	if ( views < 1 )
+	{
+		views = 6;
+	}
+	steps = StrTok( steps_s, "#" );
+	level thread bench_cull_keep_clear();
+	bench_say( "BENCHMARK CULLING SCAN: " + steps.size + " steps, do not touch the controls" );
+	bench_hold( player, 0, t0 );
+	flag_clear( "spawn_zombies" );
+	bench_kill_zombies();
+	for ( i = 0; i < steps.size; i++ )
+	{
+		if ( steps[i] == "base" )
+		{
+			cmds = "r_zfar;r_lodScaleRigid;fx_vita_cullsize;fx_vita_density;fx_mod_offscreenDraw;fx_cull_elem_draw;base" + i;
+			restore = "";
+		}
+		else
+		{
+			pairs = StrTok( steps[i], "," );
+			cmds = bench_cull_cmds( pairs );
+			rp = [];
+			for ( j = 0; j < pairs.size; j++ )
+			{
+				kv = StrTok( pairs[j], " " );
+				rp[j] = kv[0] + " " + GetDvar( kv[0] );
+			}
+			restore = bench_cull_cmds( rp );
+		}
+		bench_log( "cull step " + i + " " + steps[i] );
+		SetDvar( "bo1_abtest", cmds + "|" + cmds );
+		bench_hold( player, 0, GetTime() + 6000 );
+		for ( v = 0; v < views; v++ )
+		{
+			yaw = v * 360 / views;
+			bench_log( "cull view " + i + " " + v + " " + yaw );
+			bench_hold( player, yaw, GetTime() + 11000 );
+			bench_log( "cull viewend " + i + " " + v );
+		}
+		if ( restore != "" )
+		{
+			SetDvar( "bo1_abtest", "restore;" + restore + "|restore;" + restore );
+			bench_hold( player, 0, GetTime() + 5000 );
+		}
+	}
+	SetDvar( "bo1_abtest", "" );
+	bench_finish( player );
+}
+
+
+// ---------------------------------------------------------------------------------------------------------------
+// CULLING HARDWARE CHECK (bench_plan cullhw, 2026-12-09): the two levers the Vita3K culling scan ranked first, timed on
+// the Vita with the engine's in-run A/B (bench_lever_block, the same as bench_plan levers). Spawn view, no zombies:
+// render distance <yours> / 1500 and <yours> / 1000 (fewer draws: predicted -1.5 to -2.5 ms in this GPU-bound view),
+// then effects drawn / not drawn (fx_draw: the effects' share of the frame; not a setting to keep). Full horde: effects
+// drawn / not drawn and processed / not (fx_enable: the effects' CPU share in the CPU-bound horde), then render distance
+// <yours> / 1500. About 8 minutes.
+bench_cullhw( player, t0 )
+{
+	bench_say( "BENCHMARK CULLING: do not touch the controls (about 8 min)" );
+	bench_hold( player, 0, t0 );
+	yours = GetDvar( #"r_zfar" );
+
+	bench_say( "CULLING: idle" );
+	flag_clear( "spawn_zombies" );
+	bench_kill_zombies();
+	bench_hold( player, 0, GetTime() + 5000 );
+	bench_lever_block( player, "r_zfar", yours, "1500", 60 );
+	bench_lever_block( player, "r_zfar", yours, "1000", 60 );
+	bench_lever_block( player, "fx_draw", "1", "0", 40 );
+
+	bench_say( "CULLING: horde" );
+	flag_set( "spawn_zombies" );
+	level thread bench_goto_round( 15 );
+	t_end = GetTime() + 120000;
+	while ( bench_zombie_count() < 22 && GetTime() < t_end )
+	{
+		bench_hold( player, 0, GetTime() + 1000 );
+	}
+	bench_hold( player, 0, GetTime() + 10000 );
+	bench_lever_block( player, "fx_draw", "1", "0", 40 );
+	if ( GetDvar( #"bench_cullhw_fxenable" ) != "0" )
+	{
+		bench_lever_block( player, "fx_enable", "1", "0", 40 );
+	}
+	bench_lever_block( player, "r_zfar", yours, "1500", 60 );
+
 	bench_finish( player );
 }
