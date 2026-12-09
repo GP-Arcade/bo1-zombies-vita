@@ -1,0 +1,6 @@
+type modifier
+name EFFECTS: MODERATE
+description Performance (experimental): the map's distant and doubled-up ambient effects (smoke, light rays, low fog, dust, insects, snow, drips, light glows) are paused until you come near. Weapons, blood, explosions, perks, box, traps and map events are untouched. Tick one EFFECTS modifier.
+maps original
+order 71
+args +set fxthin 1 +set fxthin_status none +set smartdist_fade_status none

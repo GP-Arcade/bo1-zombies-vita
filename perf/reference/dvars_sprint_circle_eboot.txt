@@ -1,0 +1,203 @@
+bo1_abtest_hold                    int    measurement: report windows a bo1_abtest phase lasts
+bo1_actorspeed                     bool   MEASUREMENT: every 5 s of level time a BO1_ACTORSPEED line, the AI's ground speeds by model (PC and Vita alike)
+bo1_audio                          bool   Log every sound request (alias, entity, origin, outcome) - measurement only
+bo1_audio_voices                   int    Without a sound device, report a notify sound's length as its voice would (headless measurement)
+bo1_autoquit                       int    zombies: quit this many ms after init (0 = off); for headless test runs
+bo1_dlighttrace                    float  
+bo1_entcensus                      float  
+bo1_entcensus                      int    Print live server entities by classname every N ms of level time
+bo1_entclassprof                   bool   mod: census%s
+
+bo1_entdump                        int    measurement: dump the packet entities once at this client time in ms (0 off)
+bo1_feeltrace                      bool   TEST SWITCH (headless client): log rendered ADS/FOV/sway and auto-melee state every frame
+bo1_feeltrace                      bool   bo1_kick: t=%d s=%d ft=%d w=%d ws=%d wsl=%d pos=%.9g rk=%d ka=%.9g,%.9g,%.9g kv=%.9g,%.9g,%.9g va=%.5f,%.5f
+
+bo1_feeltrace                      float  
+bo1_fpscounter                     bool   mod: small FPS counter at the top left
+bo1_glass_trace                    float  
+bo1_hudtrace                       bool   TEST SWITCH: log hud elem fontScale / alpha / value as the client receives them
+bo1_measure                        bool   Headless Five measurement JSON events
+bo1_measure                        float  
+bo1_measure                        float  not an entity
+bo1_measure_actortrace_from        int    With bo1_measure: every 250 ms a bo1_animent_sv line per animated non-actor entity (its weighted anims), bo1_animent_cl lines for the client's DObj of it, and bo1_animent_note per client notetrack on it
+bo1_measure_actortrace_to          int    Last level time of bo1_measure_actortrace_from
+bo1_measure_animents               bool   With bo1_measure: a 'mover' line per moving/linked script mover per server frame, and the client's drawn brush-mover poses in bo1_cgmover.txt
+bo1_measure_animscripted_cl        float  
+bo1_measure_movers                 bool   With bo1_measure: a 'mover' line per moving/linked script mover per server frame, and the client's drawn brush-mover poses in bo1_cgmover.txt
+bo1_measure_movers                 float  
+bo1_measure_slowms                 int    With bo1_measure: server frames at least this long (ms) get a slow_frame phase profile; 0 = every frame (CPU budget runs)
+bo1_measure_sway                   float  
+bo1_minlod                         int    mod: the most detailed level a model uses (XModelGetLodForDist; first-person models keep theirs) - 1 = a low-poly conversion's look and speed
+bo1_mod_ailod                      int    mod: zombies far from every player update their run animation every 0.2 s (retail ai_runAnimUpdateFrequency max) instead of every frame
+bo1_mod_entboxcache                int    mod: entity box copy for the area entity query (1 use, 2 verify); read when a map starts
+bo1_mod_entcontents                int    mod: entity contents copy for the area entity query (1 use, 2 verify); read when a map starts
+bo1_mod_lazymodels                 ?448   Unable to find file 'playlists_sp.info'
+
+bo1_mod_maxactors                  int    mod: AI actor slots (retail 32); read when a map starts
+bo1_mod_moveaway                   int    mod: Actor_MoveAwayNoWorse visits the actors in a box query instead of every actor slot (1 use, 2 verify); read when a map starts
+bo1_mod_netents                    int    mod: 11-bit networked entity numbers (1537..2046; 2 also 1280..1535, client-script / server-only entities then 1024..1279); read when a map starts
+bo1_mod_pcore                      int    mod: hybrid CPUs: 1 = server thread on P-cores + above-normal priority, 2 = also the client threads; no-op on non-hybrid CPUs
+bo1_mod_priority                   int    mod: 1 = process priority class above normal + main thread above normal, 2 = high class; 0 = as started
+bo1_mod_quickrestart               bool   Player %d no longer burning at time: %d
+
+bo1_mod_quickrestart               bool   bo1_quickrestart: the game is not over
+
+bo1_mod_quickrestart               bool   say_team "%s"
+bo1_mod_scriptperf                 float  
+bo1_mod_scriptperf                 int    mod: rewrite Five's O(n^2) script loops (get_enemy_count, find_flesh's crowd count) to natives with the same result
+bo1_mod_scriptvars                 int    mod: horde pools: grow the server script pools (1 = 2x objects, 2 = 4x objects + 6x values) and 4x the anim info pool; set on the command line
+bo1_mod_sentientcopy               int    mod: bulk spawn knowledge copy (1 use, 2 verify); read when a map starts
+bo1_mod_sentientscan               int    mod: sentient team scans read a compact team copy (1 use, 2 verify); read when a map starts
+bo1_mod_sharedconfig               float  
+bo1_mod_snapprio                   int    mod: snapshot cap keeps non-zombies, then the nearest zombies; read when a map starts
+bo1_mod_svab                       int    mod: in-run A/B of server options (bit mask, see g_main_mp.cpp)
+bo1_mod_svab_frames                int    mod: bo1_mod_svab block length in server frames
+bo1_mod_svfast                     float  
+bo1_mod_svfast                     int    mod: 1 turns on the exact server options bo1_mod_sectorlist / moveaway / teammove / sentientcopy / entcontents / sentientscan (each 1) where their own dvar is 0; read when a map starts
+bo1_mod_svprof                     int    mod: server frame breakdown line every 5 s (capacity benchmark); 2 also samples native code
+bo1_mod_svtracebox                 int    mod: a server point trace tests an entity's contents and box first and prefetches the next entity (2 = verify, 3 = without the prefetch)
+bo1_mod_tabinfo                    bool   mod: zombies alive / left this round with the scoreboard (set by mods/zinfo)
+bo1_mod_teammove                   int    mod: team-move dodge scan visits the sentients near the actor instead of every slot (1 use, 2 verify)
+bo1_mod_tempguard                  ?448   Above 32 actors: drop playfx at the last 16 free entities and events at 0 free instead of G_Spawn's error
+bo1_native_selftest                bool   Vita native subsystems: test the compare and memory helpers at the next map start (log only)
+bo1_nettrace                       bool   TEST SWITCH (headless client): log the snapshot / usercmd pipeline every client frame
+bo1_playtrace                      bool   Play-session recorder (tool): write <fs_homepath>\playtrace\playtrace-<date>.jsonl; F8 drops a MARK
+bo1_playtrace_ms                   int    Play-session recorder (tool): write <fs_homepath>\playtrace\playtrace-<date>.jsonl; F8 drops a MARK
+bo1_resave_ms                      int    TEMPORARY game-over Restart: 1 = full map reload, 0 = fast restart keeping the zones
+bo1_restore_partial                bool   Exercise the incomplete SP memory restore, then drop to the temporary popup
+bo1_restore_partial                float  
+bo1_scripterrors                   int      started from: %s
+
+bo1_scripterrors                   int    zombies: print the location (file::function+offset and callers) of the first n server script runtime errors
+bo1_shocktrace                     bool   TEST SWITCH: log hud elem fontScale / alpha / value as the client receives them
+bo1_shotondamage                   float  
+bo1_snd_nodevice_length            bool   Without a sound device, report a notify sound's length as its voice would (headless measurement)
+bo1_svlinktrace                    bool   TEST SWITCH (headless): log the player's link / freeze view state every server frame while linked or frozen
+bo1_testclient                     bool   Add one local test client after server initialization (headless only)
+bo1_testclient                     float  parameter %d does not exist
+bo1_testclient_crowdmove           bool   TEST SWITCH (with bo1_testclient_weapon): after its lab, give and cycle these weapons (comma or space separated), 32 s each
+bo1_testclient_dogs                bool   TEST SWITCH (headless test client only): force_dogs - level.next_dog_round = level.round_number at between_round_over
+bo1_testclient_fall                bool   Headless test harness: run the p1 movement lab on the test client and log its playerState
+bo1_testclient_falldive            bool   TEST SWITCH (with bo1_testclient_fall): give PhD Flopper (specialty_flakjacket) and dive off the ledge instead of jumping
+bo1_testclient_fight               bool   Aim and fire through the headless zombie test client's usercmds
+bo1_testclient_god                 bool   TEST SWITCH for long-game soaks: the headless test client keeps the retail god-mode flag (Cmd_God_f's bit)
+bo1_testclient_god                 float  
+bo1_testclient_holdfire            int    Harness evidence: from this level time (ms) on the fight command only looks at the nearest zombie (0 = never)
+bo1_testclient_hurt                int    TEST SWITCH for long-game soaks: the headless test client keeps the retail god-mode flag (Cmd_God_f's bit)
+bo1_testclient_labs                bool   MEASUREMENT: every 5 s of level time a BO1_ACTORSPEED line, the AI's ground speeds by model (PC and Vita alike)
+bo1_testclient_move                bool   TEST SWITCH: continuously walk and turn the headless crowd client
+bo1_testclient_passive             int    Aim and fire through the headless zombie test client's usercmds
+bo1_testclient_quitdone            int    Headless test client: quit this many level ms after the feature plan completes (0 = off; regression runs)
+bo1_testclient_rebuild             bool   TEST SWITCH (with bo1_testclient_fight): walk into the nearest hinted trigger_radius (a torn barrier's rebuild trigger) and hold use
+bo1_testclient_resupply            bool   Harness only: after the feature plan, walk to a wall weapon on the current floor to buy ammo
+bo1_testclient_score               int    TEST SWITCH (headless test client only): raise the test player's score field to this before a purchase it cannot pay
+bo1_testclient_scriptat            float  
+bo1_testclient_scriptgive          float  
+bo1_testclient_seed                int    TEST SWITCH (headless only): G_InitGame's random seed; 0 = the wall clock
+bo1_testclient_selfblast           bool   TEST SWITCH (with bo1_testclient_fight): never target a crawler (script has_legs false), so one can be the round's last zombie
+bo1_testclient_shots               bool   Headless test client with -Client: box_leave / pap / pap_view take their evidence screenshots
+bo1_testclient_slowwalk            int    TEST SWITCH: while passive, walk forward/back with this forwardmove (0 = stand), reversing every 1.5 s
+bo1_testclient_sparecrawlers       bool   TEST SWITCH (with bo1_testclient_fight): never target a crawler (script has_legs false), so one can be the round's last zombie
+bo1_testclient_stance              int    TEST SWITCH: the fight command holds this stance (0 stand, 1 crouch, 2 prone; usercmd bits 9 / 8)
+bo1_testclient_thiefkill           bool   Headless test client with -Client: box_leave / pap / pap_view take their evidence screenshots
+bo1_testclient_thiefstrafe         bool   TEST SWITCH (headless test client): once the thief has stolen (state exiting), the player's damage kills it, so the retail thief_zombie_die / thief_return_loot run
+bo1_testclient_use                 bool   TEST SWITCH: while passive and at the goto spot, hold the use button (usercmd bit 3; window board repair)
+bo1_testclient_watchkill           int    TEST SWITCH (with bo1_testclient_fight): after each of the first N actor deaths hold fire and look at the death spot for 8 s (screenshots bo1_watch<n>_<k> on -Client runs)
+bo1_testclient_watchlure           int    TEST SWITCH (with bo1_testclient_fight): walk into the nearest hinted trigger_radius (a torn barrier's rebuild trigger) and hold use
+bo1_testclient_weapon              bool   TEST SWITCH (with bo1_testclient_fall): give PhD Flopper (specialty_flakjacket) and dive off the ledge instead of jumping
+bo1_testfocusloss                  int    borderless: test - simulate a focus loss of the game window for this many ms and log device / window state
+bo1_testlostdevice                 int    zombies: test - simulate a lost D3D device for this many ms (TestCooperativeLevel reports DEVICELOST), then reset it
+bo1_testlostdevice_close           int    zombies: test - with bo1_testlostdevice, post WM_CLOSE to the game window this many ms into the simulated loss (0 = off)
+bo1_viewtrace                      bool   TEST SWITCH (headless client): log the first-person camera, fov and gun placement every drawn frame
+bo1_viewtrace_link                 bool   TEST SWITCH (headless client): log the first-person camera, fov and gun placement every drawn frame
+bo1_visuals                        bool   Log zombie client vision requests, renderer values and script effects
+bo1_visuals_frame                  int    Log the renderer's effective view values on every frame they change and at least every N ms (0 = off)
+bo1_visuals_shotdelay              int    With bo1_visuals_shots: delay in real milliseconds before capturing a matching effect/vision
+bo1_vita_autosprint                bool   Vita controls: the front touch screen's edges (grenades; crouch and melee low on them with the rear panel off)
+bo1_vita_frontend                  ?448   mod: rewrite Five's O(n^2) script loops (get_enemy_count, find_flesh's crowd count) to natives with the same result
+bo1_vita_fronttouch                ?448   Vita controls: the front touch screen's edges (grenades; crouch and melee low on them with the rear panel off)
+bo1_vita_invertlook                bool   Vita controls: the right stick's up looks down
+bo1_vita_membars                   int    mod (Vita): the debug display at the top right (settings, DEV: 1 full, 2 compact)
+bo1_vita_menu                      ?448   The Graphics options are the Vita's settings (UI_Vita_PatchOptionsMenu)
+bo1_vita_menu                      ?448   bo1_vita_frontend: installed maps:%s
+
+bo1_vita_menu                      float  
+bo1_vita_reartouch                 ?448   Vita controls: the rear touch panel (crouch and melee; circle sprints)
+bo1_vita_res                       int    Vita: the screen's width, 960 (960x544), 720 (720x408) or 640 (640x368); read at startup
+bo1_writeconfig                    bool   Boot with the SP code zones (zombies); set on the command line
+bo1_zombies                        bool   Boot with the SP code zones (zombies); set on the command line
+cg_mod_asyncServer                 bool   mod: the client draws frames while the listen server's frame still runs, instead of waiting for it (large hordes)
+cg_mod_clipbox                     int    mod: a trace's entity walk tests an entity's box before it looks its model up (2 = verify)
+cg_mod_entPrefetch                 int    mod: prefetch all of the next packet entity while one is processed (0 = only its next state)
+cg_mod_idleSkip                    int    mod: skip the per-frame work of script movers that stay where they are (2 = do it anyway and report any it changed)
+cg_mod_namelist                    int    mod: the name loops walk the frame's players, actors and vehicles (2 = walk all and verify)
+cg_mod_snapfast                    int    mod: the snapshot entity passes copy a state only when it changed (1 also prefetch the next entity, 2 not)
+cg_mod_xhairskip                   int    mod: the crosshair scan's trace left out when no player, actor or vehicle is near the ray (2 = trace and verify)
+r_vita_atref255                    int    Vita: the reference of the alpha tests against 255 (the foliage's) - lower keeps the leaves of the Vita's cut-down textures whole
+r_vita_bmodelpalette               ?448   Vita: the regrouped world surfaces' index copies are done by job batches while the main thread goes on
+r_vita_cellmerge                   int    Vita: the later visits of a cell in the camera's portal walk are culled in one tree walk after the walk instead of one each (2 = one each, and the main thread checks that the one walk gives the same; 3 = the first visit joins that
+r_vita_cellpulse                   ?448   Vita: a portal walk cell visit queues its 4 culling jobs and then wakes as many workers as sleep, not one pulse a job
+r_vita_clouds                      bool   Vita: the effects' particle clouds (snow, dust) drawn; 0 left out as before
+r_vita_cmcamcell                   int    Vita: the merged culling walks the camera's cell with the view frustum's visit alone - its portal visits lie inside it (2 = both walks compared each frame)
+r_vita_cmcamearly                  ?448   Vita: the camera cell's culling walk queued at the portal walk's first visit, so it runs during the walk (r_vita_cellmerge 3, r_vita_cmcamcell 1)
+r_vita_cmgroup                     int    Vita: the merged culling walk tests a big leaf's items in groups, leaving out the visits that cull a group's box (2 = compared per item)
+r_vita_cmsetorder                  ?448   Vita: the cell merge walk (r_vita_cellmerge) takes a cell's visits fewest planes first (the same union)
+r_vita_colordetail                 ?448   Vita: models with a color detail map (the weapons) have it added to their color, as on the PC
+r_vita_colordetail                 float  
+r_vita_cullprefetch                ?448   Vita: the static culling walks prefetch the boxes of the models / surfaces three ahead and a node's children
+r_vita_culltls                     ?448   Vita: the plain static culling walk passes its visibility arrays down instead of reading them at every node
+r_vita_distfog                     ?448   Vita: with a render distance (r_zfar) the world fades into the map's fog toward it
+r_vita_dogfog                      ?448   Vita: with r_vita_fog 2, a fog a script makes denser during the map (the dog rounds') drawn while it is dense
+r_vita_dogfog                      float  
+r_vita_drawcache                   ?448   Vita: the GXM layer's per-draw decisions (program variant, programs, texture descriptors) remembered
+r_vita_dyncombine                  int    Vita: a portal walk cell visit's dynamic culling as one job (1 = dynmodel + dynbrush, 2 = and sceneent, 3 = the camera's inside its static culling job)
+r_vita_dynentmerge                 int    Vita: a cell merge job culls the cell's dynamic models and brushes once over its visits instead of once a visit (2 = both ways, compared)
+r_vita_entmerge                    ?448   Vita: a cell merge job queues one entity culling job a scene entity (all its visits' planes) instead of one a visit
+r_vita_fastlmap                    bool   Vita: the world's lightmap shading in half precision with a cheaper direction weight
+r_vita_fccache                     int    Vita: the further-cells search goes through a cell's portals facing the eye only, a mask made once an eye position (2 = every portal also tested the old way and the skips compared)
+r_vita_film                        int    Vita: a vision's film color correction drawn over the scene - 1 only a strong one (Ascension's black and white before the power; ~5 ms GPU while drawn), 2 always as the PC, 0 never
+r_vita_fog                         int    Vita: the PC's fog (2 = where it is dense: a map's first fog under half at 1000 units; 1 = everywhere)
+r_vita_fogcache                    ?448   Vita: the fog's uniforms made once a frame and view instead of before every draw
+r_vita_fogcull                     int    Vita: the camera's culling leaves out what the fog hides (3 = to the drawn 8-bit step, 4 = 3 with the all-opaque tree nodes at that step too, 1 = T < 1e-6, 2 = counted only)
+r_vita_fogpoly                     ?448   Vita: the vertex's height fog from a fitted polynomial near the eye (0 = the exact formula everywhere)
+r_vita_fxaddalpha                  ?448   Vita: an effect blended by adding its color (one / one, screen add) has the color weighted by its alpha
+r_vita_fxdrawlate                  ?448   Vita: the static model cache used only while the render thread is the busier one (r_smc_enable still applies)
+r_vita_halffoliage                 int    Vita: the foliage that writes no depth (needles, hedges, grass cards) drawn at half resolution like the effects (r_vita_halffx)
+r_vita_halffx                      ?448   Vita: the effects (the emissive pass) drawn at half resolution - a 4x target whose samples are the depth buffer - and laid over the picture
+r_vita_hdmodels                    int    Vita: HD MODE - the models lit by their surroundings and the map's lights (0: the flat light)
+r_vita_heavytable                  ?448   Vita: the GXM layer's per-draw decisions (program variant, programs, texture descriptors) remembered
+r_vita_hidecell                    int    Vita (measurement): this cell's surfaces and models not drawn; the portal walk still goes through it
+r_vita_instancing                  ?448   Vita: the effects' fx_draw job queued after the scene's visibility jobs, so the job threads take those first
+r_vita_jqflushwait                 ?448   Vita: a wait for a job group sleeps until a batch finishes while other threads run its last batches
+r_vita_lmbake                      ?448   Vita: the world's lightmap shading made once a map (one read a pixel instead of three); read at a map's start
+r_vita_lmmips                      ?448   Vita: textures loaded without mip levels (the lightmaps) are read from mip levels made at load ('bo1_vita_lmmips 1' on the command line makes them)
+r_vita_lmprefetch                  ?448   Vita: the lightmap coordinates come from the vertex shader (reads the GPU fetches ahead)
+r_vita_midflush                    int    Vita: the GPU starts the vertex work of the draws so far every this many draws (sceGxmMidSceneFlush) instead of at the scene's end; 0 off
+r_vita_modelgrid                   int    the Vita: the models' light from the light grid in both modes (dark in the dark, as on the PC), 0: the flat light outside HD MODE
+r_vita_native                      int    Vita: 1 = the renderer draws on the GPU without the D3D9 layer (the default); 0 = through the D3D9 layer; 2 = through the D3D9 layer, each draw compared with what the native path would set
+r_vita_nativelists                 int    Vita: the lists r_vita_native takes, a bit each (1 = the lit world lists, 2 = the static model lists, 4 = the brush model lists, 8 = the particle clouds - left out, the layer draws none -, 16 = the code mesh lists, 32 = the rigid 
+r_vita_nativeresolve               ?448   Vita: the lists r_vita_native takes, a bit each (1 = the lit world lists, 2 = the static model lists, 4 = the brush model lists, 8 = the particle clouds - left out, the layer draws none -, 16 = the code mesh lists, 32 = the rigid 
+r_vita_occnarrow                   int    Vita: the static culling walks drop the occluders that cannot hide anything in a tree node for its subtree (2 = each camera job also walks its tree without the drops and checks that it gives the same)
+r_vita_occsel                      int    Vita: the occluder tests pick a plane's box corner from its coefficients' sign bits (2 = each test also runs the old way and checks that it gives the same)
+r_vita_pretessgpu                  ?448   Vita: the pre-tessellated indices are written straight into video memory (the render thread copies nothing)
+r_vita_pretessslot                 int    Vita: KB of video memory a pre-tessellation slot has (three slots; 1536: big views merge everything); startup
+r_vita_probemips                   int    Vita: QUALITY HIGH - rough reflections from the probe's levels (1) or its faces' averages (0)
+r_vita_quality                     int    Vita: merged world draws move their indices 8 at a time (NEON) and prefetch the next surface's
+r_vita_shadowdebug                 int    Vita: the shadow map shown at the top left; 2: the shadowed lights' surfaces all in shadow, 3: the view model casts too, 4: the sun the other way round, 5: the sun's receivers blue, their shadow red
+r_vita_shadowpass                  int    Vita: a lit brush model list's surfaces of several brush models are one draw, each brush model's matrix in a palette
+r_vita_shadows                     int    Vita: HD MODE - the zombies' and players' shadows from the nearest spot light and the sun (rb_spotshadow.cpp); 2: any spot light, not only the ones the map lets cast shadows
+r_vita_smcbalance                  ?448   Vita: a static model list not ended by a change of reflection probe or primary light (unread on the Vita)
+r_vita_smodeljob                   ?448   Vita: the camera's static model surfaces are added by a worker job while the main thread adds the bsp surfaces
+r_vita_smodellight                 ?448   the Vita: the static models lit by the light grid (0: the flat light)
+r_vita_smodellists                 ?448   Vita: a static model list not ended by a change of reflection probe or primary light (unread on the Vita)
+r_vita_stream2merge                ?448   Vita: the regrouped world surfaces are sorted by their place in an order worked out once a map
+r_vita_trilinear                   bool   Controls how the color buffer is cleared
+r_vita_worldcopy                   ?448   Vita: the world's vertices drawn from a copy in GPU memory (position, color, texture and lightmap coordinates; 32 bytes a vertex, made at the first draw) instead of the zone pool
+r_vita_worldcopyjob                ?448   Vita: the pre-tessellated indices are written straight into video memory (the render thread copies nothing)
+r_vita_worldhot                    ?448   Vita: the world surfaces' fields the camera's lit walk and the regroup read each frame kept in one dense array (24 bytes a surface, made once a map)
+r_vita_worldidx                    ?448   Vita: the world merge keeps going over surfaces with a stream 2 (scorch data) while it is in step with the vertices
+r_vita_worldmergekey               int    Vita: a list of world surfaces continues across key fields the Vita does not use - 1 the primary light, 2 also lightmap, probe, dynamic light and shadow flags (fewer, bigger draws)
+r_vita_worldorder                  ?448   Vita: the camera's world surface walks read the visibility bytes 8 at a time
+r_vita_worldscan                   ?448   Vita: the camera's world surface walks read the visibility bytes 8 at a time
+r_vita_worldsort                   ?448   Vita: the visible opaque world surfaces are regrouped by material before they are batched (fewer draws)
+r_vita_worldsortbig                ?448   Vita: the visible opaque world surfaces are regrouped by material before they are batched (fewer draws)
