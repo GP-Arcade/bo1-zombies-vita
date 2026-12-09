@@ -1,0 +1,13 @@
+ran 390s of 900s
+EMULATOR/APP EXITED EARLY
+      1 |W| [operator()]: Unimplemented sceGxmSetBackVisibilityTestOp import called.
+      1 |W| [operator()]: Unimplemented sceGxmSetBackVisibilityTestIndex import called.
+      1 |W| [operator()]: Unimplemented sceGxmSetBackVisibilityTestEnable import called.
+      1 |W| [operator()]: Unimplemented sceAppUtilInit import called.
+      1 |I| [export__sceIoOpen]: Opening file: ux0:/data/bo1zombies/mods/bench/images/emblem_bg_plane_crash.iwi
+      1 |I| [export__sceIoOpen]: Opening file: ux0:/data/bo1zombies/mods/_stack/images/emblem_bg_plane_crash.iwi
+      1 |E| [stat_file]: Missing file at /root/.local/share/Vita3K/Vita3K/ux0/data/bo1zombies/mods/bench/images/emblem_bg_plane_crash.iwi (target path: ux0:/data/bo1zombies/mods/bench/images/emblem_bg_plane_crash.iwi)
+      1 |E| [stat_file]: Missing file at /root/.local/share/Vita3K/Vita3K/ux0/data/bo1zombies/mods/_stack/images/emblem_bg_plane_crash.iwi (target path: ux0:/data/bo1zombies/mods/_stack/images/emblem_bg_plane_crash.iwi)
+      1 |E| [open_file]: Missing file at /root/.local/share/Vita3K/Vita3K/ux0/data/bo1zombies/mods/bench/images/emblem_bg_plane_crash.iwi (target path: ux0:/data/bo1zombies/mods/bench/images/emblem_bg_plane_crash.iwi)
+      1 |E| [open_file]: Missing file at /root/.local/share/Vita3K/Vita3K/ux0/data/bo1zombies/mods/_stack/images/emblem_bg_plane_crash.iwi (target path: ux0:/data/bo1zombies/mods/_stack/images/emblem_bg_plane_crash.iwi)
+BO1_FRAMEPERF {"level_time":371200,"frames":78,"fps":15.4,"ms_p50":63.75,"ms_p99":84.86,"ms_max":84.9,"over16":78,"over3

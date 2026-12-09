@@ -1,0 +1,53 @@
+{
+ "abtest_switches": 155,
+ "clocks": "bo1zombies: clocks: cpu 444 MHz, bus 222 MHz, gpu 41 -> 222 MHz, gpu crossbar 111 -> 166 MHz",
+ "command_line": "bo1zombies: command line: +set bo1_zombies 1 +set bo1_headless_client 1 +set com_maxfps 60 +set ragdoll_enable 0 +set cg_mod_asyncServer 1 +set sm_enable 0 +set r_depthPrepass 0 +set bo1_mod_ailod 0 +set bo1_mod_svfast 0 +set r_lodScaleRigid 2 +set r_lodScaleSkinned 2 +set r_gfxopt_dynamic_foliage 0 +set bo1_frameperf 1 +set bo1_vita_gputime 1 +set bo1_mod_svprof 1 +set bo1_native_prof 1 +set bo1_mod_scriptperf 1 +set bo1_abtest \"r_vita_fastlmap 0|r_vita_fastlmap 1\"  +set logfile 0 +set net_ip 127.0.0.1 +set r_fullscreen 0 +set r_customMode 960x544 +set r_aaSamples 1 +set r_picmip_manual 1 +set r_picmip 0 +set r_picmip_bump 0 +set r_picmip_spec 0 +set fs_b ux0:data/bo1zombies +set fs_h ux0:data/bo1zombies",
+ "counter_windows": 154,
+ "cycles": 3,
+ "engine_build": "7.0.61 CL(794515) CODPCAB-V64 Fri Nov 05 11:33:52 2010 COD_T5_R MP build win-x86 Nov    5 2010",
+ "event_counts": {
+  "BO1_ABTEST": 155,
+  "BO1_ACTORTIME": 155,
+  "BO1_BUFUSE": 167,
+  "BO1_CLOCKCOST": 1,
+  "BO1_D3DCOUNT": 155,
+  "BO1_EVWAIT": 155,
+  "BO1_FRAMEFIRST": 1,
+  "BO1_FRAMEHITCH": 2733,
+  "BO1_FRAMEPERF": 155,
+  "BO1_FRAMERUN": 153,
+  "BO1_FXSTAT": 155,
+  "BO1_GPUTIME": 165,
+  "BO1_GPUWAIT": 155,
+  "BO1_JQSPIN": 155,
+  "BO1_JQSPIN2": 155,
+  "BO1_JQTIME": 155,
+  "BO1_NATIVE": 310,
+  "BO1_RBTIME": 155,
+  "BO1_SCRIPTLOAD": 2,
+  "BO1_SNAPTIME": 155,
+  "BO1_SOUNDMIX": 82,
+  "BO1_SVBUILTINS": 151,
+  "BO1_SVHITCH": 15197,
+  "BO1_SVPROF": 151,
+  "BO1_SVSCRIPT": 151,
+  "BO1_THREADCPU": 155,
+  "BO1_ZONELOAD": 26,
+  "BO1_ZONELOAD_TYPES": 26
+ },
+ "free_mem": "bo1zombies: 227 MB free user memory before the zone pool",
+ "json_errors": 0,
+ "lines": 52510,
+ "logs": [
+  {
+   "bytes": 5514204,
+   "path": "bo1_perf.log"
+  }
+ ],
+ "non_json_bo1_lines": 6673,
+ "settings": "bo1zombies: settings.txt: +set com_maxfps 60 +set bo1_vita_res 960 +set r_zfar 0 +set r_lodScaleRigid 1 +set r_lodScaleSkinned 1 +set r_vita_modelspec 0.15 +set bo1_fpscounter 0 +set aim_vita_assist 1 +set snd_menu_master 1 +set snd_menu_music 1 +set snd_menu_sfx 1 +set snd_menu_voice 1 +set bo1_mod_fov 70 +set r_vita_clouds 1 +set r_vita_pretessslot 2048 +set bo1_vita_membars 0 +set bo1_vita_looksens 1.5 +set bo1_vita_invertlook 0 +set bo1_vita_gyro 0 +set bo1_vita_gyrosens 1 +set bo1_vita_reartouch 0 +set bo1_vita_fronttouch 1 +set bo1_vita_autosprint 0 +set r_vita_worldlight 1 +set r_vita_hdmodels 1 +set r_vita_film 2 +set bo1_vita_buttons 0 +set bo1_vita_aimsens 1 +set r_vita_shadows 1 ",
+ "setviewangle_lines": 14950,
+ "t0": 30000,
+ "t0_source": "default 30000 (no BO1_BENCH marker in the log)",
+ "zone_pool": "PMem_Init: zone pool 201 MB (227 MB free, 26 MB kept free)"
+}
