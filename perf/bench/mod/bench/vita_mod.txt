@@ -1,0 +1,5 @@
+type modifier
+name BENCHMARK
+description Performance test for the BENCH apps (about 5 minutes with 1 cycle, 13 with 3): you stand still in god mode while the game runs the same scenes once per cycle (no zombies, a slow look around, a round 15 horde). Do not touch the controls until BENCH DONE.
+maps original
+order 90

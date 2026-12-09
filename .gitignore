@@ -15,3 +15,5 @@ converter/output/
 converter/converter_settings.json
 # ... but the port's own pictures it ships (the cover)
 !converter/data/cover/*.iwi
+# hardware captures keep their raw logs
+!perf/captures/**/*.log
