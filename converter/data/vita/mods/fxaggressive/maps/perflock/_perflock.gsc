@@ -43,8 +43,8 @@ smart_zfar( map )
 	{
 	case "zombie_coast":		// Call of the Dead: thick fog already at the spawn; 1000 looks the same as ALL (-42 % draws)
 		return 1000;
-	case "zombie_theater":		// Kino der Toten: 2000 looks the same as ALL (-9 %); 1500 (-17 %) shows the fade through the foyer's far walls
-		return 2000;
+	case "zombie_theater":		// Kino der Toten: 1500 (-14 % draws, heaviest view -27 %); its light grey fade through the
+		return 1500;			// foyer's far walls is made dark by clientscripts/perflock/_smartdist_cl.csc (Vita3K-checked)
 	case "zombie_temple":		// Shangri-La: open jungle, the fade shows already at 2000 and the gain is smallest
 		return 0;
 	}
@@ -76,6 +76,10 @@ perflock_main()
 		+ " bench " + bench + " | in force from settings.txt: r_vita_clouds " + GetDvar( #"r_vita_clouds" ) + " r_lodScaleRigid "
 		+ GetDvar( #"r_lodScaleRigid" ) + " r_lodScaleSkinned " + GetDvar( #"r_lodScaleSkinned" ) + " r_vita_film "
 		+ GetDvar( #"r_vita_film" ) + " r_vita_hdmodels " + GetDvar( #"r_vita_hdmodels" ) + " bo1_vita_res " + GetDvar( #"bo1_vita_res" ) );
+	if ( IsDefined( want ) )
+	{
+		SetDvar( "smartdist_value", want );		// (the BENCHMARK mod's fxhw plan reads it)
+	}
 	if ( IsDefined( want ) && !bench )
 	{
 		SetDvar( "r_zfar", want );

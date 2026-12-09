@@ -197,6 +197,11 @@ bench_main()
 		bench_cull( player, t0 );
 		return;
 	}
+	if ( GetDvar( #"bench_plan" ) == "fxhw" )
+	{
+		bench_fxhw( player, t0 );
+		return;
+	}
 	if ( GetDvar( #"bench_plan" ) == "cullhw" )
 	{
 		bench_cullhw( player, t0 );
@@ -436,6 +441,22 @@ bench_cull( player, t0 )
 		// EFFECTS levels: original, moderate, aggressive, every effect hidden (bound)
 		steps_s = "base#fxthin 1#fxthin 2#fx_draw 0#fxthin 0#base";
 	}
+	if ( steps_s == "kinovis" )
+	{
+		// EFFECTS levels and SMART DRAW DISTANCE on Kino: render distance 2000 / 1500 with the dark fade (smartdist 1),
+		// 1500 with the map's own grey (64), 1500 without the fade (r_vita_distfog 0)
+		steps_s = "base#fxthin 1#fxthin 2#r_zfar 2000#r_zfar 1500#r_zfar 1500,smartdist_fade_pct 64#r_zfar 1500,r_vita_distfog 0#fx_draw 0#base";
+	}
+	if ( steps_s == "mapvis" )
+	{
+		// EFFECTS levels on any map, with the static-model and render-distance bounds
+		steps_s = "base#fxthin 1#fxthin 2#fxthin 199#fx_draw 0#r_drawSModels 0#r_vita_clouds 0#r_zfar 2000#r_zfar 1500#r_zfar 1000#base";
+	}
+	if ( steps_s == "ascscan" )
+	{
+		// Ascension's draw load by source (measurement switches) and the candidate levers
+		steps_s = "base#r_drawWorld 0#r_drawSModels 0#r_drawXModels 0#r_drawBModels 0#fx_draw 0#fxthin 199#fxthin 1#fxthin 2#r_zfar 3000#r_zfar 2000#r_zfar 1500#base";
+	}
 	if ( steps_s == "fx" )
 	{
 		steps_s = "base#fx_draw 0#fx_vita_cullsize 1#fx_vita_cullsize 0.5#fx_vita_cullsize 0.25#fx_drawClouds 0#fx_mod_offscreenDraw 0#base";
@@ -533,4 +554,66 @@ bench_cullhw( player, t0 )
 	bench_lever_block( player, "r_zfar", yours, "1500", 60 );
 
 	bench_finish( player );
+}
+
+
+// ---------------------------------------------------------------------------------------------------------------
+// EFFECTS AND SMART DRAW DISTANCE HARDWARE CHECK (bench_plan fxhw, 2026-12-09). Needs the SMART DRAW DISTANCE modifier
+// ticked with BENCHMARK: it carries the effects thinning (client script, dvar fxthin: 0 original, 1 moderate,
+// 2 aggressive) and writes smartdist_value, the map's render distance. Every block is the engine's in-run A/B
+// (bench_lever_block: A and B alternate every 5 s window in the same scene). fxthin_now 1 (preset) makes the thinning
+// switch at once (otherwise paused effects let their last particles die out). Spawn view, no zombies: effects
+// moderate / aggressive against the original, render distance <yours> / <smart>, then both together. Full horde:
+// effects moderate / aggressive and both together. About 10 minutes. Runs on any map (Kino first, Call of the Dead
+// optional).
+bench_fxhw( player, t0 )
+{
+	bench_say( "BENCHMARK EFFECTS: do not touch the controls (about 10 min)" );
+	bench_hold( player, 0, t0 );
+	yours = GetDvar( #"r_zfar" );
+	smart = GetDvar( #"smartdist_value" );
+	if ( smart == "" || smart == "none" )
+	{
+		smart = yours;
+		bench_log( "fxhw: SMART DRAW DISTANCE not ticked or map not in its table - render distance blocks compare " + yours + " with itself" );
+	}
+	bench_log( "fxhw map " + GetDvar( #"mapname" ) + " r_zfar yours " + yours + " smart " + smart + " fx " + GetDvar( #"fxthin_status" ) );
+
+	bench_say( "EFFECTS: idle" );
+	flag_clear( "spawn_zombies" );
+	bench_kill_zombies();
+	bench_hold( player, 0, GetTime() + 5000 );
+	bench_lever_block( player, "fxthin", "0", "1", 60 );
+	bench_lever_block( player, "fxthin", "0", "2", 60 );
+	bench_lever_block( player, "r_zfar", yours, smart, 60 );
+	bench_pair_block( player, "fxthin 0,r_zfar " + yours, "fxthin 2,r_zfar " + smart, "fxthin,r_zfar", 60 );
+
+	bench_say( "EFFECTS: horde" );
+	flag_set( "spawn_zombies" );
+	level thread bench_goto_round( 15 );
+	t_end = GetTime() + 120000;
+	while ( bench_zombie_count() < 22 && GetTime() < t_end )
+	{
+		bench_hold( player, 0, GetTime() + 1000 );
+	}
+	bench_hold( player, 0, GetTime() + 10000 );
+	bench_lever_block( player, "fxthin", "0", "1", 60 );
+	bench_lever_block( player, "fxthin", "0", "2", 60 );
+	bench_pair_block( player, "fxthin 0,r_zfar " + yours, "fxthin 2,r_zfar " + smart, "fxthin,r_zfar", 60 );
+
+	bench_finish( player );
+}
+
+
+// two settings at once: a / b are "dvar value,dvar value", echo "dvar,dvar" (values in force printed each window)
+bench_pair_block( player, a, b, echo, secs )
+{
+	ca = bench_cull_cmds( StrTok( a, "," ) );
+	cb = bench_cull_cmds( StrTok( b, "," ) );
+	SetDvar( "bo1_abtest", ca + "|" + cb );
+	bench_hold( player, 0, GetTime() + secs * 1000 );
+	SetDvar( "bo1_abtest", "" );
+	SetDvar( "bo1_abtest", ca + "|" + ca );
+	bench_hold( player, 0, GetTime() + 5000 );
+	SetDvar( "bo1_abtest", "" );
 }

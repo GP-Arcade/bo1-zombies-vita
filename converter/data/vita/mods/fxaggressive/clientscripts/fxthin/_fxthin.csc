@@ -116,31 +116,31 @@ params( c, lvl )
 	}
 	if ( lvl == 1 )
 	{
-		// MODERATE: distant and doubled-up copies only
-		if ( c == 1 )		{ p[1] = 2500; p[2] = 0; }		// snow
-		else if ( c == 2 )	{ p[1] = 1200; p[2] = 0; }		// insects
-		else if ( c == 3 )	{ p[1] = 2500; p[2] = 0; }		// light rays
-		else if ( c == 4 )	{ p[1] = 1500; p[2] = 250; }	// dust motes
-		else if ( c == 5 )	{ p[1] = 2500; p[2] = 0; }		// low fog
-		else if ( c == 6 )	{ p[1] = 2000; p[2] = 200; }	// smoke
-		else if ( c == 7 )	{ p[1] = 1500; p[2] = 0; }		// drips, splashes
-		else if ( c == 8 )	{ p[1] = 1500; p[2] = 0; }		// sparks
-		else if ( c == 9 )	{ p[1] = 3500; p[2] = 0; }		// fire
-		else if ( c == 10 )	{ p[1] = 3000; p[2] = 0; }		// light glows
+		// MODERATE: distant copies paused, doubled-up copies of the same effect thinned
+		if ( c == 1 )		{ p[1] = 2000; p[2] = 200; }	// snow
+		else if ( c == 2 )	{ p[1] = 900; p[2] = 0; }		// insects
+		else if ( c == 3 )	{ p[1] = 1500; p[2] = 250; }	// light rays
+		else if ( c == 4 )	{ p[1] = 1200; p[2] = 300; }	// dust motes
+		else if ( c == 5 )	{ p[1] = 2000; p[2] = 300; }	// low fog
+		else if ( c == 6 )	{ p[1] = 1500; p[2] = 250; }	// smoke
+		else if ( c == 7 )	{ p[1] = 1000; p[2] = 0; }		// drips, splashes
+		else if ( c == 8 )	{ p[1] = 1000; p[2] = 0; }		// sparks
+		else if ( c == 9 )	{ p[1] = 3000; p[2] = 0; }		// fire
+		else if ( c == 10 )	{ p[1] = 2500; p[2] = 0; }		// light glows
 	}
 	else if ( lvl == 2 )
 	{
 		// AGGRESSIVE: atmosphere only near the player
-		if ( c == 1 )		{ p[1] = 1500; p[2] = 300; }
+		if ( c == 1 )		{ p[1] = 1200; p[2] = 400; }
 		else if ( c == 2 )	{ p[0] = 1; }
-		else if ( c == 3 )	{ p[1] = 1500; p[2] = 300; }
+		else if ( c == 3 )	{ p[1] = 1000; p[2] = 400; }
 		else if ( c == 4 )	{ p[0] = 1; }
-		else if ( c == 5 )	{ p[1] = 1500; p[2] = 400; }
-		else if ( c == 6 )	{ p[1] = 1200; p[2] = 400; }
-		else if ( c == 7 )	{ p[1] = 800; p[2] = 300; }
-		else if ( c == 8 )	{ p[1] = 800; p[2] = 0; }
-		else if ( c == 9 )	{ p[1] = 2500; p[2] = 0; }
-		else if ( c == 10 )	{ p[1] = 2000; p[2] = 0; }
+		else if ( c == 5 )	{ p[1] = 1200; p[2] = 500; }
+		else if ( c == 6 )	{ p[1] = 1000; p[2] = 400; }
+		else if ( c == 7 )	{ p[1] = 600; p[2] = 300; }
+		else if ( c == 8 )	{ p[1] = 600; p[2] = 0; }
+		else if ( c == 9 )	{ p[1] = 2000; p[2] = 0; }
+		else if ( c == 10 )	{ p[1] = 1500; p[2] = 200; }
 	}
 	return p;
 }
@@ -263,7 +263,8 @@ fx_stop( ent )
 	ent notify( "fxthin_stop" );
 	if ( IsDefined( ent.looperFX ) )
 	{
-		DeleteFx( 0, ent.looperFX, false );		// no new particles; the ones in the air die out as normal
+		// no new particles; the ones in the air die out as normal (fxthin_now 1, benchmarks: gone at once)
+		DeleteFx( 0, ent.looperFX, GetDvarInt( #"fxthin_now" ) == 1 );
 		ent.looperFX = undefined;
 	}
 }
