@@ -165,11 +165,34 @@ step cut short (`bench_cull_resume`, `bench_cull_undo`). No smart distance entry
 
 ## 7. Vita3K validation
 
-TBD.
+- Every scan (Kino x3, Shangri-La, Call of the Dead, Ascension) loaded the map with the modifiers, ran to
+  BENCH DONE, and showed no script errors or missing-asset errors from our files. The effects levels log what runs
+  (`level 1 running 69 of 184`); switching back to 0 restores the original counts (Kino: 285 vs 286 draws).
+- Per-map selection: `BO1_PERFLOCK start map zombie_coast ... r_zfar 0 -> 1000`, `zombie_theater ... -> 1500`;
+  Kino's fade status `kino fog colour 0.08`.
+- Lock test (release-style run, no benchmark: SMART DRAW DISTANCE + EFFECTS: MODERATE + a test mod that sets
+  `r_zfar 2500` 25 s in, as the Options menu would): `BO1_PERFLOCK restored r_zfar 2500 -> 1000` in the same
+  half-second, value 1000 two seconds later, and again after the map restarted. `fxthin 1` stayed in force.
+- Hardware app BOZB00040 (installed from the VPK, Kino, BENCHMARK + SMART DRAW DISTANCE): smart value 1500 picked
+  up, all 7 A/B blocks ran with the right values, the horde reached 23 zombies, BENCH DONE and quit, no errors;
+  `analyze_perf.py` reads every block (pair blocks now labelled `fxthin+r_zfar`). Vita3K's fps from that run
+  (+4 / +7 / +11 / +17 % idle, +2 / +4 / +10 % horde) is software-GPU timing and says nothing about the Vita; it
+  only shows the blocks switch.
 
 ## 8. Hardware app: BO1Z BENCH FX (BOZB00040)
 
-TBD.
+One app answers all of it in one run (~12 min, Kino): `make_bench_vpk.py <Sprint-on-Circle VPK> <out> --preset
+bench/presets/s15_fxhw.txt --title-id BOZB00040 --title "BO1Z BENCH FX" --log perf_fx.log`, VPK MD5
+1ca862ff5f4c80d5fef3a3b9ef57ee38. Tick BENCHMARK + SMART DRAW DISTANCE. `bench_plan fxhw` runs the engine's in-run
+A/B (sides swap every 5 s in the same scene, so heat, battery and the menu settings are the same for both):
+
+- idle spawn view, 60 s each: effects original / moderate, original / aggressive, render distance yours / smart,
+  combined (original + yours / aggressive + smart);
+- round-15 horde (waits for 22 zombies): original / moderate, original / aggressive, combined.
+
+Idle is GPU-bound (draws), the horde CPU-bound (effect jobs), so the two halves separate the GPU and CPU parts of
+the gain. Isolation: separate title ID and log; the release app and its data are untouched; the modifiers only act
+when ticked. Run sheet: project files `perf-bench/effects/RUN_SHEET.txt`.
 
 ## 9. Rejected or parked
 

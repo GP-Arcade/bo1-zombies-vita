@@ -362,9 +362,14 @@ def lever_ab(rows, ctx, ab, summary):
     blocks are told apart by their order. Pairs are adjacent windows of one block with opposite sides."""
     if not ab:
         return []
+    def sets(cmd):
+        # "dvar value;dvar[;dvar2 value;dvar2]": the settings are the parts with a value (the others are echoes);
+        # a pair block (bench_pair_block) sets two dvars at once and is labelled with both
+        parts = [x.strip() for x in cmd.split(';')] if cmd else []
+        return [x for x in parts if ' ' in x] or parts[:1]
     def lever(cmd):
-        return cmd.split(';')[0].split(',')[0].split(' ')[0] if cmd else ''
-    sw = [(lt, ph, lever(c), c.split(';')[0]) for lt, ph, c in ab]
+        return '+'.join(x.split(',')[0].split(' ')[0] for x in sets(cmd))
+    sw = [(lt, ph, lever(c), ', '.join(sets(c))) for lt, ph, c in ab]
     if len({x[2] for x in sw}) < 2:
         return []   # one lever for the whole run: paired_ab covers it
     block, blocks, prev = 0, {}, None
