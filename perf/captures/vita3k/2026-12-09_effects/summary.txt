@@ -1,0 +1,167 @@
+# Vita3K effects / smart distance scans (2026-12-09). Counts match hardware; Vita3K ms do not (use shares).
+# Regenerate: cull_scan.py <perf> --marks <games_mp> --views ; fx/fx_scan.py <perf> --marks <games_mp>
+
+=== kino_fxcat
+step                               win   draws     d%     tris      t% | unlit  lmap probe  none | batch/f   wm/f cells  nat/f
+------------------------------------------------------------------------------------------------------------------------------
+base fxthin_status level 0 running   6     286    +0%    71424     +0% |    96   116    71     3 |     194     94   2.6    250   +0%
+fxthin 199 fxthin_status level 0 r   6     210   -27%    68760     -4% |    22   116    71     1 |     129     96   3.2    186  -26%
+fxthin 101 fxthin_status level 0 r   6     283    -1%    71246     -0% |    93   116    71     3 |     194     95   3.2    250   +0%
+fxthin 102 fxthin_status level 101   6     281    -2%    72409     +1% |    89   116    71     4 |     192     95   3.2    249   -1%
+fxthin 103 fxthin_status level 0 r   6     261    -9%    71556     +0% |    70   116    71     4 |     174     96   3.2    231   -8%
+fxthin 104 fxthin_status level 0 r   6     280    -2%    68975     -3% |    92   116    71     1 |     191     95   3.2    248   -1%
+fxthin 105 fxthin_status level 0 r   6     266    -7%    71045     -1% |    76   116    71     3 |     178     95   3.2    234   -6%
+fxthin 106 fxthin_status level 0 r   6     272    -5%    71932     +1% |    81   116    71     4 |     186     95   3.2    243   -3%
+fxthin 107 fxthin_status level 0 r   6     285    -0%    71444     +0% |    94   116    71     4 |     193     93   3.2    248   -1%
+fxthin 108 fxthin_status level 0 r   6     284    -1%    71826     +1% |    93   116    71     4 |     197     96   3.2    254   +1%
+fxthin 109 fxthin_status level 0 r   6     285    -0%    72228     +1% |    94   116    71     4 |     193     94   3.2    249   -1%
+fxthin 110 fxthin_status level 0 r   6     266    -7%    71610     +0% |    75   116    71     4 |     183     97   3.2    240   -4%
+fx_draw 0 fxthin_status level 110    6     201   -30%    68706     -4% |    13   116    71     1 |     124     96   3.2    181  -28%
+base fxthin_status level 0 running   6     286    +0%    71424     +0% |    96   116    71     3 |     194     94   2.6    250   +0%
+
+step                    win   draws   unlit   fx_ms  fxdraw   seen/f    upd/f  jobs_ms
+base                     14     332     105    7.38    1.26      411       97    10.19  draws +0%  fx_ms +0%
+fxthin 199                7     280      38    1.69    0.17       43       10     4.45  draws -15%  fx_ms -77%
+fxthin 101                7     332     109    6.36    1.05      411       96     8.93  draws +0%  fx_ms -14%
+fxthin 102                7     263      88    6.61    1.03      358       86     9.11  draws -21%  fx_ms -10%
+fxthin 103                7     325      84    6.10    0.88      340       80     9.20  draws -2%  fx_ms -17%
+fxthin 104                7     329     107    6.59    1.08      361       81     9.45  draws -1%  fx_ms -11%
+fxthin 105                7     295      84    6.09    0.85      372       84     8.60  draws -11%  fx_ms -17%
+fxthin 106                7     336      94    5.95    1.03      321       77     8.82  draws +1%  fx_ms -19%
+fxthin 107                7     336     112    7.19    1.33      403       98     9.77  draws +1%  fx_ms -3%
+fxthin 108                7     312     100    6.61    1.10      390       89     9.45  draws -6%  fx_ms -10%
+fxthin 109                7     349     108    7.37    1.25      412       99    10.19  draws +5%  fx_ms -0%
+fxthin 110                7     309      85    6.48    1.11      375       90     9.25  draws -7%  fx_ms -12%
+fx_draw 0                 7     226      13    5.55    0.02      411       92     7.97  draws -32%  fx_ms -25%
+
+=== kino_vis
+step                               win   draws     d%     tris      t% | unlit  lmap probe  none | batch/f   wm/f cells  nat/f
+------------------------------------------------------------------------------------------------------------------------------
+base fxthin_status level 0 running   6     285    +0%    71069     +0% |    94   116    72     4 |     197     96   3.1    256   +0%
+fxthin 1 fxthin_status level 0 run   6     279    -2%    70637     -1% |    88   116    72     4 |     193     66   3.2    252   -2%
+fxthin 2 fxthin_status level 0 run   6     248   -13%    68041     -4% |    59   116    72     1 |     162     99   3.4    219  -15%
+r_zfar 2000 fxthin_status level 0    6     274    -4%    63978    -10% |    92   105    72     4 |     184     86   3.1    239   -7%
+r_zfar 1500 fxthin_status level 0    6     246   -14%    57990    -18% |    77   103    62     4 |     164     82   2.8    214  -17%
+r_zfar 1500,smartdist_fade_pct 64    6     238   -17%    55947    -21% |    76    98    60     3 |     161     81   2.8    210  -18%
+r_zfar 1500,r_vita_distfog 0 fxthi   6     250   -12%    58734    -17% |    80    99    66     4 |     177     86   2.9    232  -10%
+fx_draw 0 fxthin_status level 0 ru   6     214   -25%    71282     +0% |    13   123    77     1 |     126     98   3.2    185  -28%
+base fxthin_status level 0 running   6     285    +0%    71069     +0% |    94   116    72     4 |     197     96   3.1    256   +0%
+
+step                    win   draws   unlit   fx_ms  fxdraw   seen/f    upd/f  jobs_ms
+base                     14     300     103    7.13    1.17      411       97     9.69  draws +0%  fx_ms +0%
+fxthin 1                  8     336     102    6.08    1.11      251       72     9.00  draws +12%  fx_ms -15%
+fxthin 2                  7     280      71    3.42    0.53      123       32     5.98  draws -7%  fx_ms -52%
+r_zfar 2000               7     282      91    6.53    1.15      409       91     8.90  draws -6%  fx_ms -8%
+r_zfar 1500              22     256      80    6.29    1.11      409       91     8.54  draws -15%  fx_ms -12%
+fx_draw 0                 7     222      13    6.27    0.03      412       98     9.14  draws -26%  fx_ms -12%
+
+=== kino_lvl
+step                               win   draws     d%     tris      t% | unlit  lmap probe  none | batch/f   wm/f cells  nat/f
+------------------------------------------------------------------------------------------------------------------------------
+base fxthin_status level 0 running   6     286    +0%    71129     +0% |    96   116    71     3 |     199     96   3.4    258   +0%
+fxthin 1 fxthin_status level 0 run   6     262    -8%    71248     +0% |    72   116    71     3 |     177     96   3.2    234   -9%
+fxthin 2 fxthin_status level 1 run   6     229   -20%    68832     -3% |    41   116    71     1 |     147     95   3.2    204  -21%
+fx_draw 0 fxthin_status level 0 ru   6     201   -30%    68706     -3% |    13   116    71     1 |     123     95   3.2    179  -30%
+fxthin 0 fxthin_status level 0 run   6     285    -0%    71986     +1% |    94   116    71     4 |     204     98   3.2    262   +2%
+base fxthin_status level 0 running   6     286    +0%    71129     +0% |    96   116    71     3 |     199     96   3.4    258   +0%
+
+step                    win   draws   unlit   fx_ms  fxdraw   seen/f    upd/f  jobs_ms
+base                     14     332     101    7.19    1.18      411       97     9.99  draws +0%  fx_ms +0%
+fxthin 1                  7     296      77    4.45    0.80      178       48     7.10  draws -11%  fx_ms -38%
+fxthin 2                  7     250      56    2.90    0.43       85       23     5.28  draws -25%  fx_ms -60%
+fx_draw 0                 7     256      14    5.75    0.03      412       98     8.63  draws -23%  fx_ms -20%
+fxthin 0                  7     325     105    7.07    1.10      410       94     9.70  draws -2%  fx_ms -2%
+
+=== sl_orig
+step                               win   draws     d%     tris      t% | unlit  lmap probe  none | batch/f   wm/f cells  nat/f
+------------------------------------------------------------------------------------------------------------------------------
+base fxthin_status level 0 running   6     382    +0%   115424     +0% |    62    99   180    42 |     314     95   5.0    365   +0%
+fxthin 1 fxthin_status level 0 run   6     372    -3%   114307     -1% |    58   100   186    28 |     295     93   5.0    344   -6%
+fxthin 2 fxthin_status level 0 run   6     338   -11%   113825     -1% |    48    99   180    12 |     271     92   5.0    319  -12%
+fxthin 199 fxthin_status level 0 r   6     320   -16%   122123     +6% |    26   102   190     1 |     243     93   5.0    292  -20%
+fx_draw 0 fxthin_status level 199    6     291   -24%   112739     -2% |     8   100   183     1 |     222     92   5.0    271  -26%
+r_drawSModels 0 fxthin_status leve   6     242   -37%    57577    -50% |    61    99    39    44 |     184     95   5.0    231  -37%
+r_vita_clouds 0 fxthin_status leve   6     362    -5%   122217     +6% |    69   102   190     1 |     277     93   5.0    326  -11%
+r_zfar 2000 fxthin_status level 0    6     369    -3%   109808     -5% |    59    94   173    42 |     299     88   4.8    346   -5%
+r_zfar 1500 fxthin_status level 0    6     368    -4%   110465     -4% |    62    88   172    45 |     287     81   4.8    332   -9%
+r_zfar 1000 fxthin_status level 0    6     312   -19%    88012    -24% |    49    76   142    44 |     257     73   4.3    297  -19%
+base fxthin_status level 0 running   6     382    +0%   115424     +0% |    62    99   180    42 |     314     95   5.0    365   +0%
+
+step                    win   draws   unlit   fx_ms  fxdraw   seen/f    upd/f  jobs_ms
+base                     15     390      63   12.98    1.56      931      221    17.96  draws +0%  fx_ms +0%
+fxthin 1                  7     381      59    9.72    1.24      618      162    14.89  draws -2%  fx_ms -25%
+fxthin 2                  7     328      46    6.88    0.96      396      102    12.15  draws -16%  fx_ms -47%
+fxthin 199                7     303      25    3.72    0.48      246       57     8.24  draws -22%  fx_ms -71%
+fx_draw 0                 7     295       8   10.37    0.03      938      220    15.47  draws -24%  fx_ms -20%
+r_drawSModels 0           7     257      62   11.61    1.75      928      196    15.51  draws -34%  fx_ms -11%
+r_vita_clouds 0           8     338      63   12.86    1.41      937      220    17.92  draws -13%  fx_ms -1%
+r_zfar 2000               7     389      62   13.83    1.78      933      228    19.06  draws -0%  fx_ms +7%
+r_zfar 1500               8     345      58   12.25    1.73      928      221    16.91  draws -11%  fx_ms -6%
+r_zfar 1000               7     323      50   12.44    1.27      934      210    16.47  draws -17%  fx_ms -4%
+
+=== coast
+step                               win   draws     d%     tris      t% | unlit  lmap probe  none | batch/f   wm/f cells  nat/f
+------------------------------------------------------------------------------------------------------------------------------
+base fxthin_status level 0 running   6     402    +0%   188113     +0% |    72   124   130    76 |     246     72  12.4    282   +0%
+fxthin 1 fxthin_status level 0 run   6     320   -20%   156335    -17% |    70    91   103    56 |     217     60  11.6    247  -12%
+fxthin 2 fxthin_status level 0 run   5     361   -10%   187080     -1% |    46   140   141    33 |     213     83  14.4    250  -11%
+fxthin 199 fxthin_status level 2 r   6     260   -35%   132924    -29% |    36    92   115    18 |     141     54  12.3    169  -40%
+fx_draw 0 fxthin_status level 0 ru   6     195   -51%   102332    -46% |     9    83   102     2 |     104     45  12.4    128  -55%
+r_drawSModels 0 fxthin_status leve   6     295   -27%   104182    -45% |    65   107    38    84 |     203     66  11.8    221  -22%
+r_vita_clouds 0 fxthin_status leve   5     270   -33%   138899    -26% |    65    91   111     2 |     150     55  11.6    180  -36%
+r_zfar 2000 fxthin_status level 0    6     306   -24%   132194    -30% |    58    80    87    81 |     201     51   8.9    223  -21%
+r_zfar 1500 fxthin_status level 0    6     241   -40%   115582    -39% |    57    43    56    85 |     177     37   5.5    195  -31%
+r_zfar 1000 fxthin_status level 0    6     173   -57%    85556    -55% |    27    29    45    72 |     131     27   3.2    144  -49%
+base fxthin_status level 0 running   6     402    +0%   188113     +0% |    72   124   130    76 |     246     72  12.4    282   +0%
+
+step                    win   draws   unlit   fx_ms  fxdraw   seen/f    upd/f  jobs_ms
+base                     14     339      78   11.34    1.77      570      119    16.84  draws +0%  fx_ms +0%
+fxthin 1                  8     351      74    9.60    1.61      354       92    16.92  draws +4%  fx_ms -15%
+fxthin 2                  8     350      48    5.85    0.79      185       59    13.92  draws +3%  fx_ms -48%
+fxthin 199                7     245      30    3.79    0.49      138       44     9.55  draws -28%  fx_ms -67%
+fx_draw 0                 7     150       8    6.84    0.02      572      103    10.44  draws -56%  fx_ms -40%
+r_drawSModels 0           7     282      74   10.43    1.69      574      114    15.50  draws -17%  fx_ms -8%
+r_vita_clouds 0           7     290      65    8.32    1.02      563      117    15.82  draws -14%  fx_ms -27%
+r_zfar 2000               7     294      61    9.54    1.43      570      105    12.82  draws -13%  fx_ms -16%
+r_zfar 1500               8     240      55   10.92    1.61      570      108    13.93  draws -29%  fx_ms -4%
+r_zfar 1000               7     180      32    8.55    1.34      570       95    10.61  draws -47%  fx_ms -25%
+
+=== asc_orig
+step                               win   draws     d%     tris      t% | unlit  lmap probe  none | batch/f   wm/f cells  nat/f
+------------------------------------------------------------------------------------------------------------------------------
+base fxthin_status level 1 running   1     162    +0%    41547     +0% |    51     3   108     0 |      57      1  10.1    136   +0%
+
+step                    win   draws   unlit   fx_ms  fxdraw   seen/f    upd/f  jobs_ms
+base                      3     432     123    7.27    0.79      393      102    10.80  draws +0%  fx_ms +0%
+r_drawWorld 0             1     561     134    6.34    0.96      429      103    10.24  draws +30%  fx_ms -13%
+r_drawSModels 0           1     290     117    7.44    1.39      440      109     8.58  draws -33%  fx_ms +2%
+r_drawXModels 0           1     355     102    5.11    0.96      422       79     6.97  draws -18%  fx_ms -30%
+r_drawBModels 0           1     229     115    6.30    1.33      434      101     7.28  draws -47%  fx_ms -13%
+fx_draw 0                 2     168      50    3.82    0.07      420       84     6.78  draws -61%  fx_ms -47%
+fxthin 199                1     146      43    0.34    0.07        4        0     1.51  draws -66%  fx_ms -95%
+fxthin 1                  1     185      52    3.27    0.09      283       62     6.12  draws -57%  fx_ms -55%
+fxthin 2                  2     160      42    2.09    0.08      106       25     3.31  draws -63%  fx_ms -71%
+r_zfar 3000               1     147      43    3.82    0.08      283       65     4.86  draws -66%  fx_ms -47%
+r_zfar 2000               3     143      41    3.07    0.06      276       55     4.60  draws -67%  fx_ms -58%
+r_zfar 1500               1     147      43    1.97    0.05      274       32     3.03  draws -66%  fx_ms -73%
+r_lodBiasRigid 1000       1     146      43    3.86    0.10      275       58     4.85  draws -66%  fx_ms -47%
+r_lodBiasRigid 5000       1     147      37    2.84    0.05      280       48     4.58  draws -66%  fx_ms -61%
+r_lodScaleRigid 32        1     145      43    3.70    0.06      275       56     4.65  draws -66%  fx_ms -49%
+
+=== locktest (zombie_coast, smartdist + fxmoderate + test mod that sets r_zfar 2500 at 25 s)
+  0:00 BO1_PERFLOCK start map zombie_coast smartdist 1 r_zfar 0 -> 1000 fxthin 1 bench 0 | in force from settings.txt: r_vita_clouds 1 r_lodScaleRigid 1 r_lodScaleSkinned 1 r_vita_film 2 r_vita_hdmodels 1 bo1_vita_res 96
+  0:00 BO1_PERFLOCK applied r_zfar 1000
+  0:00 BO1_PERFLOCK status t=0 map zombie_coast r_zfar 1000 fxthin 1 fx: none | fade none
+  0:25 LOCKTEST set r_zfar 2500 (was 1000)
+  0:25 BO1_PERFLOCK restored r_zfar 2500 -> 1000
+  0:27 LOCKTEST after 2 s r_zfar 1000 fxthin 1
+  0:30 BO1_PERFLOCK status t=30050 map zombie_coast r_zfar 1000 fxthin 1 fx: level 1 running 93 of 217 early 0 skipped 0 | fade none
+  1:00 BO1_PERFLOCK status t=60050 map zombie_coast r_zfar 1000 fxthin 1 fx: level 1 running 93 of 217 early 0 skipped 0 | fade none
+  1:13 BO1_PERFLOCK start map zombie_coast smartdist 1 r_zfar 1000 -> 1000 fxthin 1 bench 0 | in force from settings.txt: r_vita_clouds 1 r_lodScaleRigid 1 r_lodScaleSkinned 1 r_vita_film 2 r_vita_hdmodels 1 bo1_vita_res
+  1:13 BO1_PERFLOCK applied r_zfar 1000
+  1:13 BO1_PERFLOCK status t=73150 map zombie_coast r_zfar 1000 fxthin 1 fx: level 1 running 93 of 217 early 0 skipped 0 | fade none
+  1:38 LOCKTEST set r_zfar 2500 (was 1000)
+  1:38 BO1_PERFLOCK restored r_zfar 2500 -> 1000
+  1:40 LOCKTEST after 2 s r_zfar 1000 fxthin 1
+  1:43 BO1_PERFLOCK status t=103200 map zombie_coast r_zfar 1000 fxthin 1 fx: level 1 running 93 of 217 early 0 skipped 0 | fade none
+  2:13 BO1_PERFLOCK status t=133200 map zombie_coast r_zfar 1000 fxthin 1 fx: level 1 running 93 of 217 early 0 skipped 0 | fade none

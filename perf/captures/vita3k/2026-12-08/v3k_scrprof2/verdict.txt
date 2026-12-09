@@ -1,0 +1,25 @@
+ran 300s of 500s
+EMULATOR/APP EXITED EARLY
+BO1_SCRFUNC 0 87E0203C resetcliponabort animscripts/shared.gsc
+BO1_SCRFUNC 0 87E25CD4 getoutrig_disable_abort_notify_after_riders_out maps/_vehicle_aianim.gsc
+BO1_SCRFUNC 0 87E25D17 getoutrig_abort_while_deploying maps/_vehicle_aianim.gsc
+BO1_SCRFUNC 0 87E25D40 getoutrig_abort maps/_vehicle_aianim.gsc
+BO1_SCRFUNC 0 87E27F7F crash_detour_check maps/_vehicle.gsc
+BO1_SCRFUNC 0 87E27FDA crash_derailed_check maps/_vehicle.gsc
+BO1_SCRFUNC 0 87E2A46E aircraft_crash maps/_vehicle.gsc
+BO1_SCRFUNC 0 87E2A4A2 helicopter_crash maps/_vehicle.gsc
+BO1_SCRFUNC 0 87E2A4FA get_unused_crash_locations maps/_vehicle.gsc
+BO1_SCRFUNC 0 87E2A535 aircraft_crash_move maps/_vehicle.gsc
+BO1_SCRFUNC 0 87E2A5A0 helicopter_crash_move maps/_vehicle.gsc
+BO1_SCRFUNC 0 87E2A62E crash_path_check maps/_vehicle.gsc
+      1 |W| [operator()]: Unimplemented sceGxmSetBackVisibilityTestOp import called.
+      1 |W| [operator()]: Unimplemented sceGxmSetBackVisibilityTestIndex import called.
+      1 |W| [operator()]: Unimplemented sceGxmSetBackVisibilityTestEnable import called.
+      1 |W| [operator()]: Unimplemented sceAppUtilInit import called.
+      1 |I| [export_sceClibPrintf]: BO1_SCRFUNC 0 87E787AF delayedexception animscripts/zombie_stop.gsc
+      1 |I| [export_sceClibPrintf]: BO1_SCRFUNC 0 87E40821 exception_exposed_mg42_portable animscripts/zombie_combat.gsc
+      1 |I| [export_sceClibPrintf]: BO1_SCRFUNC 0 87E2A62E crash_path_check maps/_vehicle.gsc
+      1 |I| [export_sceClibPrintf]: BO1_SCRFUNC 0 87E2A5A0 helicopter_crash_move maps/_vehicle.gsc
+      1 |I| [export_sceClibPrintf]: BO1_SCRFUNC 0 87E2A535 aircraft_crash_move maps/_vehicle.gsc
+      1 |I| [export_sceClibPrintf]: BO1_SCRFUNC 0 87E2A4FA get_unused_crash_locations maps/_vehicle.gsc
+BO1_FRAMEPERF {"level_time":276050,"frames":106,"fps":21.2,"ms_p50":46.58,"ms_p99":65.18,"ms_max":76.0,"over16":106,"ove

@@ -1,0 +1,2 @@
+{"_lt": 0, "_run": 0, "addsource_ms": 2966, "cleanup_ms": 10, "emit_ms": 805, "fail_ms": 2035, "fails": 2359, "inst": 0, "link_ms": 948, "linkfile_ms": 19, "log_write_ms": 43, "log_writes": 7, "ms": 7213, "other_ms": 24, "parse_ms": 2442, "scripts": 218, "source_kb": 4084}
+{"_lt": 1400, "_run": 0, "addsource_ms": 445, "cleanup_ms": 2, "emit_ms": 107, "fail_ms": 414, "fails": 495, "inst": 1, "link_ms": 110, "linkfile_ms": 2, "log_write_ms": 11, "log_writes": 1, "ms": 1023, "other_ms": 4, "parse_ms": 354, "scripts": 44, "source_kb": 552}
