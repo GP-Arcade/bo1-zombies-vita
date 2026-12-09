@@ -1,0 +1,20 @@
+BO1 Zombies - culling check (CL), 2026-12-09. Optional, one run, about 8 minutes on Kino.
+
+Identity: bo1zombies-SUITE-CL.vpk, bubble "BO1 Zombies BENCH CL", title ID BOZB00024, MD5 9187f5c149ca7de1a6510af34fae5fc2
+          (built from the Sprint-on-Circle VPK 17b2af11..., same eboot as the other BENCH apps; release game untouched)
+Mod:      bench-mod.zip MD5 9e47172db4060d655bc04be57415458e - replace ux0:data/bo1zombies/mods/bench with its bench
+          folder (adds the "cull" and "cullhw" plans; the older plans still work).
+Log:      ux0:data/bo1zombies/perf_cl.log
+Vita3K:   passed 2026-12-09 (full run with your game data: every lever switched and echoed its value, the horde
+          reached ~24 zombies, effects came back after fx_enable 0, BENCH DONE, no script/engine errors).
+
+What it tests (in-run A/B, every 5 s):
+  idle, spawn view:  RENDER DISTANCE yours / 1500 (60 s), yours / 1000 (60 s), effects drawn / hidden (40 s)
+  full round 15 horde: effects drawn / hidden (40 s), effects processed / stopped (40 s), RENDER DISTANCE yours / 1500 (60 s)
+What you will see: the far walls fade into grey fog and back; smoke, light rays and blood vanish and come back. Expected.
+Expected result: idle render distance 1500 +5 to +13 % fps, 1000 more; idle effects hidden +7 to +12 %.
+  The horde effect blocks decide whether thinning effects is worth building: +3 % or more = yes.
+
+Procedure: Vita cool, same power state. Tap BO1 Zombies BENCH CL, Kino der Toten, BENCHMARK modifier only, start,
+  do not touch the controls until BENCH DONE, quit. Send perf_cl.log.
+Analysis: python3 perf/tools/analyze_perf.py perf_cl.log --out <dir>  -> "Lever schedule A/B" table.
