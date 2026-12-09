@@ -11,7 +11,8 @@ bolts, spikes, pipe couplings, hoses) sets cullDist = min(cullDist, max(floor, c
 Walls, temple blocks, columns, cliffs, trees, statues, lights, boards, tracks and everything not matched keep theirs.
 Writes a new .ff (same 12-byte header, zlib level 9) and a report; --list prints every model with counts and distances.
 
-Usage: smodel_cull.py <in.ff> <out.ff> [--scale S] [--cap C] [--floor F] [--report out.txt]
+--detail-cap D: also limit detail props (pipe runs, clamps, ducts, boxes, barrels) to D units (0 = untouched).
+Usage: smodel_cull.py <in.ff> <out.ff> [--scale S] [--cap C] [--floor F] [--detail-cap D] [--report out.txt]
        smodel_cull.py <in.ff> --list
 """
 import argparse, collections, os, struct, sys, zlib
@@ -22,6 +23,10 @@ sys.path.insert(0, os.path.join(HERE, '..', '..', 'converter', 'zonereader'))
 CLUTTER = ('grass', 'brush', 'shrub', 'plants_pond', 'fern', 'bush', 'vine_patch', 'rubble', 'small_rocks', 'debris',
            'metal_bolt', 'metal_spike', 'coupling', 'hose', 'pebble', 'leaves', 'ivy', 'weed', 'trash', 'litter',
            'rock_medium', 'rock_small', 'detail_cylinder')
+# detail props: pipe runs, clamps, brackets, ducts, cables, boxes, barrels - kept, but --detail-cap limits how far
+# (Ascension: pipe pieces 128-256 units long carry 10000-21000 unit cull distances)
+DETAIL = ('pipes_modular', 'electrical_pipes', 'airduct', 'clamp', 'bracket', 'cable', 'electric_boxes', 'barrel',
+          'cinder_block', 'angle_plate', 'wall_fan')
 NEVER = ('temple_block', 'wall', 'column', 'cliff', 'tree', 'statue', 'light', 'board', 'track', 'moss_large', 'pillar',
          'door', 'stair', 'bridge', 'roof', 'gate', 'barrier', 'perk', 'machine', 'zipline', 'box')
 
@@ -31,6 +36,11 @@ def is_clutter(name):
     if any(t in n for t in NEVER):
         return False
     return any(t in n for t in CLUTTER)
+
+
+def is_detail(name):
+    n = name.lower()
+    return not is_clutter(name) and any(t in n for t in DETAIL)
 
 
 def read(ff):
@@ -61,7 +71,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('inp'); ap.add_argument('out', nargs='?')
     ap.add_argument('--scale', type=float, default=0.6); ap.add_argument('--cap', type=float, default=1800)
-    ap.add_argument('--floor', type=float, default=500); ap.add_argument('--report'); ap.add_argument('--list', action='store_true')
+    ap.add_argument('--floor', type=float, default=500); ap.add_argument('--report'); ap.add_argument('--detail-cap', type=float, default=0); ap.add_argument('--list', action='store_true')
     a = ap.parse_args()
     data, pos, names = read(a.inp)
     o = zlib.decompressobj(); raw = bytearray(o.decompress(data[12:])); tail = o.unused_data
@@ -75,14 +85,16 @@ def main():
         new = d
         if is_clutter(n):
             new = min(d, max(a.floor, min(d * a.scale, a.cap)))
+        elif a.detail_cap and is_detail(n):
+            new = min(d, a.detail_cap)
         p = per[n]; p[0] += 1; p[2] += d; p[3] += new
         if new < d:
             p[1] += 1; changed += 1
             struct.pack_into('<f', raw, off, new)
     for n, (k, c, d, nd) in sorted(per.items(), key=lambda kv: -kv[1][0]):
-        lines.append('%5d %5d %8.0f -> %8.0f  %s%s' % (k, c, d / k, nd / k, n, '  (clutter)' if is_clutter(n) else ''))
-    head = '%s: %d static models, %d distinct; %d shortened (scale %.2f cap %.0f floor %.0f)' % (
-        os.path.basename(a.inp), count, len(per), changed, a.scale, a.cap, a.floor)
+        lines.append('%5d %5d %8.0f -> %8.0f  %s%s' % (k, c, d / k, nd / k, n, '  (clutter)' if is_clutter(n) else ('  (detail)' if is_detail(n) else '')))
+    head = '%s: %d static models, %d distinct; %d shortened (clutter: scale %.2f cap %.0f floor %.0f; detail cap %.0f)' % (
+        os.path.basename(a.inp), count, len(per), changed, a.scale, a.cap, a.floor, a.detail_cap)
     if a.list or not a.out:
         print(head); print('count changed  mean cull -> new  model'); print('\n'.join(lines)); return
     out = data[:12] + zlib.compress(bytes(raw), 9) + tail

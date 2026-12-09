@@ -455,7 +455,7 @@ bench_cull( player, t0 )
 	if ( steps_s == "ascscan" )
 	{
 		// Ascension's draw load by source (measurement switches) and the candidate levers
-		steps_s = "base#r_drawWorld 0#r_drawSModels 0#r_drawXModels 0#r_drawBModels 0#fx_draw 0#fxthin 199#fxthin 1#fxthin 2#r_zfar 3000#r_zfar 2000#r_zfar 1500#base";
+		steps_s = "base#r_drawWorld 0#r_drawSModels 0#r_drawXModels 0#r_drawBModels 0#fx_draw 0#fxthin 199#fxthin 1#fxthin 2#r_zfar 3000#r_zfar 2000#r_zfar 1500#r_lodBiasRigid 1000#r_lodBiasRigid 5000#r_lodScaleRigid 32#base";
 	}
 	if ( steps_s == "fx" )
 	{
@@ -476,7 +476,26 @@ bench_cull( player, t0 )
 	bench_hold( player, 0, t0 );
 	flag_clear( "spawn_zombies" );
 	bench_kill_zombies();
-	for ( i = 0; i < steps.size; i++ )
+	// bench_cull_resume: the step to start at. Ascension and Moon fast-restart the level in Vita3K (heap full) every few
+	// minutes; each finished step is remembered in this dvar (dvars survive the restart), so the scan goes on where it was.
+	first = GetDvarInt( #"bench_cull_resume" );
+	if ( first > 0 && first < steps.size )
+	{
+		bench_log( "cull resume at step " + first );
+		// a restart in the middle of a step skips that step's restore: undo it now (bench_cull_undo, saved per step)
+		undo = GetDvar( #"bench_cull_undo" );
+		if ( undo != "" )
+		{
+			bench_log( "cull resume undo " + undo );
+			SetDvar( "bo1_abtest", "restore;" + undo + "|restore;" + undo );
+			bench_hold( player, 0, GetTime() + 3000 );
+		}
+	}
+	else
+	{
+		first = 0;
+	}
+	for ( i = first; i < steps.size; i++ )
 	{
 		if ( steps[i] == "base" )
 		{
@@ -495,6 +514,7 @@ bench_cull( player, t0 )
 			}
 			restore = bench_cull_cmds( rp );
 		}
+		SetDvar( "bench_cull_undo", restore );
 		bench_log( "cull step " + i + " " + steps[i] + " fxthin_status " + GetDvar( #"fxthin_status" ) );
 		SetDvar( "bo1_abtest", cmds + "|" + cmds );
 		bench_hold( player, 0, GetTime() + 6000 );
@@ -510,7 +530,10 @@ bench_cull( player, t0 )
 			SetDvar( "bo1_abtest", "restore;" + restore + "|restore;" + restore );
 			bench_hold( player, 0, GetTime() + 5000 );
 		}
+		SetDvar( "bench_cull_resume", i + 1 );
 	}
+	SetDvar( "bench_cull_resume", 0 );
+	SetDvar( "bench_cull_undo", "" );
 	SetDvar( "bo1_abtest", "" );
 	bench_finish( player );
 }
@@ -576,6 +599,10 @@ bench_fxhw( player, t0 )
 	{
 		smart = yours;
 		bench_log( "fxhw: SMART DRAW DISTANCE not ticked or map not in its table - render distance blocks compare " + yours + " with itself" );
+	}
+	if ( GetDvar( #"fxthin_status" ) == "" || GetDvar( #"fxthin_status" ) == "none" )
+	{
+		bench_say( "WARNING: tick SMART DRAW DISTANCE with BENCHMARK - the effects levels are not loaded" );
 	}
 	bench_log( "fxhw map " + GetDvar( #"mapname" ) + " r_zfar yours " + yours + " smart " + smart + " fx " + GetDvar( #"fxthin_status" ) );
 

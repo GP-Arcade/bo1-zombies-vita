@@ -133,3 +133,16 @@ with the frozen bench player). Hardware fit: frame ms ~= 17.6 + 0.0185 x draws i
 - Rejected: r_lodScaleRigid (triangles only), r_portalMinClipArea, r_dlightLimit, fx_vita_cullsize, fx_drawClouds.
 - Optional hardware app CL (BOZB00024, preset s12_cl, `bench_plan cullhw`, perf_cl.log): idle r_zfar <yours>/1500 and
   /1000, fx_draw 1/0; horde fx_draw 1/0, fx_enable 1/0, r_zfar <yours>/1500.
+
+## Effects thinning and smart draw distance (2026-12-09, thread "Thin effects and tune per-map render distance")
+
+Details and results: `EFFECTS_AND_DISTANCE.md`; logs `captures/vita3k/2026-12-09_effects/`.
+
+- Built: modifiers EFFECTS: MODERATE / AGGRESSIVE (client-side pausing of distant and doubled-up ambient effects,
+  10 categories, gameplay effects never touched) and SMART DRAW DISTANCE (r_zfar by map: Call of the Dead 1000, Kino
+  1500 with a dark fade, Shangri-La ALL), both locked against settings.txt by `maps/perflock/_perflock.gsc`.
+- Found: settings.txt (the Options menu) is applied after the command line and beats presets and modifier args;
+  earlier hardware runs ran with the user's menu LOD/resolution, not the presets'. Check the echoed values.
+- Rejected: static-model cull distance in the zone (the Vita renderer ignores it), LOD bias/scale for draw count.
+- Hardware app: FX, BOZB00040, preset `s15_fxhw`, `bench_plan fxhw`, log `perf_fx.log` (needs BENCHMARK + SMART
+  DRAW DISTANCE ticked). Vita3K gate: see `EFFECTS_AND_DISTANCE.md` section 7. Not hardware-tested yet.
