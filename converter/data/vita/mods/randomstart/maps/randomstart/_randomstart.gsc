@@ -59,6 +59,21 @@ swap_start_pistol()
 	self GiveMaxAmmo( gun );
 	self SwitchToWeapon( gun );
 	LogPrint( "RANDOM START GUN: " + self.playername + " starts with " + gun + "\n" );
+	// the level load can hand out the loadout a second time (_zombiemode_load / _loadout give_loadout): for the next
+	// 10 s an M1911 that comes back while the player still has the start gun (and is not down) is taken again
+	for ( i = 0; i < 100; i++ )
+	{
+		wait 0.1;
+		if ( !self HasWeapon( gun ) || self maps\_laststand::player_is_in_laststand() )
+		{
+			return;
+		}
+		if ( self HasWeapon( "m1911_zm" ) )
+		{
+			self TakeWeapon( "m1911_zm" );
+			self SwitchToWeapon( gun );
+		}
+	}
 }
 
 pick_gun( player )
