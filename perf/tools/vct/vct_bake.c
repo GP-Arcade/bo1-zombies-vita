@@ -94,6 +94,8 @@ static void direct(void) {
                 float w = ((j & 1) ? fu : 1 - fu) * ((j >> 1) ? fv : 1 - fv); g += w * P->mask[(size_t)vy * P->mw + ux];
             }
             g = g / 255.0f * 2.0f;
+            { static float ts[4] = {0, -1, 1, 1}; if (ts[0] == 0) { const char *e = getenv("VCT_TYPE_SCALE"); ts[0] = 1; ts[1] = 1; if (e) sscanf(e, "%f,%f,%f", &ts[1], &ts[2], &ts[3]); }
+              g *= ts[L->type < 4 ? L->type : 2]; }   /* per-type calibration vs HD (sun, spot, omni) */
             float cone = 1.0f;
             if (L->type == 2) {
                 float d[3] = {P->pos[o * 3] - L->org[0], P->pos[o * 3 + 1] - L->org[1], P->pos[o * 3 + 2] - L->org[2]};

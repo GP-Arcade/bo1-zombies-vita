@@ -202,6 +202,11 @@ bench_main()
 		bench_fxhw( player, t0 );
 		return;
 	}
+	if ( GetDvar( #"bench_plan" ) == "lshots" )
+	{
+		bench_lshots( player, t0 );
+		return;
+	}
 	if ( GetDvar( #"bench_plan" ) == "lighthw" )
 	{
 		bench_lighthw( player, t0 );
@@ -700,4 +705,110 @@ bench_pair_block( player, a, b, echo, secs )
 	SetDvar( "bo1_abtest", ca + "|" + ca );
 	bench_hold( player, 0, GetTime() + 5000 );
 	SetDvar( "bo1_abtest", "" );
+}
+
+
+// ---------------------------------------------------------------------------------------------------------------
+// FIXED-CAMERA LIGHTING VIEWS (bench_plan lshots, 2026-12-10; perf/BAKED_LIGHT.md): the same camera positions every
+// run, so pictures of default mode, HD MODE and the baked lightmaps can be compared pixel for pixel. The cameras are the
+// map's player respawn points (one or more in every zone), looked at along the four compass headings (0, 90, 180, 270).
+// Every view is held lshot_hold seconds (default 6); "lshot <point> <way> ..." goes to games_mp.log (padded so the
+// buffered log is written out). lshot_first / lshot_last (dvars) pick a range of points.
+bench_flush()
+{
+	for ( k = 0; k < 4; k++ )
+	{
+		for ( i = 0; i < 25; i++ )
+		{
+			bench_log( "pad" );
+		}
+		wait( 0.05 );
+	}
+}
+
+
+// view marker: four 20 px squares in the top-left corner, the view number in base 4 (black, red, green, blue), so a
+// screenshot says which view it shows whatever the timing
+bench_lshot_marker( player )
+{
+	level.lshot_marks = [];
+	for ( i = 0; i < 4; i++ )
+	{
+		h = NewClientHudElem( player );
+		h.horzAlign = "left";
+		h.vertAlign = "top";
+		h.alignX = "left";
+		h.alignY = "top";
+		h.x = i * 20;
+		h.y = 0;
+		h.foreground = true;
+		h.sort = 1000;
+		h.alpha = 1;
+		h SetShader( "white", 20, 20 );
+		h.color = ( 0, 0, 0 );
+		level.lshot_marks[i] = h;
+	}
+}
+
+
+bench_lshot_mark( n )
+{
+	for ( i = 0; i < 4; i++ )
+	{
+		dgt = n - 4 * int( n / 4 );
+		n = int( n / 4 );
+		c = ( 0, 0, 0 );
+		if ( dgt == 1 )
+		{
+			c = ( 1, 0, 0 );
+		}
+		if ( dgt == 2 )
+		{
+			c = ( 0, 1, 0 );
+		}
+		if ( dgt == 3 )
+		{
+			c = ( 0, 0, 1 );
+		}
+		level.lshot_marks[i].color = c;
+	}
+}
+
+
+bench_lshots( player, t0 )
+{
+	bench_hold( player, 0, t0 );
+	flag_clear( "spawn_zombies" );
+	bench_kill_zombies();
+	bench_lshot_marker( player );
+	pts = GetStructArray( "player_respawn_point", "targetname" );
+	hold = GetDvarInt( #"lshot_hold" );
+	if ( hold < 1 )
+	{
+		hold = 6;
+	}
+	first = GetDvarInt( #"lshot_first" );
+	last = GetDvarInt( #"lshot_last" );
+	if ( last < 1 || last > pts.size )
+	{
+		last = pts.size;
+	}
+	bench_log( "lshots points " + pts.size + " range " + first + " " + last + " hold " + hold );
+	for ( p = first; p < last; p++ )
+	{
+		for ( d = 0; d < 4; d++ )
+		{
+			pt = pts[p];
+			view = p * 4 + d;
+			level.bench_origin = pt.origin;
+			level.bench_angles = ( 0, d * 90, 0 );
+			player SetOrigin( pt.origin );
+			player SetPlayerAngles( level.bench_angles );
+			bench_lshot_mark( view + 1 );
+			bench_log( "lshot " + view + " point " + p + " way " + d + " origin " + pt.origin + " angles " + level.bench_angles + " zone " + pt.script_noteworthy );
+			bench_hold( player, 0, GetTime() + hold * 1000 );
+		}
+	}
+	SetDvar( "bo1_abtest", "" );
+	bench_finish( player );
 }
