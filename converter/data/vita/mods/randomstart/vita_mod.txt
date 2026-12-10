@@ -1,0 +1,5 @@
+type modifier
+name RANDOM START GUN
+description Every player spawns with a random mystery box gun (full ammo) instead of the M1911. Wonder weapons, grenades and Pack-a-Punched guns are never picked. Works with the NUKETOWN GUNS mod too.
+maps original
+order 40

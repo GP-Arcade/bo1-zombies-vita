@@ -52,7 +52,9 @@ To add maps or mods later, convert again and copy the new folders over (the conv
   No Perks, Sandbox, Zinfo, Zombie Hits 2 to 5; they can be combined). A mod made for some maps only greys the others
   out. **Zombie Hits N**: ordinary zombies down you on their Nth hit (N + 2 with Juggernog); the count starts again once
   your health is back to full or you are revived. Dogs, special enemies, fire and explosions are unchanged. With two
-  Zombie Hits presets ticked, the higher one wins.
+  Zombie Hits presets ticked, the higher one wins. **Random Start Gun**: every player spawns with a random mystery box
+  gun (full ammo) instead of the M1911 - never a wonder weapon, grenade or Pack-a-Punched gun; it also picks from the
+  guns a mod adds to the box.
 - **Settings**: five pages, switched with L / R.
 - **HD MODE**: lit world, lit models and shadows, as on the PC - nicer, slower; the game restarts to switch it.
 
