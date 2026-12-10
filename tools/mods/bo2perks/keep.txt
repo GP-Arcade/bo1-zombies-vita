@@ -1,0 +1,78 @@
+# BO2 PERKS: what slim_mod_zone.py keeps of the Nuketown Zombies custom map's converted mod.ff
+# (the user's own conversion; the zone and its assets never go in git)
+# Electric Cherry: machine (off / on), bottle
+model p6_zm_vending_electric_cherry_off
+model p6_zm_vending_electric_cherry_on
+model t6_wpn_zmb_perk_bottle_cherry_view
+model t6_wpn_zmb_perk_bottle_cherry_world
+# Vulture Aid: machine (off / on), bottle, the drops (points, ammo)
+model bo2_zombie_vending_vultureaid
+model bo2_zombie_vending_vultureaid_on
+model t6_wpn_zmb_perk_bottle_vulture_view
+model t6_wpn_zmb_perk_bottle_vulture_world
+model bo2_p6_zm_perk_vulture_points
+model bo2_p6_zm_perk_vulture_ammo
+# the bottle weapon (zombie_perk_bottle: one gun model per perk) and its anims
+model viewmodel_hands_no_model
+model tag_flash
+anim viewmodel_zombie_perksacola_idle
+anim viewmodel_zombie_perksacola_lower
+anim viewmodel_zombie_perksacola_drink
+# sounds
+sound sound\bo2\cherry\explode.wav
+sound sound\bo2\cherry\sting.wav
+sound sound\bo2\cherry\jingle.wav
+sound sound\bo2\vulture\sting.wav
+sound sound\bo2\vulture\jingle.wav
+sound sound\bo2\vulture\powerup_drop.wav
+sound sound\bo2\vulture\powerup_loop.wav
+sound sound\bo2\vulture\powerup_pickup.wav
+sound sound\bo2\vulture\powerup_money.wav
+sound sound\bo2\vulture\stink_loop.wav
+sound sound\bo2\vulture\stink_start.wav
+sound sound\bo2\vulture\stink_stop.wav
+# sounds of the zone's aliases that the game's own zones also name (a mod bank's alias wins: silenced, the game's
+# own sound would go quiet): the headshot-on-helmet impact and Moon's Zap Gun reloads (fly_mgun_rld_*)
+sound sound\prj\bullet\headshot\helmet_nd\helmet_nd_00.wav
+sound sound\prj\bullet\headshot\helmet_nd\helmet_nd_01.wav
+sound sound\prj\bullet\headshot\helmet_nd\helmet_nd_02.wav
+sound sound\zapgun\weap_zapgun_combo_clipgrab.wav
+sound sound\zapgun\weap_zapgun_combo_clipin.wav
+sound sound\zapgun\weap_zapgun_combo_clipout.wav
+sound sound\zapgun\weap_zapgun_combo_futz.wav
+sound sound\zapgun\weap_zapgun_combo_reload.wav
+sound sound\zapgun\weap_zapgun_join.wav
+sound sound\zapgun\weap_zapgun_left_clipin.wav
+sound sound\zapgun\weap_zapgun_left_clipout.wav
+sound sound\zapgun\weap_zapgun_left_reload.wav
+sound sound\zapgun\weap_zapgun_right_clipin.wav
+sound sound\zapgun\weap_zapgun_right_clipout.wav
+sound sound\zapgun\weap_zapgun_right_reload.wav
+sound sound\zapgun\weap_zapgun_separate.wav
+# top-level assets whose materials' images the mod ships (--images): the HUD icons, the bottle weapon, the effects
+asset specialty_cherry_zombies
+asset specialty_vulture_zombies
+asset specialty_vulture_zombies_glow
+asset zombie_perk_bottle
+asset electric_cherry/fx_electric_cherry_shock
+asset electric_cherry/fx_electric_cherry_shock_death
+asset electric_cherry/fx_electric_cherry_shock_large
+asset electric_cherry/fx_electric_cherry_shock_medium
+asset electric_cherry/fx_electric_cherry_shock_small
+asset electric_cherry/fx_electric_cherry_shock_secondary
+asset vulture/fx_vulture_powerup
+asset vulture/fx_vulture_mist
+asset vulture/fx_vulture_mist_disperse
+asset vulture/fx_vulture_box
+asset vulture/fx_vulture_pap
+asset vulture/fx_vulture_rifle
+asset vulture/fx_vulture_revive
+asset vulture/fx_vulture_speed
+asset vulture/fx_vulture_jugg
+asset vulture/fx_vulture_double
+asset vulture/fx_vulture_deadshot
+asset vulture/fx_vulture_stamin
+asset vulture/fx_vulture_mule
+asset vulture/fx_vulture_phd
+asset vulture/fx_vulture_cherry
+asset vulture/fx_vulture_vulture

@@ -1,0 +1,5 @@
+type mod
+name BO2 PERKS
+author Claude (perk scripts); machines, bottles, icons, effects and sounds from your Nuketown Zombies custom map (Shippuden1592)
+description Electric Cherry takes Mule Kick's place and Vulture Aid takes Deadshot Daiquiri's (next to Electric Cherry on maps without Deadshot). Both need the power on and count toward the 4-perk limit.
+maps original
