@@ -12,6 +12,11 @@ model t6_wpn_zmb_perk_bottle_vulture_view
 model t6_wpn_zmb_perk_bottle_vulture_world
 model bo2_p6_zm_perk_vulture_points
 model bo2_p6_zm_perk_vulture_ammo
+# Widow's Wine: machine (off / on), bottle
+model bo3_p7_zm_vending_widows_wine_off
+model bo3_p7_zm_vending_widows_wine_on
+model bo3_widows_wine_bottle_view
+model bo3_widows_wine_bottle_world
 # the bottle weapon (zombie_perk_bottle: one gun model per perk) and its anims
 model viewmodel_hands_no_model
 model tag_flash
@@ -22,6 +27,9 @@ anim viewmodel_zombie_perksacola_drink
 sound sound\bo2\cherry\explode.wav
 sound sound\bo2\cherry\sting.wav
 sound sound\bo2\cherry\jingle.wav
+sound sound\bo3\widowswine\sting.wav
+sound sound\bo3\widowswine\jingle.wav
+sound sound\bo3\widowswine\ww_explode.wav
 sound sound\bo2\vulture\sting.wav
 sound sound\bo2\vulture\jingle.wav
 sound sound\bo2\vulture\powerup_drop.wav
@@ -52,6 +60,10 @@ sound sound\zapgun\weap_zapgun_separate.wav
 # top-level assets whose materials' images the mod ships (--images): the HUD icons, the bottle weapon, the effects
 asset specialty_cherry_zombies
 asset specialty_vulture_zombies
+asset specialty_widowswine_zombies
+asset widowswine/fx_widows_wine_explode
+asset widowswine/fx_widows_wine_zombie
+asset vulture/fx_vulture_widow
 asset specialty_vulture_zombies_glow
 asset zombie_perk_bottle
 asset electric_cherry/fx_electric_cherry_shock

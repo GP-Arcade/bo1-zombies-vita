@@ -1,12 +1,15 @@
-// BO2 PERKS - not part of the original game. Electric Cherry and Vulture Aid (Black Ops II's perks) on the original
+// BO2 PERKS - not part of the original game. Widow's Wine, Electric Cherry and Vulture Aid (Black Ops II / III perks) on the original
 // maps: Electric Cherry stands where Mule Kick would (every map has a Mule Kick spot), Vulture Aid where Deadshot
 // Daiquiri stands (Call of the Dead, Shangri-La, Moon) or, on the maps without Deadshot, next to Electric Cherry.
-// Mule Kick and Deadshot are gone. The machines, bottles, HUD icons, effects and sounds come from this mod's mod.ff:
+// Widow's Wine (4000 points) stands beside Electric Cherry, on a free spot of its row. Mule Kick and Deadshot are gone. The machines, bottles, HUD icons, effects and sounds come from this mod's mod.ff:
 // the user's own converted Nuketown Zombies custom map zone, cut down by tools/mods/slim_mod_zone.py to these assets
 // (nothing in it replaces one of the game's own). Written for this port; behaviour follows Black Ops II:
 //   Electric Cherry: reloading sends out an electric blast - the emptier the magazine, the bigger (32 to 128 units,
 //     up to 1045 damage); reloads in quick succession hit fewer zombies (all, 8, 4, 2, then none until 3 s after a
 //     reload). Going down sets off a big blast (500 units, 1000 damage, up to 10 zombies).
+//   Widow's Wine: a zombie's melee hit on you sets off a web burst (every 5 s at most): zombies within 175 units are
+//     webbed for 16 s (half speed, walking, 10 points over the time) and take a little damage; your frag grenades do the
+//     same where they land. Follows the Nuketown Zombies map's own script.
 //   Vulture Aid: icons over the perk machines, the mystery box, Pack-a-Punch and the wall weapons; zombies may drop
 //     (20%) points (10 / 20), some ammo for the gun in hand (a tenth of a magazine) or a green stink cloud - standing
 //     in it, zombies lose track of you. Drops are seen and picked up only by the Vulture Aid player, max 10 at once.
@@ -29,6 +32,9 @@ main_start()
 		"specialty_cherry_zombies", 8, "mus_perks_cherry_sting", "mus_perks_cherry_jingle", "revive_light" );
 	add_perk( "vulture", "Vulture Aid", 3000, "bo2_zombie_vending_vultureaid", "bo2_zombie_vending_vultureaid_on",
 		"specialty_vulture_zombies", 9, "mus_perks_vulture_sting", "mus_perks_vulture_jingle", "jugger_light" );
+
+	add_perk( "widows", "Widow's Wine", 4000, "bo3_p7_zm_vending_widows_wine_off", "bo3_p7_zm_vending_widows_wine_on",
+		"specialty_widowswine_zombies", 10, "mus_perks_widowswine_sting", "mus_perks_widowswine_jingle", "doubletap_light" );
 
 	PrecacheItem( "zombie_perk_bottle" );
 	PrecacheModel( "collision_geo_64x64x256" );
@@ -57,6 +63,8 @@ main_start()
 		level._effect[ "bo2p_vulture_mist" ] = LoadFX( "vulture/fx_vulture_mist" );
 		level._effect[ "bo2p_cherry_small" ] = level._effect[ "bo2p_cherry_large" ];
 		level._effect[ "bo2p_cherry_medium" ] = level._effect[ "bo2p_cherry_large" ];
+		level._effect[ "bo2p_web_burst" ] = LoadFX( "widowswine/fx_widows_wine_explode" );
+		level._effect[ "bo2p_web_zombie" ] = LoadFX( "widowswine/fx_widows_wine_zombie" );
 	}
 	if ( fx >= 2 )
 	{
@@ -87,6 +95,7 @@ main_start()
 		icon_fx( "specialty_flakjacket", "vulture/fx_vulture_phd" );
 		icon_fx( "cherry", "vulture/fx_vulture_cherry" );
 		icon_fx( "vulture", "vulture/fx_vulture_vulture" );
+		icon_fx( "widows", "vulture/fx_vulture_widow" );
 	}
 
 	// where they stand: Mule Kick's spot (maps\_zombiemode.gsc init_additionalprimaryweapon_machine_locations, which
@@ -268,6 +277,18 @@ place_machines()
 	{
 		find_spot_beside( vulture, cherry );
 	}
+	widows = level.bo2perks[ "widows" ];
+	if ( !IsDefined( widows.origin ) )
+	{
+		if ( IsDefined( cherry.origin ) )
+		{
+			find_spot_beside( widows, cherry );
+		}
+		else if ( IsDefined( vulture.origin ) )
+		{
+			find_spot_beside( widows, vulture );
+		}
+	}
 	keys = GetArrayKeys( level.bo2perks );
 	for ( i = 0; i < keys.size; i++ )
 	{
@@ -316,6 +337,15 @@ find_spot_beside( p, other )
 				if ( Abs( at[2] - other.origin[2] ) > 24 )
 				{
 					why = "floor height " + int( at[2] - other.origin[2] );
+				}
+			}
+			keys = GetArrayKeys( level.bo2perks );
+			for ( q = 0; q < keys.size && why == ""; q++ )
+			{
+				o = level.bo2perks[ keys[q] ];
+				if ( IsDefined( o.origin ) && o != p && Distance2D( o.origin, at ) < 52 )
+				{
+					why = "taken by " + o.title;
 				}
 			}
 			for ( c = 0; c < corners.size && why == ""; c++ )
@@ -601,6 +631,11 @@ give_bo2perk( name )
 		self thread vulture_mist_watch();
 		level thread vulture_icons_update();
 	}
+	else if ( name == "widows" )
+	{
+		self thread widows_melee();
+		self thread widows_grenades();
+	}
 	self thread lose_on_down( name );
 }
 
@@ -627,6 +662,153 @@ lose_on_down( name )
 		self.ignoreme = false;
 		self SetBlur( 0, 0.1 );
 		level thread vulture_icons_update();
+	}
+}
+
+
+// ---- Widow's Wine (follows the Nuketown Zombies map's own script, here without the grenade weapon / machine)
+
+// a zombie's melee hit on the player: "damage" with MOD_MELEE
+widows_melee()
+{
+	self endon( "disconnect" );
+	self endon( "bo2perks_lost_widows" );
+	for ( ;; )
+	{
+		self waittill( "damage", amount, attacker, direction, point, mod );
+		if ( !IsDefined( mod ) || mod != "MOD_MELEE" || !IsDefined( attacker ) || IsPlayer( attacker ) )
+		{
+			continue;
+		}
+		if ( IsDefined( self.bo2perks_web_wait ) && GetTime() < self.bo2perks_web_wait )
+		{
+			continue;
+		}
+		self.bo2perks_web_wait = GetTime() + 5000;
+		LogPrint( "bo2perks: Widow's Wine web burst (melee)\n" );
+		self thread widows_burst( self.origin, 175 );
+	}
+}
+
+
+// the player's frag grenades: webbed where it lands (the grenade is left alone and explodes as always)
+widows_grenades()
+{
+	self endon( "disconnect" );
+	self endon( "bo2perks_lost_widows" );
+	for ( ;; )
+	{
+		self waittill( "grenade_fire", grenade, weapon_name );
+		if ( !IsDefined( grenade ) || !IsDefined( weapon_name ) || !IsSubStr( weapon_name, "grenade" ) )
+		{
+			continue;
+		}
+		if ( IsSubStr( weapon_name, "monkey" ) || IsSubStr( weapon_name, "claymore" ) )
+		{
+			continue;
+		}
+		self thread widows_grenade_watch( grenade );
+	}
+}
+
+
+widows_grenade_watch( grenade )
+{
+	last = grenade.origin;
+	for ( i = 0; i < 100; i++ ) // 5 s at most
+	{
+		wait 0.05;
+		if ( !IsDefined( grenade ) )
+		{
+			break;
+		}
+		last = grenade.origin;
+	}
+	LogPrint( "bo2perks: Widow's Wine web burst (grenade)\n" );
+	self thread widows_burst( last, 175 );
+}
+
+
+widows_burst( origin, range )
+{
+	Earthquake( 0.6, 0.5, origin, range );
+	play_fx( "bo2p_web_burst", origin );
+	self PlaySound( "mx_widows_explode" );
+	zombies = get_array_of_closest( origin, GetAiSpeciesArray( "axis", "all" ), undefined, undefined, range );
+	webbed = 0;
+	for ( i = 0; i < zombies.size; i++ )
+	{
+		z = zombies[i];
+		if ( !IsDefined( z ) || !IsAlive( z ) || is_true( z.isdog ) || is_true( z.widow_stunned ) )
+		{
+			continue;
+		}
+		if ( IsDefined( z.animname ) && z.animname != "zombie" )
+		{
+			continue; // (bosses, the Romero, dogs, monkeys: not webbed)
+		}
+		z thread widows_stunned( self );
+		z DoDamage( int( z.maxhealth * 0.05 ) + level.round_number + RandomIntRange( 100, 500 ), origin, self, undefined, "MOD_GRENADE" );
+		webbed++;
+	}
+	LogPrint( "bo2perks: web burst webbed " + webbed + "\n" );
+}
+
+
+widows_stunned( player )
+{
+	self endon( "death" );
+	self.widow_stunned = true;
+	self.moveplaybackrate = 0.5;
+	self.animplaybackrate = 0.5;
+	self.traverseplaybackrate = 0.5;
+	old_speed = self.zombie_move_speed;
+	self maps\_zombiemode_spawner::set_zombie_run_cycle( "walk" );
+	self thread widows_stunned_fx();
+	self thread widows_stunned_points( player, 16, 10 );
+	self waittill_any_or_timeout( 16, "death" );
+	if ( !IsDefined( self ) )
+	{
+		return;
+	}
+	self.moveplaybackrate = 1;
+	self.animplaybackrate = 1;
+	self.traverseplaybackrate = 1;
+	if ( IsDefined( old_speed ) )
+	{
+		self maps\_zombiemode_spawner::set_zombie_run_cycle( old_speed );
+	}
+	self notify( "widows_effects_over" );
+	if ( IsAlive( self ) )
+	{
+		self.widow_stunned = undefined;
+	}
+}
+
+
+widows_stunned_fx()
+{
+	self endon( "death" );
+	self endon( "widows_effects_over" );
+	for ( ;; )
+	{
+		fx_on_tag( "bo2p_web_zombie", self, "j_spinelower" );
+		wait 1;
+	}
+}
+
+
+widows_stunned_points( player, duration, max_score )
+{
+	self endon( "death" );
+	self endon( "widows_effects_over" );
+	for ( i = 0; i < max_score; i++ )
+	{
+		if ( IsDefined( player ) )
+		{
+			player maps\_zombiemode_score::add_to_player_score( 10 );
+		}
+		wait duration / max_score;
 	}
 }
 
