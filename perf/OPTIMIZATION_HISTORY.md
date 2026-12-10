@@ -68,3 +68,21 @@ The user paused the 8-app suite and asked for an investigation first. Results (E
   exact server paths and scriptperf for the whole run. Built 2026-12-08, Vita3K release gate in
   EXPERIMENT_CATALOG.md section 2. **No lever is kept yet**; the first decision expected from LV is the film pass
   (a visible trade-off the user decides on).
+
+## Lighting investigation (2026-12-09, perf/LIGHTING.md)
+
+Question: can more static lighting be precomputed to cut runtime work without changing the look? Result: **no new
+lever, nothing changed in the release path.**
+- Default mode (HD MODE off - the mode of every hardware run so far) already draws the world with one precomputed
+  lightmap read per pixel: `r_vita_lmbake` defaults to 1 and ran on the Vita in every log (`2 of 2 lightmaps baked in
+  791 ms, 3072 KB of video memory given back`). Per-pixel work is not the limiter (640 -> 960 cost 1.6 %).
+- `r_vita_quality` is HD MODE itself (relaunch-only, never from settings.txt). The earlier "HD MODE features on" in the
+  baseline was wrong; corrected.
+- Exp1's `r_vita_fastlmap` result is explained: that path is compiled out while lmbake is on, so exp1 compared two
+  identical programs. `bo1_vita_lmmips 1` turns the bake off (`0 of 2 lightmaps baked`): rejected.
+- Batching switches confirmed at their best values (Vita3K Kino scan): worldsort 0 = +35 % draws, mergekey 0 = +4 %.
+- Precombined lighting in diffuse textures or vertex colours: not feasible on Kino's data (shared, tiled materials;
+  55 % of the visible area would lose lightmap detail in vertex colours).
+- HD MODE: Kino creates a shadow map there (512x1024) and its world lights add ~31 % draws (Vita3K). Its static
+  lights are already baked and cached (`vitalight/<map>.baked`: first start 671 ms, later 261 ms in Vita3K).
+  Optional hardware app BO1Z BENCH LIGHT (BOZB00051, `perf_hl.log`) times each HD feature in-run.
