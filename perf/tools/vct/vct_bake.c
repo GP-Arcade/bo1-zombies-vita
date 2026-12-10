@@ -19,9 +19,10 @@
 
 typedef struct { float p[3][3], uv[3][2], n[3][3]; int16_t page, light; } Tri;
 typedef struct { int32_t type; float col[3], dir[3], org[3], radius, cosout, cosin; } Light;
-typedef struct { int w, h; float *D, *B; uint8_t *cov; float *pos, *nrm, *area, *score; int16_t *light; uint8_t *mask; int mw, mh; } Page;
+typedef struct { int w, h; float *D, *B, *AO; uint8_t *cov; float *pos, *nrm, *area, *score; int16_t *light; uint8_t *mask; int mw, mh; } Page;
 
-static Page pg[2];
+#define MAXPG 8
+static Page pg[MAXPG]; static int npg = 2;
 static float bb[6];
 static int ntri, nlight;
 static Tri *tris; static Light *lights;
@@ -32,11 +33,11 @@ static Level lv[12]; static int nlv; static float vox = 20.0f;
 static inline float sat(float x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
 
 static void raster(void) {
-    for (int k = 0; k < 2; k++) {
+    for (int k = 0; k < npg; k++) {
         size_t n = (size_t)pg[k].w * pg[k].h;
         pg[k].pos = calloc(n * 3, 4); pg[k].nrm = calloc(n * 3, 4); pg[k].area = calloc(n, 4);
         pg[k].light = calloc(n, 2); pg[k].score = calloc(n, 4); pg[k].cov = calloc(n, 1);
-        pg[k].D = calloc(n * 3, 4); pg[k].B = calloc(n * 3, 4);
+        pg[k].AO = malloc(n * 4); for (size_t q = 0; q < n; q++) pg[k].AO[q] = 1.0f; pg[k].D = calloc(n * 3, 4); pg[k].B = calloc(n * 3, 4);
     }
     long tot = 0;
     for (int t = 0; t < ntri; t++) {
@@ -75,16 +76,16 @@ static void raster(void) {
             P->area[o] = texA; P->light[o] = T->light; P->cov[o] = 1; P->score[o] = score; tot++;
         }
     }
-    for (int k = 0; k < 2; k++) { long c = 0; for (size_t i = 0; i < (size_t)pg[k].w * pg[k].h; i++) c += pg[k].cov[i] != 0; fprintf(stderr, "page %d: %dx%d texels, %ld covered\n", k, pg[k].w, pg[k].h, c); }
+    for (int k = 0; k < npg; k++) { long c = 0; for (size_t i = 0; i < (size_t)pg[k].w * pg[k].h; i++) c += pg[k].cov[i] != 0; fprintf(stderr, "page %d: %dx%d texels, %ld covered\n", k, pg[k].w, pg[k].h, c); }
 }
 
 static void direct(void) {
     long lit = 0;
-    for (int k = 0; k < 2; k++) {
+    for (int k = 0; k < npg; k++) {
         Page *P = &pg[k];
         for (int yy = 0; yy < P->h; yy++) for (int xx = 0; xx < P->w; xx++) {
             size_t o = (size_t)yy * P->w + xx; if (!P->cov[o]) continue;
-            int li = P->light[o]; if (li <= 0 || li >= nlight) continue;
+            int li = P->light[o]; if (li <= 0 || li >= nlight || !P->mask) continue;
             Light *L = &lights[li]; if (L->type < 1) continue;
             /* mask sample at the texel centre (bilinear) */
             float u = (xx + 0.5f) / P->w * P->mw - 0.5f, v = (yy + 0.5f) / P->h * P->mh - 0.5f;
@@ -197,7 +198,7 @@ static void sample_level(int l, const float *q, const float *dd, float *a, float
     *a = A; rgb[0] = R[0]; rgb[1] = R[1]; rgb[2] = R[2];
 }
 
-static void cone(const float *o, const float *d, float tanHalf, float maxd, float *out) {
+static float cone(const float *o, const float *d, float tanHalf, float maxd, float *out) {
     float C[3] = {0, 0, 0}, A = 0; float t = 1.0f * vox;
     while (t < maxd && A < 0.97f) {
         float diam = fmaxf(vox, 2.0f * tanHalf * t);
@@ -217,13 +218,14 @@ static void cone(const float *o, const float *d, float tanHalf, float maxd, floa
         }
         t += step;
     }
-    out[0] = C[0]; out[1] = C[1]; out[2] = C[2];
+    out[0] = C[0]; out[1] = C[1]; out[2] = C[2]; return A;
 }
 
+static float aorange = 160.0f;
 static void gather(float maxd) {
     const float cw[6] = {0.25f, 0.15f, 0.15f, 0.15f, 0.15f, 0.15f};
     const float th = 0.577f;
-    for (int k = 0; k < 2; k++) {
+    for (int k = 0; k < npg; k++) {
         Page *P = &pg[k]; size_t n = (size_t)P->w * P->h;
 #pragma omp parallel for schedule(dynamic, 64)
         for (long o = 0; o < (long)n; o++) {
@@ -234,7 +236,7 @@ static void gather(float maxd) {
             float t1[3] = {nn[1] * a[2] - nn[2] * a[1], nn[2] * a[0] - nn[0] * a[2], nn[0] * a[1] - nn[1] * a[0]};
             float l1 = sqrtf(t1[0] * t1[0] + t1[1] * t1[1] + t1[2] * t1[2]); for (int c = 0; c < 3; c++) t1[c] /= l1;
             float t2[3] = {nn[1] * t1[2] - nn[2] * t1[1], nn[2] * t1[0] - nn[0] * t1[2], nn[0] * t1[1] - nn[1] * t1[0]};
-            float acc[3] = {0, 0, 0};
+            float acc[3] = {0, 0, 0}; float aoacc = 0;
             float o3[3] = {p[0] + nn[0] * vox * 0.9f, p[1] + nn[1] * vox * 0.9f, p[2] + nn[2] * vox * 0.9f};
             for (int c = 0; c < 6; c++) {
                 float d[3];
@@ -244,9 +246,11 @@ static void gather(float maxd) {
                     for (int j = 0; j < 3; j++) d[j] = cc * nn[j] + s * (cosf(ang) * t1[j] + sinf(ang) * t2[j]);
                 }
                 float r[3]; cone(o3, d, th, maxd, r);
+                float ao3[3]; float Aao = cone(o3, d, th, aorange, ao3); aoacc += cw[c] * Aao;
                 for (int j = 0; j < 3; j++) acc[j] += cw[c] * r[j];
             }
             for (int j = 0; j < 3; j++) P->B[o * 3 + j] = acc[j];
+            P->AO[o] = 1.0f - aoacc;
         }
     }
 }
@@ -254,19 +258,19 @@ static void gather(float maxd) {
 int main(int argc, char **argv) {
     if (argc < 3) { fprintf(stderr, "usage\n"); return 1; }
     float albedo = argc > 4 ? atof(argv[4]) : 0.4f, maxd = argc > 5 ? atof(argv[5]) : 1500.f;
-    if (argc > 3) vox = atof(argv[3]);
+    if (argc > 3) vox = atof(argv[3]); if (argc > 6) aorange = atof(argv[6]);
     FILE *f = fopen(argv[1], "rb"); char mg[4]; if (fread(mg, 1, 4, f) != 4 || memcmp(mg, "VCT1", 4)) return 2;
-    int32_t hd[2]; fread(bb, 4, 6, f); fread(hd, 4, 2, f); ntri = hd[0]; nlight = hd[1];
-    for (int k = 0; k < 2; k++) { int32_t d[2]; fread(d, 4, 2, f); pg[k].w = d[0]; pg[k].h = d[1]; }
-    for (int k = 0; k < 2; k++) { int32_t d[2]; fread(d, 4, 2, f); pg[k].mw = d[0]; pg[k].mh = d[1]; pg[k].mask = malloc((size_t)d[0] * d[1]); fread(pg[k].mask, 1, (size_t)d[0] * d[1], f); }
+    int32_t hd[3]; fread(bb, 4, 6, f); fread(hd, 4, 3, f); ntri = hd[0]; nlight = hd[1]; npg = hd[2];
+    for (int k = 0; k < npg; k++) { int32_t d[2]; fread(d, 4, 2, f); pg[k].w = d[0]; pg[k].h = d[1]; }
+    for (int k = 0; k < npg; k++) { int32_t d[2]; fread(d, 4, 2, f); pg[k].mw = d[0]; pg[k].mh = d[1]; pg[k].mask = d[0] ? malloc((size_t)d[0] * d[1]) : NULL; if (d[0]) fread(pg[k].mask, 1, (size_t)d[0] * d[1], f); }
     lights = malloc(sizeof(Light) * nlight); fread(lights, sizeof(Light), nlight, f);
     tris = malloc(sizeof(Tri) * ntri); fread(tris, sizeof(Tri), ntri, f); fclose(f);
     fprintf(stderr, "tris %d lights %d voxel %.0f albedo %.2f maxdist %.0f\n", ntri, nlight, vox, albedo, maxd);
     raster(); direct(); voxelise(albedo); gather(maxd);
     f = fopen(argv[2], "wb");
-    for (int k = 0; k < 2; k++) {
+    for (int k = 0; k < npg; k++) {
         size_t n = (size_t)pg[k].w * pg[k].h; int32_t d[2] = {pg[k].w, pg[k].h}; fwrite(d, 4, 2, f);
-        fwrite(pg[k].D, 4, n * 3, f); fwrite(pg[k].B, 4, n * 3, f); fwrite(pg[k].cov, 1, n, f);
+        fwrite(pg[k].D, 4, n * 3, f); fwrite(pg[k].B, 4, n * 3, f); fwrite(pg[k].cov, 1, n, f); fwrite(pg[k].AO, 4, n, f);
     }
     fclose(f);
     return 0;

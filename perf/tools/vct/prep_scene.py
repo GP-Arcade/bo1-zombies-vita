@@ -8,17 +8,29 @@ import pickle, struct, sys
 import numpy as np
 world = pickle.load(open(sys.argv[1], 'rb')); zone = pickle.load(open(sys.argv[2], 'rb'))
 mask = open(sys.argv[3], 'rb').read()
-bbox = [float(x) for x in sys.argv[5:11]] if len(sys.argv) >= 11 else [-3200, -2700, -500, 2500, 3000, 1400]
+bbox = [float(x) for x in sys.argv[5:11]] if len(sys.argv) >= 11 else None
 v = np.frombuffer(world['verts'], dtype='<f4').reshape(-1, 9)
 vb = np.frombuffer(world['verts'], dtype=np.uint8).reshape(-1, 36)
 idx = np.frombuffer(world['idx'], dtype='<u2')
+st = {nm: (w, h) for nm, w, h in zone['structs']}
+npg = 0
+while '*lightmap%d_secondaryb' % npg in st: npg += 1
+if bbox is None:     # 0.5th..99.5th percentile of lightmapped vertices, plus 300
+    pts = []
+    for s, m in world['surfs']:
+        if s[52] >= npg: continue
+        fv, = struct.unpack_from('<i', s, 28); vc, = struct.unpack_from('<H', s, 32)
+        pts.append(v[fv:fv + vc, 0:3])
+    pts = np.concatenate(pts); lo = np.percentile(pts, 0.5, axis=0) - 300; hi = np.percentile(pts, 99.5, axis=0) + 300
+    bbox = [float(x) for x in list(lo) + list(hi)]
+print('bbox', [round(x) for x in bbox], 'pages', npg)
 SKIP = ('sky', 'caulk', 'clip', 'nodraw', 'portal', 'trigger')
 tris = []
 for s, m in world['surfs']:
     if m is None or any(k in m.lower() for k in SKIP): continue
     fv, = struct.unpack_from('<i', s, 28); tc, = struct.unpack_from('<H', s, 34); bi, = struct.unpack_from('<i', s, 36)
     if tc == 0: continue
-    page = s[52] if s[52] <= 1 else -1
+    page = s[52] if s[52] < npg else -1
     light = s[54] if page >= 0 else 0
     ii = idx[bi:bi + 3 * tc].astype(np.int64).reshape(-1, 3) + fv
     P = v[ii, 0:3]                       # (t,3,3)
@@ -43,21 +55,22 @@ for a, b in zip(zone['img'], zone['structs']):
     pass
 st = {nm: (w, h) for nm, w, h in zone['structs']}
 dims = []
-for k in range(2):
+for k in range(npg):
     w, h = st['*lightmap%d_secondaryb' % k]
     dims.append((w, h))
 print('lightmap dims', dims)
 # vitalight: BO1LP v1, count u16, per page: index u16, w u16, h u16, w*h bytes
-assert mask[:6] == b'BO1LP\x01'
-cnt, = struct.unpack_from('<H', mask, 6); at = 8; mp = {}
+mp = {}; cnt = 0; at = 8
+if mask[:6] == b'BO1LP\x01': cnt, = struct.unpack_from('<H', mask, 6)
 for _ in range(cnt):
     k, w, h = struct.unpack_from('<HHH', mask, at); at += 6
     mp[k] = (w, h, mask[at:at + w * h]); at += w * h
 print('mask pages', {k: (w, h) for k, (w, h, _) in mp.items()})
 with open(sys.argv[4], 'wb') as f:
-    f.write(b'VCT1'); f.write(struct.pack('<6f', *bbox)); f.write(struct.pack('<ii', len(tris), n))
-    for k in range(2): f.write(struct.pack('<ii', *dims[k]))
-    for k in range(2):
-        w, h, g = mp[k]; f.write(struct.pack('<ii', w, h)); f.write(g)
+    f.write(b'VCT1'); f.write(struct.pack('<6f', *bbox)); f.write(struct.pack('<iii', len(tris), n, npg))
+    for k in range(npg): f.write(struct.pack('<ii', *dims[k]))
+    for k in range(npg):
+        if k in mp: w, h, g = mp[k]; f.write(struct.pack('<ii', w, h)); f.write(g)
+        else: f.write(struct.pack('<ii', 0, 0))
     f.write(lights.tobytes()); f.write(tris.tobytes())
 print('wrote', sys.argv[4])

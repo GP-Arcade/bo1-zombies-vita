@@ -2,7 +2,8 @@
 import sys, numpy as np
 from PIL import Image
 f = open(sys.argv[1], 'rb'); 
-for k in range(2):
+for k in range(2):  # pages
+    if not f.peek(1) if hasattr(f,'peek') else False: break
     w, h = np.frombuffer(f.read(8), '<i4')
     D = np.frombuffer(f.read(w*h*12), '<f4').reshape(h, w, 3); B = np.frombuffer(f.read(w*h*12), '<f4').reshape(h, w, 3)
     cov = np.frombuffer(f.read(w*h), np.uint8).reshape(h, w)

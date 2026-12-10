@@ -6,7 +6,7 @@ import os, pickle, struct, sys, zlib
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lm_codec import *
-ff, pk, vb, out = sys.argv[1:5]; sd, sb = float(sys.argv[5]), float(sys.argv[6])
+ff, pk, vb, out = sys.argv[1:5]; sd, sb = float(sys.argv[5]), float(sys.argv[6]); ao_s = float(sys.argv[sys.argv.index('--ao') + 1]) if '--ao' in sys.argv else 0.0
 data = open(ff, 'rb').read(); stream = bytearray(zlib.decompress(data[12:]))
 z = pickle.load(open(pk, 'rb')); img = {i['name']: i for i in z['img']}; st = {n: (w, h) for n, w, h in z['structs']}
 f = open(vb, 'rb')
@@ -20,10 +20,12 @@ def dilate(a, cov, n=2):
         new = (~c) & (k > 0); a[new] = s[new] / k[new][:, None]; c = c | new
     return a
 stats = []
-for k in range(2):
+npg = 0
+while '*lightmap%d_secondaryb' % npg in st: npg += 1
+for k in range(npg):
     w, h = np.frombuffer(f.read(8), '<i4')
     D = np.frombuffer(f.read(w * h * 12), '<f4').reshape(h, w, 3); B = np.frombuffer(f.read(w * h * 12), '<f4').reshape(h, w, 3)
-    cov = np.frombuffer(f.read(w * h), np.uint8).reshape(h, w) > 0
+    cov = np.frombuffer(f.read(w * h), np.uint8).reshape(h, w) > 0; AO = np.frombuffer(f.read(w * h * 4), '<f4').reshape(h, w)
     add = sd * D + sb * B
     add = dilate(add, cov)
     ns, nb = '*lightmap%d_secondary' % k, '*lightmap%d_secondaryb' % k
@@ -31,11 +33,12 @@ for k in range(2):
     sec = dec565(img[ns]['body'], sw, sh); secb = decB(img[nb]['body'], bw, bh)
     top = sec[:h]
     Ltop = secb[..., 0:1] * colour(top)
-    touch = add.sum(-1) > 1e-4
-    new_top, b1 = encode_top(Ltop + add, top)
+    aof = np.where(cov, 1.0 - ao_s * (1.0 - np.clip(AO, 0, 1)), 1.0)      # contact shadow: scale the texel's light
+    touch = (add.sum(-1) > 1e-4) | (aof < 0.999)
+    new_top, b1 = encode_top((Ltop + add) * aof[..., None], top)
     top2 = np.where(touch[..., None], new_top, top); b1n = np.where(touch, b1, secb[..., 0])
     sec2 = sec.copy(); sec2[:h] = top2
-    secb2 = secb.copy(); secb2[..., 0] = b1n
+    secb2 = secb.copy(); secb2[..., 0] = b1n; secb2[..., 1] = np.where(touch, secb[..., 1] * aof, secb[..., 1])
     # raw bytes: only touched texels change; others keep their original bytes
     rs = np.frombuffer(img[ns]['body'], '<u2').reshape(sh, sw).copy(); new565 = np.frombuffer(enc565(sec2), '<u2').reshape(sh, sw)
     m = np.zeros((sh, sw), bool); m[:h] = touch; rs[m] = new565[m]

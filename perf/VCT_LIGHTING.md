@@ -65,3 +65,14 @@ the calibration in point 1 plus a fixed-view capture; then decide whether baking
 direct term, which would let default mode look like HD without its +30 % world draws) is wanted. That second idea is the
 one with real value: **bake the direct term of the primary lights into the lightmap and HD MODE's draw cost goes away
 for static light**, at the price of dynamic shadows from zombies.
+
+## Update 2026-12-10 (later): all maps, baked AO
+- `prep_scene.py`/`vct_bake.c`/`patch_zone.py` now handle any number of lightmap pages and pick the volume box themselves
+  (0.5-99.5 percentile of lightmapped vertices + 300). All 10 maps baked (scale 0.2, albedo 0.4, ~1 min each incl. dumps).
+- **AO:** the same 6 cones also give occlusion (cone opacity over 160 units); the texel's light is scaled by
+  1 - 0.6 x (1 - AO). This is voxel AO baked into the lightmap (contact darkening in corners/edges at lightmap-texel
+  resolution, ~40-60 units, so it is soft), not ray-traced AO.
+- Vita3K: Kino (with AO) and Call of the Dead (baked) boot and render without errors; difference is subtle by eye.
+  Other maps baked but not launched. No Vita measurements.
+- AO cannot go into shadow maps (runtime, made by the eboot each frame), diffuse textures (shared, tiled; LIGHTING.md
+  section 3) or shaders (would need an eboot shader patch plus per-pixel data we do not have). Lightmaps are the only place.
