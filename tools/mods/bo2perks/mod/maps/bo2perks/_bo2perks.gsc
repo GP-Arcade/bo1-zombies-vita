@@ -297,6 +297,8 @@ find_spot_beside( p, other )
 	corners = [];
 	corners[0] = (14, 20, 12); corners[1] = (14, -20, 12); corners[2] = (-14, 20, 12); corners[3] = (-14, -20, 12);
 	corners[4] = (14, 20, 84); corners[5] = (-14, -20, 84);
+	for ( pass = 0; pass < 2; pass++ ) // second pass (small maps, Nacht): the room in front and the wall between not required
+	{
 	for ( f = 0; f < fronts.size; f++ )
 	{
 		for ( i = 0; i < sides.size; i++ )
@@ -325,11 +327,11 @@ find_spot_beside( p, other )
 					why = "no room (corner " + c + ")";
 				}
 			}
-			if ( why == "" && !BulletTracePassed( at + (0, 0, 48), at + fwd * 72 + (0, 0, 48), false, undefined ) )
+			if ( why == "" && pass == 0 && !BulletTracePassed( at + (0, 0, 48), at + fwd * 72 + (0, 0, 48), false, undefined ) )
 			{
 				why = "no room in front";
 			}
-			if ( why == "" && !BulletTracePassed( other.origin + fwd * 40 + (0, 0, 48), at + fwd * 40 + (0, 0, 48), false, undefined ) )
+			if ( why == "" && pass == 0 && !BulletTracePassed( other.origin + fwd * 40 + (0, 0, 48), at + fwd * 40 + (0, 0, 48), false, undefined ) )
 			{
 				why = "wall between";
 			}
@@ -345,6 +347,7 @@ find_spot_beside( p, other )
 				LogPrint( "bo2perks: spot side " + sides[i] + " front " + fronts[f] + ": " + why + "\n" );
 			}
 		}
+	}
 	}
 }
 
