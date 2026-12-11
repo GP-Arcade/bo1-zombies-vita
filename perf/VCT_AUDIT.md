@@ -78,7 +78,8 @@ Source: `direct()`; tests `t1_t2.py`, `t2b.py` (`results/t1_t2_kino.txt`, `t2b_s
 - **The mask already contains the cone and the falloff.** With the corrected axis: outside the cone 13.0% of triangles have
   mask>0 (mean 0.039); in the soft edge band 49.4% (0.242); in the core 58.1% (0.374). Inside the core the mean mask falls
   with distance/radius quartile 0.593, 0.453, 0.395, 0.329. So a second cone factor would attenuate twice; the right fix is to
-  drop the cone term, not only flip its axis. Omni triangles show the same distance trend.
+  drop the cone term, not only flip its axis.
+  (Omni triangles were checked too: mean mask 0.37, 0.55, 0.59, 0.55 by quartile, no clear falloff, so for omni lights the falloff question stays open.)
 - `params.y^2 / 256` vs my D scale: **still unresolved.** It needs the uniform values the eboot's C code writes, or a render of
   one known light against its prediction (the controlled-light test in the review). I did not guess it. D, bounce and AO
   stay separate arrays in the output and are combined only in `patch_zone.py` with separate scales, as the review asks.
@@ -92,8 +93,7 @@ Source: `direct()`; tests `t1_t2.py`, `t2b.py` (`results/t1_t2_kino.txt`, `t2b_s
 Source: `gather()`, `cone()`; test `audit/t5_ao.c` (Monte Carlo cosine-weighted ground truth) and the knobbed copy
 `audit/vct_audit_copy.c` (identical to `vct_bake.c` at default knobs: D, bounce and AO differ by exactly 0.0 on Kino).
 - **Global darkening.** Kino AO percentiles (5/25/50/75/95): page 0 0.12, 0.32, 0.44, 0.65, 0.85; page 1 0.21, 0.42, 0.63, 0.79, 0.92. With
-  1 - 0.6 (1 - AO) the mean light scale is 0.685 and 0.760. The Vita3K AO picture looked similar to the original because the
-  spawn views are small and the effect is distributed, not because it is small.
+  1 - 0.6 (1 - AO) the mean light scale is 0.685 and 0.760. The Vita3K AO comparison did not show this clearly; I did not investigate why (only a few comparable frames exist).
 - **Cause: self-occlusion.** Synthetic open floor (truth 0): default offsets give 0.17 occlusion. The cone footprint at 60
   degrees grazes the floor's own voxels. Wall at distance x (truth 0.46, 0.38, 0.27, 0.13, 0.01 for x = 10, 30, 60, 100, 150):
   default 0.61, 0.49, 0.31, 0.23, 0.19: a constant offset of about 0.17 plus over-estimation near the wall.
