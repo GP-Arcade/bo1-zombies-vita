@@ -27,6 +27,11 @@ static Page pg[MAXPG]; static int npg = 2;
 static int F_SINGLE = 0; /* VCT_SINGLE=1: AO alpha is accumulated inside the bounce march (t <= AO range) instead of a second march */
 static int F_DIR = 0;    /* VCT_DIROPAC=1: six directional opacities + directional front-to-back mip pre-integration (replaces scalar opacity / plain 2x2x2 average) */
 static int F_INJ = 0;    /* VCT_INJFRONT=1: a surface injects its full reflected radiance into every front-facing face (weight 1) instead of splitting it n^2 across faces; with directional opacity the projected area is carried by the opacity */
+static int F_SPLAT = 0;  /* VCT_SPLAT=1: each surface sample is distributed over the 8 voxels around it (trilinear, cell-centred) instead of one voxel; removes the voxel-boundary phase dependence */
+static int F_AOSELF = 0; /* VCT_AOSELF=1: AO ignores the originating surface's own axis opacity while the sample is within its own footprint of the surface plane (needs VCT_DIROPAC=1, VCT_SINGLE=1) */
+static float K_AOLAMBDA = 0.0f; /* VCT_AOLAMBDA=l: AO distance weight 1/(1+l*t/100) (single pass only) */
+static float K_NOFF = 0.9f, K_T0 = 1.0f; /* VCT_NOFF / VCT_T0: probe offset along the normal and first cone step, in voxels (defaults = original) */
+static __thread int K_SKIP = -1;         /* axis whose directional opacity is ignored by the current AO sample (-1 none) */
 static int F_SPOT = 0;   /* VCT_SPOT=1: spot lights take no cone term (the primary mask already holds cone and falloff) */
 static float bb[6];
 static int ntri, nlight;
@@ -139,29 +144,36 @@ static void voxelise(float albedo) {
                 float s = (i + (up ? 2.0f / 3 : 1.0f / 3)) / m, u = (j + (up ? 2.0f / 3 : 1.0f / 3)) / m;
                 float w = up ? 1 : 1; (void)w;
                 float q[3]; for (int c = 0; c < 3; c++) q[c] = T->p[0][c] + s * ew[c] + u * fw[c];
-                int ix = (int)floorf((q[0] - bb[0]) / vox), iy = (int)floorf((q[1] - bb[1]) / vox), iz = (int)floorf((q[2] - bb[2]) / vox);
-                if (ix < 0 || iy < 0 || iz < 0 || ix >= nx || iy >= ny || iz >= nz) continue;
-                size_t vi = vidx(&lv[0], ix, iy, iz);
-                lv[0].a[vi] += wA;
-                if (F_DIR) {             /* projected area along each axis: wA*|n_axis| (same for +/- travel direction at level 0) */
-                    float b0 = 1 - s - u, gn[3];
-                    for (int c = 0; c < 3; c++) gn[c] = b0 * T->n[0][c] + s * T->n[1][c] + u * T->n[2][c];
-                    float gl = sqrtf(gn[0] * gn[0] + gn[1] * gn[1] + gn[2] * gn[2]);
-                    if (gl < 1e-4f) { gn[0] = cx; gn[1] = cy; gn[2] = cz; gl = sqrtf(cx * cx + cy * cy + cz * cz); }
-                    for (int ax = 0; ax < 3; ax++) { float pa = wA * fabsf(gn[ax]) / gl; lv[0].ad[vi * 6 + ax * 2] += pa; lv[0].ad[vi * 6 + ax * 2 + 1] += pa; }
-                }
-                if (T->page >= 0) {            /* inject: the surface point's reflected light (nearest texel's direct term) */
-                    Page *P = &pg[T->page]; float b0 = 1 - s - u;
-                    float uu = b0 * T->uv[0][0] + s * T->uv[1][0] + u * T->uv[2][0], vv = b0 * T->uv[0][1] + s * T->uv[1][1] + u * T->uv[2][1];
-                    int tx = (int)floorf(uu * P->w), ty = (int)floorf(vv * P->h);
-                    if (tx >= 0 && ty >= 0 && tx < P->w && ty < P->h) {
-                        size_t o = (size_t)ty * P->w + tx;
-                        float nn[3]; for (int c = 0; c < 3; c++) nn[c] = b0 * T->n[0][c] + s * T->n[1][c] + u * T->n[2][c];
-                        float nl = sqrtf(nn[0] * nn[0] + nn[1] * nn[1] + nn[2] * nn[2]); if (nl > 1e-4f) for (int c = 0; c < 3; c++) nn[c] /= nl;
-                        areaT[vi] += wA;
-                        for (int ax = 0; ax < 3; ax++) {
-                            float w = F_INJ ? 1.0f : nn[ax] * nn[ax]; int face = ax * 2 + (nn[ax] < 0 ? 1 : 0);
-                            for (int c = 0; c < 3; c++) lv[0].r[vi * 18 + face * 3 + c] += w * albedo * P->D[o * 3 + c] * wA;
+                int ncorner = F_SPLAT ? 8 : 1; float fq[3] = {(q[0] - bb[0]) / vox, (q[1] - bb[1]) / vox, (q[2] - bb[2]) / vox};
+                int bx = F_SPLAT ? (int)floorf(fq[0] - 0.5f) : (int)floorf(fq[0]), by = F_SPLAT ? (int)floorf(fq[1] - 0.5f) : (int)floorf(fq[1]), bz = F_SPLAT ? (int)floorf(fq[2] - 0.5f) : (int)floorf(fq[2]);
+                float tx = F_SPLAT ? fq[0] - 0.5f - bx : 0, ty = F_SPLAT ? fq[1] - 0.5f - by : 0, tz = F_SPLAT ? fq[2] - 0.5f - bz : 0;
+                for (int cn = 0; cn < ncorner; cn++) {
+                    int ix = bx + (cn & 1), iy = by + ((cn >> 1) & 1), iz = bz + (cn >> 2);
+                    float ww = F_SPLAT ? ((cn & 1) ? tx : 1 - tx) * (((cn >> 1) & 1) ? ty : 1 - ty) * ((cn >> 2) ? tz : 1 - tz) : 1.0f;
+                    if (ww <= 0 || ix < 0 || iy < 0 || iz < 0 || ix >= nx || iy >= ny || iz >= nz) continue;
+                    float wAs = wA * ww;
+                    size_t vi = vidx(&lv[0], ix, iy, iz);
+                    lv[0].a[vi] += wAs;
+                    if (F_DIR) {             /* projected area along each axis: wAs*|n_axis| (same for +/- travel direction at level 0) */
+                        float b0 = 1 - s - u, gn[3];
+                        for (int c = 0; c < 3; c++) gn[c] = b0 * T->n[0][c] + s * T->n[1][c] + u * T->n[2][c];
+                        float gl = sqrtf(gn[0] * gn[0] + gn[1] * gn[1] + gn[2] * gn[2]);
+                        if (gl < 1e-4f) { gn[0] = cx; gn[1] = cy; gn[2] = cz; gl = sqrtf(cx * cx + cy * cy + cz * cz); }
+                        for (int ax = 0; ax < 3; ax++) { float pa = wAs * fabsf(gn[ax]) / gl; lv[0].ad[vi * 6 + ax * 2] += pa; lv[0].ad[vi * 6 + ax * 2 + 1] += pa; }
+                    }
+                    if (T->page >= 0) {            /* inject: the surface point's reflected light (nearest texel's direct term) */
+                        Page *P = &pg[T->page]; float b0 = 1 - s - u;
+                        float uu = b0 * T->uv[0][0] + s * T->uv[1][0] + u * T->uv[2][0], vv = b0 * T->uv[0][1] + s * T->uv[1][1] + u * T->uv[2][1];
+                        int tx = (int)floorf(uu * P->w), ty = (int)floorf(vv * P->h);
+                        if (tx >= 0 && ty >= 0 && tx < P->w && ty < P->h) {
+                            size_t o = (size_t)ty * P->w + tx;
+                            float nn[3]; for (int c = 0; c < 3; c++) nn[c] = b0 * T->n[0][c] + s * T->n[1][c] + u * T->n[2][c];
+                            float nl = sqrtf(nn[0] * nn[0] + nn[1] * nn[1] + nn[2] * nn[2]); if (nl > 1e-4f) for (int c = 0; c < 3; c++) nn[c] /= nl;
+                            areaT[vi] += wAs;
+                            for (int ax = 0; ax < 3; ax++) {
+                                float w = F_INJ ? 1.0f : nn[ax] * nn[ax]; int face = ax * 2 + (nn[ax] < 0 ? 1 : 0);
+                                for (int c = 0; c < 3; c++) lv[0].r[vi * 18 + face * 3 + c] += w * albedo * P->D[o * 3 + c] * wAs;
+                            }
                         }
                     }
                 }
@@ -175,7 +187,9 @@ static void voxelise(float albedo) {
             float araw = 0; /* raw (unclamped) scalar area fraction was clamped above; recover ratio from clamped a, which only differs when a>1 */
             araw = lv[0].a[i];
             for (int f = 0; f < 6; f++) {
-                float adv = lv[0].ad[i * 6 + f] / (vox * vox); if (adv > 1) adv = 1; lv[0].ad[i * 6 + f] = adv;
+                float adv = lv[0].ad[i * 6 + f] / (vox * vox);
+                if (F_SPLAT == 2) adv = 1.0f - expf(-3.0f * adv);   /* optical-depth domain: a surface split over two voxels along a ray keeps the same total opacity */
+                if (adv > 1) adv = 1; lv[0].ad[i * 6 + f] = adv;
                 float ratio = araw > 1e-6f ? adv / araw : 0; if (ratio > 1) ratio = 1;
                 for (int c = 0; c < 3; c++) lv[0].r[i * 18 + f * 3 + c] *= ratio;
             }
@@ -240,7 +254,7 @@ static void sample_level(int l, const float *q, const float *dd, float *a, float
     float fx = (q[0] - bb[0]) / cs - 0.5f, fy = (q[1] - bb[1]) / cs - 0.5f, fz = (q[2] - bb[2]) / cs - 0.5f;
     int x0 = (int)floorf(fx), y0 = (int)floorf(fy), z0 = (int)floorf(fz); float tx = fx - x0, ty = fy - y0, tz = fz - z0;
     int fc[3] = {dd[0] < 0 ? 0 : 1, dd[1] < 0 ? 2 : 3, dd[2] < 0 ? 4 : 5};      /* face looking toward the origin = emits along -d: d<0 -> +axis face */
-    float w3[3] = {dd[0] * dd[0], dd[1] * dd[1], dd[2] * dd[2]};
+    float w3[3] = {dd[0] * dd[0], dd[1] * dd[1], dd[2] * dd[2]}; if (K_SKIP >= 0) w3[K_SKIP] = 0;
     float A = 0, R[3] = {0, 0, 0};
     for (int c = 0; c < 8; c++) {
         int x = x0 + (c & 1), y = y0 + ((c >> 1) & 1), z = z0 + (c >> 2);
@@ -254,8 +268,9 @@ static void sample_level(int l, const float *q, const float *dd, float *a, float
 }
 
 static __thread float K_LOCAL = 0; static float K_AOR = 160.0f;
+static __thread float K_SP[3], K_SN[3]; static __thread int K_SAX = -1;   /* originating surface point, normal, dominant axis */
 static float cone(const float *o, const float *d, float tanHalf, float maxd, float *out) {
-    float C[3] = {0, 0, 0}, A = 0, AL = 0; float t = 1.0f * vox;
+    float C[3] = {0, 0, 0}, A = 0, AL = 0; float t = K_T0 * vox;
     while (t < maxd && A < 0.97f) {
         float diam = fmaxf(vox, 2.0f * tanHalf * t);
         float lf = log2f(diam / vox); if (lf > nlv - 1) lf = (float)(nlv - 1);
@@ -268,7 +283,18 @@ static float cone(const float *o, const float *d, float tanHalf, float maxd, flo
         float step = 0.55f * diam, vl = vox * (float)(1 << (int)floorf(lf + 0.5f));
         if (a > 1e-6f) {
             float ac = fminf(a, 0.999f), ap = 1.0f - powf(1.0f - ac, step / vl);          /* VCT+: opacity per step */
-            if (F_SINGLE && t <= K_AOR) AL += (1 - AL) * ap;
+            if (F_SINGLE && t <= K_AOR) {
+                float al = ap;
+                if (F_AOSELF && K_SAX >= 0) {   /* near the originating plane: opacity of that plane's own axis does not occlude */
+                    float h = (q[0] - K_SP[0]) * K_SN[0] + (q[1] - K_SP[1]) * K_SN[1] + (q[2] - K_SP[2]) * K_SN[2];
+                    if (h < 0.5f * diam + vox) {
+                        K_SKIP = K_SAX; float b0, b1, tmp[3], tmp2[3]; sample_level(l0, q, d, &b0, tmp); if (l1 != l0) sample_level(l1, q, d, &b1, tmp2); else b1 = b0; K_SKIP = -1;
+                        float bb_ = fminf(b0 + fr * (b1 - b0), 0.999f); al = 1.0f - powf(1.0f - bb_, step / vl);
+                    }
+                }
+                float fw = K_AOLAMBDA > 0 ? 1.0f / (1.0f + K_AOLAMBDA * t / 100.0f) : 1.0f;
+                AL += (1 - AL) * al * fw;
+            }
             float sc = ap / ac;
             for (int c = 0; c < 3; c++) C[c] += (1 - A) * r[c] * sc;
             A += (1 - A) * ap;
@@ -294,7 +320,9 @@ static void gather(float maxd) {
             float l1 = sqrtf(t1[0] * t1[0] + t1[1] * t1[1] + t1[2] * t1[2]); for (int c = 0; c < 3; c++) t1[c] /= l1;
             float t2[3] = {nn[1] * t1[2] - nn[2] * t1[1], nn[2] * t1[0] - nn[0] * t1[2], nn[0] * t1[1] - nn[1] * t1[0]};
             float acc[3] = {0, 0, 0}; float aoacc = 0;
-            float o3[3] = {p[0] + nn[0] * vox * 0.9f, p[1] + nn[1] * vox * 0.9f, p[2] + nn[2] * vox * 0.9f};
+            float o3[3] = {p[0] + nn[0] * vox * K_NOFF, p[1] + nn[1] * vox * K_NOFF, p[2] + nn[2] * vox * K_NOFF};
+            for (int j = 0; j < 3; j++) { K_SP[j] = p[j]; K_SN[j] = nn[j]; }
+            K_SAX = fabsf(nn[0]) >= fabsf(nn[1]) && fabsf(nn[0]) >= fabsf(nn[2]) ? 0 : fabsf(nn[1]) >= fabsf(nn[2]) ? 1 : 2;
             for (int c = 0; c < 6; c++) {
                 float d[3];
                 if (c == 0) { d[0] = nn[0]; d[1] = nn[1]; d[2] = nn[2]; }
@@ -318,6 +346,11 @@ int main(int argc, char **argv) {
     if (getenv("VCT_SINGLE")) F_SINGLE = atoi(getenv("VCT_SINGLE"));
     if (getenv("VCT_DIROPAC")) F_DIR = atoi(getenv("VCT_DIROPAC"));
     if (getenv("VCT_INJFRONT")) F_INJ = atoi(getenv("VCT_INJFRONT"));
+    if (getenv("VCT_SPLAT")) F_SPLAT = atoi(getenv("VCT_SPLAT"));
+    if (getenv("VCT_AOSELF")) F_AOSELF = atoi(getenv("VCT_AOSELF"));
+    if (getenv("VCT_AOLAMBDA")) K_AOLAMBDA = atof(getenv("VCT_AOLAMBDA"));
+    if (getenv("VCT_NOFF")) K_NOFF = atof(getenv("VCT_NOFF"));
+    if (getenv("VCT_T0")) K_T0 = atof(getenv("VCT_T0"));
     if (getenv("VCT_SPOT")) F_SPOT = atoi(getenv("VCT_SPOT"));
     float albedo = argc > 4 ? atof(argv[4]) : 0.4f, maxd = argc > 5 ? atof(argv[5]) : 1500.f;
     if (argc > 3) vox = atof(argv[3]); if (argc > 6) { aorange = atof(argv[6]); K_AOR = aorange; }
