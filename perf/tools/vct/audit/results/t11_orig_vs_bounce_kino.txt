@@ -1,0 +1,10 @@
+page 0: covered 225819, directly lit (D>0.01) 23851, not directly lit 201968
+  original light mean: directly-lit texels 0.930, not-directly-lit 0.578; baker D mean (lit) 8.618, B mean (all covered) 0.251
+  all covered        n= 225819 corr(L,B)=0.198 corr(L,D smooth 9)=0.240 corr(B,D smooth)=0.156 | fit L = 0.25*B + 0.110*Dsm + 0.49
+  not directly lit   n= 201968 corr(L,B)=0.194 corr(L,D smooth 9)=0.071 corr(B,D smooth)=0.064 | fit L = 0.27*B + 0.038*Dsm + 0.50
+  directly lit       n=  23851 corr(L,B)=0.020 corr(L,D smooth 9)=0.348 corr(B,D smooth)=0.106 | fit L = -0.04*B + 0.145*Dsm + 0.72
+page 1: covered 126189, directly lit (D>0.01) 20501, not directly lit 105688
+  original light mean: directly-lit texels 1.671, not-directly-lit 0.675; baker D mean (lit) 13.045, B mean (all covered) 0.229
+  all covered        n= 126189 corr(L,B)=0.042 corr(L,D smooth 9)=0.636 corr(B,D smooth)=0.081 | fit L = -0.03*B + 0.132*Dsm + 0.62
+  not directly lit   n= 105688 corr(L,B)=0.095 corr(L,D smooth 9)=0.180 corr(B,D smooth)=0.056 | fit L = 0.17*B + 0.071*Dsm + 0.61
+  directly lit       n=  20501 corr(L,B)=-0.287 corr(L,D smooth 9)=0.709 corr(B,D smooth)=-0.188 | fit L = -0.68*B + 0.138*Dsm + 0.80

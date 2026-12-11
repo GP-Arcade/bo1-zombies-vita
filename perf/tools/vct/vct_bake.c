@@ -36,6 +36,16 @@ static float K_AONOFF = -1.0f, K_AOT0 = -1.0f; /* VCT_AONOFF / VCT_AOT0: AO prob
 static __thread int K_WANTAL = 0;
 static float K_TSCALE[4] = {1, 1, 1, 1}; /* VCT_TYPE_SCALE=sun,spot,omni: per-type multiplier on the direct term D (default 1,1,1). The HD-vs-D regression of PR #11 found about 0.078, 0.25, 0.15 */
 static int F_SPOTCUT = 0; /* VCT_SPOTCUT=1 (with VCT_SPOT=1): zero spot light outside the geometric cone (cos < cosout, axis -dir) */
+/* diagnostic knobs for the mip/leak investigation; defaults reproduce the production march exactly */
+static int K_DFORCE = -1;      /* VCT_DBG_LEVEL=L: sample only mip level L */
+static int K_DNOLERP = 0;      /* VCT_DBG_NOLERP=1: nearest mip level instead of lerp between two */
+static float K_DLODBIAS = 0;   /* VCT_DBG_LODBIAS=b: added to the mip level choice */
+static float K_DSTEPF = 0.55f; /* VCT_DBG_STEPF=f: step = f * footprint diameter */
+static float K_DFWD = 0;       /* VCT_DBG_FWD=f: shift the sample position along the cone by f * (cell size of the sampled level) */
+static int K_DPERP = 0;        /* VCT_DBG_PERP=1: mips take the max over the four perpendicular columns instead of the mean (diagnostic only; thickens walls) */
+static int F_AOQ = 0; static int AOQ_M = 5; static float AOQ_TILT = 60, AOQ_TANR = 0.577f, AOQ_TANC = 0.577f, AOQ_WC = 0.25f, AOQ_AZ = 0;
+ /* VCT_AOQ=m,tiltDeg,tanRing,tanCenter,centreWeight[,azimuthOffsetDeg]: AO uses its own cone set (1 centre cone + m ring cones) instead of the bounce cones; needs VCT_SINGLE=1. Original set = 5,60,0.577,0.577,0.25 */
+static float K_AOGAMMA = 1.0f; /* VCT_AOGAMMA=g: occlusion' = 1 - (1-occlusion)^g (g>1 strengthens partial occlusion); 1 = off */
 static int F_SPOT = 0;   /* VCT_SPOT=1: spot lights take no cone term (the primary mask already holds cone and falloff) */
 static float bb[6];
 static int ntri, nlight;
@@ -271,10 +281,12 @@ static void voxelise(float albedo) {
                             for (int c = 0; c < 3; c++) rf[c] += T * s->r[si * 18 + f * 3 + c];
                             af += T * as; T *= (1 - as);
                         }
-                        aSum += af; for (int c = 0; c < 3; c++) rSum[c] += rf[c];
+                        if (K_DPERP) { if (af > aSum) { aSum = af; for (int c = 0; c < 3; c++) rSum[c] = rf[c]; } }
+                        else { aSum += af; for (int c = 0; c < 3; c++) rSum[c] += rf[c]; }
                     }
-                    d->ad[di * 6 + f] = aSum / 4;
-                    for (int c = 0; c < 3; c++) d->r[di * 18 + f * 3 + c] = rSum[c] / 4;
+                    float dv = K_DPERP ? 1.0f : 4.0f;
+                    d->ad[di * 6 + f] = aSum / dv;
+                    for (int c = 0; c < 3; c++) d->r[di * 18 + f * 3 + c] = rSum[c] / dv;
                 }
             }
             nlv++; continue;
@@ -320,14 +332,17 @@ static float cone_t(const float *o, const float *d, float tanHalf, float maxd, f
     float C[3] = {0, 0, 0}, A = 0, AL = 0; float t = t0v * vox;
     while (t < maxd && A < 0.97f) {
         float diam = fmaxf(vox, 2.0f * tanHalf * t);
-        float lf = log2f(diam / vox); if (lf > nlv - 1) lf = (float)(nlv - 1);
+        float lf = log2f(diam / vox) + K_DLODBIAS; if (lf < 0) lf = 0; if (lf > nlv - 1) lf = (float)(nlv - 1);
+        if (K_DFORCE >= 0) lf = (float)(K_DFORCE < nlv ? K_DFORCE : nlv - 1);
         int l0 = (int)floorf(lf), l1 = l0 + 1 < nlv ? l0 + 1 : l0; float fr = lf - l0;
+        if (K_DNOLERP) { l0 = (int)floorf(lf + 0.5f); if (l0 > nlv - 1) l0 = nlv - 1; l1 = l0; fr = 0; }
         float q[3] = {o[0] + d[0] * t, o[1] + d[1] * t, o[2] + d[2] * t};
+        if (K_DFWD != 0) { float cs0 = vox * (float)(1 << l0); for (int c = 0; c < 3; c++) q[c] += d[c] * K_DFWD * cs0; }
         if (q[0] < bb[0] || q[1] < bb[1] || q[2] < bb[2] || q[0] > bb[3] || q[1] > bb[4] || q[2] > bb[5]) break;
         float a0, a1, r0[3], r1[3];
         sample_level(l0, q, d, &a0, r0); if (l1 != l0) sample_level(l1, q, d, &a1, r1); else { a1 = a0; memcpy(r1, r0, 12); }
         float a = a0 + fr * (a1 - a0), r[3] = {r0[0] + fr * (r1[0] - r0[0]), r0[1] + fr * (r1[1] - r0[1]), r0[2] + fr * (r1[2] - r0[2])};
-        float step = 0.55f * diam, vl = vox * (float)(1 << (int)floorf(lf + 0.5f));
+        float step = K_DSTEPF * diam, vl = vox * (float)(1 << (int)floorf(lf + 0.5f));
         if (a > 1e-6f) {
             float ac = fminf(a, 0.999f), ap = 1.0f - powf(1.0f - ac, step / vl);          /* VCT+: opacity per step */
             if (K_WANTAL && t <= K_AOR) {
@@ -386,6 +401,16 @@ static void gather(float maxd) {
                 else { float ao3[3]; float Aao = cone_t(o3, d, th, aorange, ao3, K_T0); aoacc += cw[c] * Aao; }
                 for (int j = 0; j < 3; j++) acc[j] += cw[c] * r[j];
             }
+            if (F_AOQ && F_SINGLE) {
+                aoacc = 0; float ts = sinf(AOQ_TILT * 3.14159265f / 180.f), tc = cosf(AOQ_TILT * 3.14159265f / 180.f);
+                for (int c = 0; c <= AOQ_M; c++) {
+                    float d[3], tn; float wgt;
+                    if (c == 0) { for (int j = 0; j < 3; j++) d[j] = nn[j]; tn = AOQ_TANC; wgt = AOQ_WC; }
+                    else { float ang = (c - 1) * 2.0f * 3.14159265f / AOQ_M + AOQ_AZ * 3.14159265f / 180.f; for (int j = 0; j < 3; j++) d[j] = tc * nn[j] + ts * (cosf(ang) * t1[j] + sinf(ang) * t2[j]); tn = AOQ_TANR; wgt = (1.0f - AOQ_WC) / AOQ_M; }
+                    float ao3[3]; K_WANTAL = 1; cone_t(oa, d, tn, aorange, ao3, K_AOT0 >= 0 ? K_AOT0 : K_T0); K_WANTAL = 0; aoacc += wgt * K_LOCAL;
+                }
+            }
+            if (K_AOGAMMA != 1.0f) aoacc = 1.0f - powf(fmaxf(1.0f - aoacc, 0.0f), K_AOGAMMA);
             for (int j = 0; j < 3; j++) P->B[o * 3 + j] = acc[j];
             P->AO[o] = 1.0f - aoacc;
         }
@@ -405,6 +430,15 @@ int main(int argc, char **argv) {
     if (getenv("VCT_AOT0")) K_AOT0 = atof(getenv("VCT_AOT0"));
     if (getenv("VCT_SPOTCUT")) F_SPOTCUT = atoi(getenv("VCT_SPOTCUT"));
     if (getenv("VCT_TYPE_SCALE")) sscanf(getenv("VCT_TYPE_SCALE"), "%f,%f,%f", &K_TSCALE[1], &K_TSCALE[2], &K_TSCALE[3]);
+    if (getenv("VCT_DBG_LEVEL")) K_DFORCE = atoi(getenv("VCT_DBG_LEVEL"));
+    if (getenv("VCT_DBG_NOLERP")) K_DNOLERP = atoi(getenv("VCT_DBG_NOLERP"));
+    if (getenv("VCT_DBG_LODBIAS")) K_DLODBIAS = atof(getenv("VCT_DBG_LODBIAS"));
+    if (getenv("VCT_LODBIAS")) K_DLODBIAS = atof(getenv("VCT_LODBIAS"));   /* candidate setting: -1 (finer mip choice, removes the coarse-cell back leakage) */
+    if (getenv("VCT_DBG_STEPF")) K_DSTEPF = atof(getenv("VCT_DBG_STEPF"));
+    if (getenv("VCT_DBG_FWD")) K_DFWD = atof(getenv("VCT_DBG_FWD"));
+    if (getenv("VCT_DBG_PERP")) K_DPERP = atoi(getenv("VCT_DBG_PERP"));
+    if (getenv("VCT_AOQ")) { F_AOQ = 1; float az = 0; sscanf(getenv("VCT_AOQ"), "%d,%f,%f,%f,%f,%f", &AOQ_M, &AOQ_TILT, &AOQ_TANR, &AOQ_TANC, &AOQ_WC, &az); AOQ_AZ = az; }
+    if (getenv("VCT_AOGAMMA")) K_AOGAMMA = atof(getenv("VCT_AOGAMMA"));
     if (getenv("VCT_T0")) K_T0 = atof(getenv("VCT_T0"));
     if (getenv("VCT_SPOT")) F_SPOT = atoi(getenv("VCT_SPOT"));
     float albedo = argc > 4 ? atof(argv[4]) : 0.4f, maxd = argc > 5 ? atof(argv[5]) : 1500.f;

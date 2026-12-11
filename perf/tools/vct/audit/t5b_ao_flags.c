@@ -41,6 +41,9 @@ static void run(const char *name, int wallx, int wally, float *xs, float *ys, in
 int main(void) {
     if (getenv("VCT_DIROPAC")) F_DIR = atoi(getenv("VCT_DIROPAC"));
     if (getenv("VCT_INJFRONT")) F_INJ = atoi(getenv("VCT_INJFRONT"));
+    if (getenv("VCT_AOQ")) { F_AOQ = 1; float az = 0; sscanf(getenv("VCT_AOQ"), "%d,%f,%f,%f,%f,%f", &AOQ_M, &AOQ_TILT, &AOQ_TANR, &AOQ_TANC, &AOQ_WC, &az); AOQ_AZ = az; }
+    if (getenv("VCT_DBG_LODBIAS")) K_DLODBIAS = atof(getenv("VCT_DBG_LODBIAS"));
+    if (getenv("VCT_AOGAMMA")) K_AOGAMMA = atof(getenv("VCT_AOGAMMA"));
     if (getenv("VCT_AOSELF")) F_AOSELF = atoi(getenv("VCT_AOSELF"));
     if (getenv("VCT_SPLAT")) F_SPLAT = atoi(getenv("VCT_SPLAT"));
     float xs[5] = {10, 30, 60, 100, 150}, y0[5] = {0, 0, 0, 0, 0};
