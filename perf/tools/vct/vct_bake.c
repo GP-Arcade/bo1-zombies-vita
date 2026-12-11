@@ -24,6 +24,7 @@ typedef struct { int w, h; float *D, *B, *AO; uint8_t *cov; float *pos, *nrm, *a
 #define MAXPG 8
 static Page pg[MAXPG]; static int npg = 2;
 /* Revision switches (audit follow-up, 2026-12-11). All default 0 = the original behaviour, so every earlier output can be reproduced. */
+static int F_SINGLE = 0; /* VCT_SINGLE=1: AO alpha is accumulated inside the bounce march (t <= AO range) instead of a second march */
 static int F_SPOT = 0;   /* VCT_SPOT=1: spot lights take no cone term (the primary mask already holds cone and falloff) */
 static float bb[6];
 static int ntri, nlight;
@@ -200,8 +201,9 @@ static void sample_level(int l, const float *q, const float *dd, float *a, float
     *a = A; rgb[0] = R[0]; rgb[1] = R[1]; rgb[2] = R[2];
 }
 
+static __thread float K_LOCAL = 0; static float K_AOR = 160.0f;
 static float cone(const float *o, const float *d, float tanHalf, float maxd, float *out) {
-    float C[3] = {0, 0, 0}, A = 0; float t = 1.0f * vox;
+    float C[3] = {0, 0, 0}, A = 0, AL = 0; float t = 1.0f * vox;
     while (t < maxd && A < 0.97f) {
         float diam = fmaxf(vox, 2.0f * tanHalf * t);
         float lf = log2f(diam / vox); if (lf > nlv - 1) lf = (float)(nlv - 1);
@@ -214,13 +216,14 @@ static float cone(const float *o, const float *d, float tanHalf, float maxd, flo
         float step = 0.55f * diam, vl = vox * (float)(1 << (int)floorf(lf + 0.5f));
         if (a > 1e-6f) {
             float ac = fminf(a, 0.999f), ap = 1.0f - powf(1.0f - ac, step / vl);          /* VCT+: opacity per step */
+            if (F_SINGLE && t <= K_AOR) AL += (1 - AL) * ap;
             float sc = ap / ac;
             for (int c = 0; c < 3; c++) C[c] += (1 - A) * r[c] * sc;
             A += (1 - A) * ap;
         }
         t += step;
     }
-    out[0] = C[0]; out[1] = C[1]; out[2] = C[2]; return A;
+    out[0] = C[0]; out[1] = C[1]; out[2] = C[2]; K_LOCAL = AL; return A;
 }
 
 static float aorange = 160.0f;
@@ -248,7 +251,8 @@ static void gather(float maxd) {
                     for (int j = 0; j < 3; j++) d[j] = cc * nn[j] + s * (cosf(ang) * t1[j] + sinf(ang) * t2[j]);
                 }
                 float r[3]; cone(o3, d, th, maxd, r);
-                float ao3[3]; float Aao = cone(o3, d, th, aorange, ao3); aoacc += cw[c] * Aao;
+                if (F_SINGLE) aoacc += cw[c] * K_LOCAL;
+                else { float ao3[3]; float Aao = cone(o3, d, th, aorange, ao3); aoacc += cw[c] * Aao; }
                 for (int j = 0; j < 3; j++) acc[j] += cw[c] * r[j];
             }
             for (int j = 0; j < 3; j++) P->B[o * 3 + j] = acc[j];
@@ -259,9 +263,10 @@ static void gather(float maxd) {
 
 int main(int argc, char **argv) {
     if (argc < 3) { fprintf(stderr, "usage\n"); return 1; }
+    if (getenv("VCT_SINGLE")) F_SINGLE = atoi(getenv("VCT_SINGLE"));
     if (getenv("VCT_SPOT")) F_SPOT = atoi(getenv("VCT_SPOT"));
     float albedo = argc > 4 ? atof(argv[4]) : 0.4f, maxd = argc > 5 ? atof(argv[5]) : 1500.f;
-    if (argc > 3) vox = atof(argv[3]); if (argc > 6) aorange = atof(argv[6]);
+    if (argc > 3) vox = atof(argv[3]); if (argc > 6) { aorange = atof(argv[6]); K_AOR = aorange; }
     FILE *f = fopen(argv[1], "rb"); char mg[4]; if (fread(mg, 1, 4, f) != 4 || memcmp(mg, "VCT1", 4)) return 2;
     int32_t hd[3]; fread(bb, 4, 6, f); fread(hd, 4, 3, f); ntri = hd[0]; nlight = hd[1]; npg = hd[2];
     for (int k = 0; k < npg; k++) { int32_t d[2]; fread(d, 4, 2, f); pg[k].w = d[0]; pg[k].h = d[1]; }
