@@ -1,0 +1,136 @@
+######## VCT_DIROPAC=0
+== P1 wall (x=off, 400x400 = 1.00 expected sum_a 400 voxel areas) translated in x through a full voxel in 2.5-unit steps
+x offset 0.0               sum_a  378.83 sum_ad(+x)    0.00 sum_r(+x face)   3788.3 | thickness 1 vox, level0 ray opacity 1.000
+x offset 2.5               sum_a  378.83 sum_ad(+x)    0.00 sum_r(+x face)   3788.3 | thickness 1 vox, level0 ray opacity 1.000
+x offset 5.0               sum_a  378.83 sum_ad(+x)    0.00 sum_r(+x face)   3788.3 | thickness 1 vox, level0 ray opacity 1.000
+x offset 7.5               sum_a  378.83 sum_ad(+x)    0.00 sum_r(+x face)   3788.3 | thickness 1 vox, level0 ray opacity 1.000
+x offset 10.0              sum_a  378.83 sum_ad(+x)    0.00 sum_r(+x face)   3788.3 | thickness 1 vox, level0 ray opacity 1.000
+x offset 12.5              sum_a  378.83 sum_ad(+x)    0.00 sum_r(+x face)   3788.3 | thickness 1 vox, level0 ray opacity 1.000
+x offset 15.0              sum_a  378.83 sum_ad(+x)    0.00 sum_r(+x face)   3788.3 | thickness 1 vox, level0 ray opacity 1.000
+x offset 17.5              sum_a  378.83 sum_ad(+x)    0.00 sum_r(+x face)   3788.3 | thickness 1 vox, level0 ray opacity 1.000
+x offset 20.0              sum_a  378.83 sum_ad(+x)    0.00 sum_r(+x face)   3788.3 | thickness 1 vox, level0 ray opacity 1.000
+== P2 cone readings (front probe 60 units in front, cone toward wall, wide 0.577) vs offset; ideal: constant
+offset   0.0 front: rgb 3.47 a 0.35 | back: rgb 0.00 a 0.20
+offset   5.0 front: rgb 3.28 a 0.33 | back: rgb 0.00 a 0.22
+offset  10.0 front: rgb 3.17 a 0.32 | back: rgb 0.00 a 0.25
+offset  15.0 front: rgb 3.03 a 0.30 | back: rgb 0.00 a 0.28
+offset  20.0 front: rgb 2.84 a 0.28 | back: rgb 0.00 a 0.30
+== P3 parallel walls x=-100 (faces +x, D=10) and x=+100 (faces -x, D=10) 200 apart; wall pairs shifted by offset
+offset  0.0 centre: +x cone rgb 1.59 a 0.16 | -x cone rgb 1.70 a 0.17 | behind far wall looking out: rgb 0.20 a 0.02
+  per-level dump at centre column (y=z=0), levels 0..5, lines: x cell, six ad [-x +x -y +y -z +z], red premult of -x/+x faces
+  level 0: occupied cells along x 2, sum ad(+x,-x) 2.000, max 1.000
+  level 1: occupied cells along x 2, sum ad(+x,-x) 0.896, max 0.448
+  level 2: occupied cells along x 2, sum ad(+x,-x) 0.477, max 0.239
+  level 3: occupied cells along x 2, sum ad(+x,-x) 0.239, max 0.120
+  level 4: occupied cells along x 2, sum ad(+x,-x) 0.091, max 0.045
+  level 5: occupied cells along x 1, sum ad(+x,-x) 0.023, max 0.023
+offset  5.0 centre: +x cone rgb 1.71 a 0.17 | -x cone rgb 1.58 a 0.16 | behind far wall looking out: rgb 0.17 a 0.02
+offset 10.0 centre: +x cone rgb 1.88 a 0.19 | -x cone rgb 1.46 a 0.15 | behind far wall looking out: rgb 0.14 a 0.01
+== P4 45-degree wall repeated, translated along its normal by half-voxel steps
+normal offset   0.0 front: rgb 0.89 a 0.18 | back: rgb 0.00 a 0.18
+normal offset   3.5 front: rgb 1.33 a 0.27 | back: rgb 0.00 a 0.26
+normal offset   7.0 front: rgb 1.54 a 0.31 | back: rgb 0.00 a 0.28
+normal offset  10.5 front: rgb 1.50 a 0.30 | back: rgb 0.00 a 0.27
+normal offset  14.0 front: rgb 1.20 a 0.24 | back: rgb 0.00 a 0.21
+######## VCT_DIROPAC=1 VCT_INJFRONT=1
+== P1 wall (x=off, 400x400 = 1.00 expected sum_a 400 voxel areas) translated in x through a full voxel in 2.5-unit steps
+x offset 0.0               sum_a  378.83 sum_ad(+x)  378.83 sum_r(+x face)   3788.3 | thickness 1 vox, level0 ray opacity 1.000
+x offset 2.5               sum_a  378.83 sum_ad(+x)  378.83 sum_r(+x face)   3788.3 | thickness 1 vox, level0 ray opacity 1.000
+x offset 5.0               sum_a  378.83 sum_ad(+x)  378.83 sum_r(+x face)   3788.3 | thickness 1 vox, level0 ray opacity 1.000
+x offset 7.5               sum_a  378.83 sum_ad(+x)  378.83 sum_r(+x face)   3788.3 | thickness 1 vox, level0 ray opacity 1.000
+x offset 10.0              sum_a  378.83 sum_ad(+x)  378.83 sum_r(+x face)   3788.3 | thickness 1 vox, level0 ray opacity 1.000
+x offset 12.5              sum_a  378.83 sum_ad(+x)  378.83 sum_r(+x face)   3788.3 | thickness 1 vox, level0 ray opacity 1.000
+x offset 15.0              sum_a  378.83 sum_ad(+x)  378.83 sum_r(+x face)   3788.3 | thickness 1 vox, level0 ray opacity 1.000
+x offset 17.5              sum_a  378.83 sum_ad(+x)  378.83 sum_r(+x face)   3788.3 | thickness 1 vox, level0 ray opacity 1.000
+x offset 20.0              sum_a  378.83 sum_ad(+x)  378.83 sum_r(+x face)   3788.3 | thickness 1 vox, level0 ray opacity 1.000
+== P2 cone readings (front probe 60 units in front, cone toward wall, wide 0.577) vs offset; ideal: constant
+offset   0.0 front: rgb 8.33 a 0.83 | back: rgb 0.00 a 0.85
+offset   5.0 front: rgb 8.33 a 0.83 | back: rgb 0.00 a 0.87
+offset  10.0 front: rgb 8.46 a 0.85 | back: rgb 0.00 a 0.89
+offset  15.0 front: rgb 8.60 a 0.86 | back: rgb 0.00 a 0.90
+offset  20.0 front: rgb 8.63 a 0.86 | back: rgb 0.00 a 0.89
+== P3 parallel walls x=-100 (faces +x, D=10) and x=+100 (faces -x, D=10) 200 apart; wall pairs shifted by offset
+offset  0.0 centre: +x cone rgb 8.42 a 0.85 | -x cone rgb 8.80 a 0.89 | behind far wall looking out: rgb 1.61 a 0.16
+  per-level dump at centre column (y=z=0), levels 0..5, lines: x cell, six ad [-x +x -y +y -z +z], red premult of -x/+x faces
+  level 0: occupied cells along x 2, sum ad(+x,-x) 4.000, max 2.000
+  level 1: occupied cells along x 2, sum ad(+x,-x) 3.585, max 1.793
+  level 2: occupied cells along x 2, sum ad(+x,-x) 3.820, max 1.910
+  level 3: occupied cells along x 2, sum ad(+x,-x) 3.827, max 1.914
+  level 4: occupied cells along x 2, sum ad(+x,-x) 2.909, max 1.455
+  level 5: occupied cells along x 1, sum ad(+x,-x) 1.110, max 1.110
+offset  5.0 centre: +x cone rgb 8.69 a 0.87 | -x cone rgb 8.57 a 0.87 | behind far wall looking out: rgb 1.36 a 0.14
+offset 10.0 centre: +x cone rgb 8.98 a 0.90 | -x cone rgb 8.33 a 0.85 | behind far wall looking out: rgb 1.13 a 0.11
+== P4 45-degree wall repeated, translated along its normal by half-voxel steps
+normal offset   0.0 front: rgb 7.19 a 0.72 | back: rgb 0.00 a 0.72
+normal offset   3.5 front: rgb 6.77 a 0.68 | back: rgb 0.00 a 0.66
+normal offset   7.0 front: rgb 6.61 a 0.66 | back: rgb 0.00 a 0.62
+normal offset  10.5 front: rgb 6.76 a 0.68 | back: rgb 0.00 a 0.63
+normal offset  14.0 front: rgb 6.90 a 0.69 | back: rgb 0.00 a 0.64
+######## VCT_DIROPAC=1 VCT_INJFRONT=1 VCT_SPLAT=1
+== P1 wall (x=off, 400x400 = 1.00 expected sum_a 400 voxel areas) translated in x through a full voxel in 2.5-unit steps
+x offset 0.0               sum_a  400.00 sum_ad(+x)  400.00 sum_r(+x face)   4000.0 | thickness 2 vox, level0 ray opacity 0.747
+x offset 2.5               sum_a  400.00 sum_ad(+x)  400.00 sum_r(+x face)   4000.0 | thickness 2 vox, level0 ray opacity 0.763
+x offset 5.0               sum_a  400.00 sum_ad(+x)  400.00 sum_r(+x face)   4000.0 | thickness 2 vox, level0 ray opacity 0.809
+x offset 7.5               sum_a  400.00 sum_ad(+x)  400.00 sum_r(+x face)   4000.0 | thickness 2 vox, level0 ray opacity 0.886
+x offset 10.0              sum_a  399.41 sum_ad(+x)  399.41 sum_r(+x face)   3994.1 | thickness 1 vox, level0 ray opacity 0.994
+x offset 12.5              sum_a  400.00 sum_ad(+x)  400.00 sum_r(+x face)   4000.0 | thickness 2 vox, level0 ray opacity 0.886
+x offset 15.0              sum_a  400.00 sum_ad(+x)  400.00 sum_r(+x face)   4000.0 | thickness 2 vox, level0 ray opacity 0.809
+x offset 17.5              sum_a  400.00 sum_ad(+x)  400.00 sum_r(+x face)   4000.0 | thickness 2 vox, level0 ray opacity 0.763
+x offset 20.0              sum_a  400.00 sum_ad(+x)  400.00 sum_r(+x face)   4000.0 | thickness 2 vox, level0 ray opacity 0.747
+== P2 cone readings (front probe 60 units in front, cone toward wall, wide 0.577) vs offset; ideal: constant
+offset   0.0 front: rgb 7.65 a 0.77 | back: rgb 0.00 a 0.79
+offset   5.0 front: rgb 7.97 a 0.80 | back: rgb 0.00 a 0.82
+offset  10.0 front: rgb 8.74 a 0.87 | back: rgb 0.00 a 0.92
+offset  15.0 front: rgb 7.90 a 0.79 | back: rgb 0.00 a 0.82
+offset  20.0 front: rgb 7.50 a 0.75 | back: rgb 0.00 a 0.78
+== P3 parallel walls x=-100 (faces +x, D=10) and x=+100 (faces -x, D=10) 200 apart; wall pairs shifted by offset
+offset  0.0 centre: +x cone rgb 6.98 a 0.71 | -x cone rgb 7.56 a 0.77 | behind far wall looking out: rgb 1.27 a 0.13
+  per-level dump at centre column (y=z=0), levels 0..5, lines: x cell, six ad [-x +x -y +y -z +z], red premult of -x/+x faces
+  level 0: occupied cells along x 4, sum ad(+x,-x) 3.978, max 0.994
+  level 1: occupied cells along x 2, sum ad(+x,-x) 2.994, max 1.497
+  level 2: occupied cells along x 2, sum ad(+x,-x) 2.999, max 1.499
+  level 3: occupied cells along x 2, sum ad(+x,-x) 2.999, max 1.499
+  level 4: occupied cells along x 2, sum ad(+x,-x) 2.319, max 1.160
+  level 5: occupied cells along x 1, sum ad(+x,-x) 0.952, max 0.952
+offset  5.0 centre: +x cone rgb 7.70 a 0.78 | -x cone rgb 7.73 a 0.79 | behind far wall looking out: rgb 1.16 a 0.12
+offset 10.0 centre: +x cone rgb 9.26 a 0.93 | -x cone rgb 8.57 a 0.87 | behind far wall looking out: rgb 1.18 a 0.12
+== P4 45-degree wall repeated, translated along its normal by half-voxel steps
+normal offset   0.0 front: rgb 6.42 a 0.64 | back: rgb 0.00 a 0.65
+normal offset   3.5 front: rgb 6.48 a 0.65 | back: rgb 0.00 a 0.64
+normal offset   7.0 front: rgb 6.48 a 0.65 | back: rgb 0.00 a 0.62
+normal offset  10.5 front: rgb 6.52 a 0.65 | back: rgb 0.00 a 0.61
+normal offset  14.0 front: rgb 6.58 a 0.66 | back: rgb 0.00 a 0.61
+######## VCT_DIROPAC=1 VCT_INJFRONT=1 VCT_SPLAT=2
+== P1 wall (x=off, 400x400 = 1.00 expected sum_a 400 voxel areas) translated in x through a full voxel in 2.5-unit steps
+x offset 0.0               sum_a  400.00 sum_ad(+x)  640.62 sum_r(+x face)   4000.0 | thickness 2 vox, level0 ray opacity 0.949
+x offset 2.5               sum_a  400.00 sum_ad(+x)  627.98 sum_r(+x face)   4000.0 | thickness 2 vox, level0 ray opacity 0.949
+x offset 5.0               sum_a  400.00 sum_ad(+x)  588.36 sum_r(+x face)   4000.0 | thickness 2 vox, level0 ray opacity 0.949
+x offset 7.5               sum_a  400.00 sum_ad(+x)  516.40 sum_r(+x face)   4000.0 | thickness 2 vox, level0 ray opacity 0.949
+x offset 10.0              sum_a  399.41 sum_ad(+x)  402.38 sum_r(+x face)   3839.2 | thickness 1 vox, level0 ray opacity 0.949
+x offset 12.5              sum_a  400.00 sum_ad(+x)  516.40 sum_r(+x face)   4000.0 | thickness 2 vox, level0 ray opacity 0.949
+x offset 15.0              sum_a  400.00 sum_ad(+x)  588.36 sum_r(+x face)   4000.0 | thickness 2 vox, level0 ray opacity 0.949
+x offset 17.5              sum_a  400.00 sum_ad(+x)  627.98 sum_r(+x face)   4000.0 | thickness 2 vox, level0 ray opacity 0.949
+x offset 20.0              sum_a  400.00 sum_ad(+x)  640.62 sum_r(+x face)   4000.0 | thickness 2 vox, level0 ray opacity 0.949
+== P2 cone readings (front probe 60 units in front, cone toward wall, wide 0.577) vs offset; ideal: constant
+offset   0.0 front: rgb 5.98 a 0.93 | back: rgb 0.00 a 0.94
+offset   5.0 front: rgb 7.11 a 0.91 | back: rgb 0.00 a 0.93
+offset  10.0 front: rgb 8.52 a 0.85 | back: rgb 0.00 a 0.89
+offset  15.0 front: rgb 5.49 a 0.87 | back: rgb 0.00 a 0.90
+offset  20.0 front: rgb 5.57 a 0.87 | back: rgb 0.00 a 0.90
+== P3 parallel walls x=-100 (faces +x, D=10) and x=+100 (faces -x, D=10) 200 apart; wall pairs shifted by offset
+offset  0.0 centre: +x cone rgb 5.39 a 0.84 | -x cone rgb 5.65 a 0.89 | behind far wall looking out: rgb 1.03 a 0.16
+  per-level dump at centre column (y=z=0), levels 0..5, lines: x cell, six ad [-x +x -y +y -z +z], red premult of -x/+x faces
+  level 0: occupied cells along x 4, sum ad(+x,-x) 6.200, max 1.550
+  level 1: occupied cells along x 2, sum ad(+x,-x) 3.799, max 1.900
+  level 2: occupied cells along x 2, sum ad(+x,-x) 3.800, max 1.900
+  level 3: occupied cells along x 2, sum ad(+x,-x) 3.800, max 1.900
+  level 4: occupied cells along x 2, sum ad(+x,-x) 3.032, max 1.516
+  level 5: occupied cells along x 1, sum ad(+x,-x) 1.162, max 1.162
+offset  5.0 centre: +x cone rgb 5.50 a 0.87 | -x cone rgb 6.98 a 0.87 | behind far wall looking out: rgb 0.86 a 0.14
+offset 10.0 centre: +x cone rgb 8.94 a 0.90 | -x cone rgb 8.31 a 0.85 | behind far wall looking out: rgb 1.12 a 0.11
+== P4 45-degree wall repeated, translated along its normal by half-voxel steps
+normal offset   0.0 front: rgb 6.25 a 0.78 | back: rgb 0.00 a 0.78
+normal offset   3.5 front: rgb 6.46 a 0.79 | back: rgb 0.00 a 0.78
+normal offset   7.0 front: rgb 6.80 a 0.80 | back: rgb 0.00 a 0.77
+normal offset  10.5 front: rgb 6.76 a 0.80 | back: rgb 0.00 a 0.76
+normal offset  14.0 front: rgb 6.31 a 0.80 | back: rgb 0.00 a 0.76

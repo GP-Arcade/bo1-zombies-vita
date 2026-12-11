@@ -1,0 +1,4 @@
+{'primary lights (com world)': 90, 'light regions': 90, 'static model insts': 3326, 'static model draw instances': 3326}
+inline image pixel blobs: 1249 total 6.5 MB
+world vertices 471280 with non-white vertex colour: 1.7% | mean rgb of those [196. 121. 243.]
+materials 812 e.g. ['*109_178n(wc/eb_art_ceiling_metal01:wc/glo_dec_dest_paintchip_01)', '*24n_136n_103(wc/eb_art_ceiling_plaster01:wc/decal_concrete_crack02:wc/decal_grime_drip)', '*24n_136n_21(wc/eb_art_ceiling_plaster01:wc/decal_concrete_crack02:wc/decal_burntstain_01)']

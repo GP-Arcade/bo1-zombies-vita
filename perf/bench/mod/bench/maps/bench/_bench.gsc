@@ -202,6 +202,11 @@ bench_main()
 		bench_fxhw( player, t0 );
 		return;
 	}
+	if ( GetDvar( #"bench_plan" ) == "lighthw" )
+	{
+		bench_lighthw( player, t0 );
+		return;
+	}
 	if ( GetDvar( #"bench_plan" ) == "cullhw" )
 	{
 		bench_cullhw( player, t0 );
@@ -260,8 +265,8 @@ bench_finish( player )
 // the value that was really in force); the engine switches every 5 s window and logs BO1_ABTEST with the commands,
 // so the analyzer can tell lever and side of every window without any marker. At the end of a block the A/B stops
 // and the dvar is set back to A. Blocks: idle (GPU-bound) then, once the horde is at full size, the CPU-bound horde.
-// r_vita_shadows was tried here and removed: no shadow map is ever created on Kino (no "gxm: shadow map" line in any
-// Vita or Vita3K log, nothing in the shadow-map debug view), so it has nothing to switch.
+// r_vita_shadows was tried here and removed: with HD MODE off no shadow map is created on Kino (no "gxm: shadow map"
+// line in any of these runs), so it has nothing to switch. With HD MODE on it does (bench_plan lighthw).
 // Only dvars the engine reads every frame belong here (METHODOLOGY.md, EXPERIMENT_CATALOG.md).
 
 bench_lever_block( player, dvar, a, b, secs )
@@ -457,6 +462,23 @@ bench_cull( player, t0 )
 		// Ascension's draw load by source (measurement switches) and the candidate levers
 		steps_s = "base#r_drawWorld 0#r_drawSModels 0#r_drawXModels 0#r_drawBModels 0#fx_draw 0#fxthin 199#fxthin 1#fxthin 2#r_zfar 3000#r_zfar 2000#r_zfar 1500#r_lodBiasRigid 1000#r_lodBiasRigid 5000#r_lodScaleRigid 32#base";
 	}
+	if ( steps_s == "lightscan" )
+	{
+		// lighting investigation (2026-12-09): the world-batching and lightmap switches the renderer reads every frame
+		// (r_vita_lmbake and bo1_vita_lmmips are read at the map's start: whole-run levers, not steps)
+		steps_s = "base#r_vita_worldsort 0#r_vita_worldsortbig 0#r_vita_worldmergekey 1#r_vita_worldmergekey 0#r_vita_lmprefetch 0#r_vita_fastlmap 1#r_lightMap 2#base";
+	}
+	if ( steps_s == "lmshots" )
+	{
+		// a whole-run lightmap lever (r_vita_lmbake 0, bo1_vita_lmmips 1 on the command line): the views twice, plus
+		// the half-precision path, which only exists while the lightmaps are not baked
+		steps_s = "base#r_vita_fastlmap 1#base";
+	}
+	if ( steps_s == "hdscan" )
+	{
+		// HD MODE (+set r_vita_quality 1): each HD feature off in turn
+		steps_s = "base#r_vita_shadows 0#r_vita_worldlight 0#r_vita_hdmodels 0#base";
+	}
 	if ( steps_s == "fx" )
 	{
 		steps_s = "base#fx_draw 0#fx_vita_cullsize 1#fx_vita_cullsize 0.5#fx_vita_cullsize 0.25#fx_drawClouds 0#fx_mod_offscreenDraw 0#base";
@@ -535,6 +557,41 @@ bench_cull( player, t0 )
 	SetDvar( "bench_cull_resume", 0 );
 	SetDvar( "bench_cull_undo", "" );
 	SetDvar( "bo1_abtest", "" );
+	bench_finish( player );
+}
+
+
+// ---------------------------------------------------------------------------------------------------------------
+// HD MODE LIGHTING HARDWARE CHECK (bench_plan lighthw, 2026-12-09; perf/LIGHTING.md). Needs HD MODE: the app's command
+// line carries +set r_vita_quality 1 (the BENCH apps start straight into the map, so the menu's HD MODE switch is not
+// used). Each HD feature against its own off value with the engine's in-run A/B: idle (GPU-bound, the world's primary
+// lights add ~30 % world draws in the Vita3K scan), then the full horde, where the shadow map has casters. About 8 min.
+bench_lighthw( player, t0 )
+{
+	bench_say( "BENCHMARK HD LIGHTING: do not touch the controls (about 8 min)" );
+	bench_hold( player, 0, t0 );
+	bench_log( "lighthw r_vita_quality " + GetDvar( #"r_vita_quality" ) + " worldlight " + GetDvar( #"r_vita_worldlight" ) + " shadows " + GetDvar( #"r_vita_shadows" ) + " hdmodels " + GetDvar( #"r_vita_hdmodels" ) );
+
+	bench_say( "HD LIGHTING: idle" );
+	flag_clear( "spawn_zombies" );
+	bench_kill_zombies();
+	bench_hold( player, 0, GetTime() + 5000 );
+	bench_lever_block( player, "r_vita_worldlight", "1", "0", 60 );
+	bench_lever_block( player, "r_vita_shadows", "1", "0", 40 );
+	bench_lever_block( player, "r_vita_hdmodels", "1", "0", 40 );
+
+	bench_say( "HD LIGHTING: horde" );
+	flag_set( "spawn_zombies" );
+	level thread bench_goto_round( 15 );
+	t_end = GetTime() + 120000;
+	while ( bench_zombie_count() < 22 && GetTime() < t_end )
+	{
+		bench_hold( player, 0, GetTime() + 1000 );
+	}
+	bench_hold( player, 0, GetTime() + 10000 );
+	bench_lever_block( player, "r_vita_shadows", "1", "0", 60 );
+	bench_lever_block( player, "r_vita_worldlight", "1", "0", 60 );
+
 	bench_finish( player );
 }
 
