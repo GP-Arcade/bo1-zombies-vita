@@ -207,6 +207,11 @@ bench_main()
 		bench_cullhw( player, t0 );
 		return;
 	}
+	if ( GetDvar( #"bench_plan" ) == "optall" )
+	{
+		bench_optall( player, t0 );
+		return;
+	}
 	bench_say( "BENCHMARK: do not touch the controls (" + ( cycles * 4 + 1 ) + " min)" );
 
 	for ( cycle = 0; cycle < cycles; cycle++ )
@@ -540,6 +545,41 @@ bench_cull( player, t0 )
 
 
 // ---------------------------------------------------------------------------------------------------------------
+// INVISIBLE OPTIMIZATIONS PACKAGE (bench_plan optall, 2026-12-11): one run that times every runtime lever of the
+// "doing less work" brief (INVISIBLE_OPTIMIZATIONS.md) with the engine's in-run A/B. The between-run part (the exact
+// server fast paths) is the app's command line: app OPT0 has them off, app OPT1 on. Idle (GPU-bound): mid-scene flush
+// 128 / 0, then effects drawn / not drawn (the effects' GPU share; not a setting to keep). Full horde (CPU-bound):
+// far-zombie run-animation rate (bo1_mod_ailod 0 / 1), effects drawn / not drawn, effects processed / not
+// (fx_enable: the CPU share the effects thinning mods go after). About 8 minutes.
+bench_optall( player, t0 )
+{
+	bench_say( "BENCHMARK OPT: do not touch the controls (about 8 min)" );
+	bench_hold( player, 0, t0 );
+
+	bench_say( "OPT: idle" );
+	flag_clear( "spawn_zombies" );
+	bench_kill_zombies();
+	bench_hold( player, 0, GetTime() + 5000 );
+	bench_lever_block( player, "r_vita_midflush", "128", "0", 50 );
+	bench_lever_block( player, "fx_draw", "1", "0", 40 );
+
+	bench_say( "OPT: horde" );
+	flag_set( "spawn_zombies" );
+	level thread bench_goto_round( 15 );
+	t_end = GetTime() + 120000;
+	while ( bench_zombie_count() < 22 && GetTime() < t_end )
+	{
+		bench_hold( player, 0, GetTime() + 1000 );
+	}
+	bench_hold( player, 0, GetTime() + 10000 );
+	bench_lever_block( player, "bo1_mod_ailod", "0", "1", 60 );
+	bench_lever_block( player, "fx_draw", "1", "0", 40 );
+	bench_lever_block( player, "fx_enable", "1", "0", 40 );
+
+	bench_finish( player );
+}
+
+
 // CULLING HARDWARE CHECK (bench_plan cullhw, 2026-12-09): the two levers the Vita3K culling scan ranked first, timed on
 // the Vita with the engine's in-run A/B (bench_lever_block, the same as bench_plan levers). Spawn view, no zombies:
 // render distance <yours> / 1500 and <yours> / 1000 (fewer draws: predicted -1.5 to -2.5 ms in this GPU-bound view),
