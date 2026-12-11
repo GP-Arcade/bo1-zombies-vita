@@ -32,6 +32,8 @@ static int F_AOSELF = 0; /* VCT_AOSELF=1: AO ignores the originating surface's o
 static float K_AOLAMBDA = 0.0f; /* VCT_AOLAMBDA=l: AO distance weight 1/(1+l*t/100) (single pass only) */
 static float K_NOFF = 0.9f, K_T0 = 1.0f; /* VCT_NOFF / VCT_T0: probe offset along the normal and first cone step, in voxels (defaults = original) */
 static __thread int K_SKIP = -1;         /* axis whose directional opacity is ignored by the current AO sample (-1 none) */
+static float K_AONOFF = -1.0f, K_AOT0 = -1.0f; /* VCT_AONOFF / VCT_AOT0: AO probe offset / first step in voxels; unset (-1) = AO shares the bounce values (earlier behaviour); set = AO gets its own march (needs VCT_SINGLE=1) */
+static __thread int K_WANTAL = 0;
 static int F_SPOT = 0;   /* VCT_SPOT=1: spot lights take no cone term (the primary mask already holds cone and falloff) */
 static float bb[6];
 static int ntri, nlight;
@@ -269,8 +271,8 @@ static void sample_level(int l, const float *q, const float *dd, float *a, float
 
 static __thread float K_LOCAL = 0; static float K_AOR = 160.0f;
 static __thread float K_SP[3], K_SN[3]; static __thread int K_SAX = -1;   /* originating surface point, normal, dominant axis */
-static float cone(const float *o, const float *d, float tanHalf, float maxd, float *out) {
-    float C[3] = {0, 0, 0}, A = 0, AL = 0; float t = K_T0 * vox;
+static float cone_t(const float *o, const float *d, float tanHalf, float maxd, float *out, float t0v) {
+    float C[3] = {0, 0, 0}, A = 0, AL = 0; float t = t0v * vox;
     while (t < maxd && A < 0.97f) {
         float diam = fmaxf(vox, 2.0f * tanHalf * t);
         float lf = log2f(diam / vox); if (lf > nlv - 1) lf = (float)(nlv - 1);
@@ -283,7 +285,7 @@ static float cone(const float *o, const float *d, float tanHalf, float maxd, flo
         float step = 0.55f * diam, vl = vox * (float)(1 << (int)floorf(lf + 0.5f));
         if (a > 1e-6f) {
             float ac = fminf(a, 0.999f), ap = 1.0f - powf(1.0f - ac, step / vl);          /* VCT+: opacity per step */
-            if (F_SINGLE && t <= K_AOR) {
+            if (K_WANTAL && t <= K_AOR) {
                 float al = ap;
                 if (F_AOSELF && K_SAX >= 0) {   /* near the originating plane: opacity of that plane's own axis does not occlude */
                     float h = (q[0] - K_SP[0]) * K_SN[0] + (q[1] - K_SP[1]) * K_SN[1] + (q[2] - K_SP[2]) * K_SN[2];
@@ -304,8 +306,10 @@ static float cone(const float *o, const float *d, float tanHalf, float maxd, flo
     out[0] = C[0]; out[1] = C[1]; out[2] = C[2]; K_LOCAL = AL; return A;
 }
 
+static float cone(const float *o, const float *d, float tanHalf, float maxd, float *out) { return cone_t(o, d, tanHalf, maxd, out, K_T0); }
 static float aorange = 160.0f;
 static void gather(float maxd) {
+    int sepAO = F_SINGLE && (K_AONOFF >= 0 || K_AOT0 >= 0);
     const float cw[6] = {0.25f, 0.15f, 0.15f, 0.15f, 0.15f, 0.15f};
     const float th = 0.577f;
     for (int k = 0; k < npg; k++) {
@@ -321,6 +325,7 @@ static void gather(float maxd) {
             float t2[3] = {nn[1] * t1[2] - nn[2] * t1[1], nn[2] * t1[0] - nn[0] * t1[2], nn[0] * t1[1] - nn[1] * t1[0]};
             float acc[3] = {0, 0, 0}; float aoacc = 0;
             float o3[3] = {p[0] + nn[0] * vox * K_NOFF, p[1] + nn[1] * vox * K_NOFF, p[2] + nn[2] * vox * K_NOFF};
+            float aon = K_AONOFF >= 0 ? K_AONOFF : K_NOFF; float oa[3] = {p[0] + nn[0] * vox * aon, p[1] + nn[1] * vox * aon, p[2] + nn[2] * vox * aon};
             for (int j = 0; j < 3; j++) { K_SP[j] = p[j]; K_SN[j] = nn[j]; }
             K_SAX = fabsf(nn[0]) >= fabsf(nn[1]) && fabsf(nn[0]) >= fabsf(nn[2]) ? 0 : fabsf(nn[1]) >= fabsf(nn[2]) ? 1 : 2;
             for (int c = 0; c < 6; c++) {
@@ -330,9 +335,10 @@ static void gather(float maxd) {
                     float ang = (c - 1) * 2.0f * 3.14159265f / 5.0f, s = 0.8660254f, cc = 0.5f;           /* 60 degrees off the normal */
                     for (int j = 0; j < 3; j++) d[j] = cc * nn[j] + s * (cosf(ang) * t1[j] + sinf(ang) * t2[j]);
                 }
-                float r[3]; cone(o3, d, th, maxd, r);
-                if (F_SINGLE) aoacc += cw[c] * K_LOCAL;
-                else { float ao3[3]; float Aao = cone(o3, d, th, aorange, ao3); aoacc += cw[c] * Aao; }
+                float r[3]; K_WANTAL = F_SINGLE && !sepAO; cone_t(o3, d, th, maxd, r, K_T0); K_WANTAL = 0;
+                if (F_SINGLE && !sepAO) aoacc += cw[c] * K_LOCAL;
+                else if (F_SINGLE) { float ao3[3]; K_WANTAL = 1; cone_t(oa, d, th, aorange, ao3, K_AOT0 >= 0 ? K_AOT0 : K_T0); K_WANTAL = 0; aoacc += cw[c] * K_LOCAL; }
+                else { float ao3[3]; float Aao = cone_t(o3, d, th, aorange, ao3, K_T0); aoacc += cw[c] * Aao; }
                 for (int j = 0; j < 3; j++) acc[j] += cw[c] * r[j];
             }
             for (int j = 0; j < 3; j++) P->B[o * 3 + j] = acc[j];
@@ -350,6 +356,8 @@ int main(int argc, char **argv) {
     if (getenv("VCT_AOSELF")) F_AOSELF = atoi(getenv("VCT_AOSELF"));
     if (getenv("VCT_AOLAMBDA")) K_AOLAMBDA = atof(getenv("VCT_AOLAMBDA"));
     if (getenv("VCT_NOFF")) K_NOFF = atof(getenv("VCT_NOFF"));
+    if (getenv("VCT_AONOFF")) K_AONOFF = atof(getenv("VCT_AONOFF"));
+    if (getenv("VCT_AOT0")) K_AOT0 = atof(getenv("VCT_AOT0"));
     if (getenv("VCT_T0")) K_T0 = atof(getenv("VCT_T0"));
     if (getenv("VCT_SPOT")) F_SPOT = atoi(getenv("VCT_SPOT"));
     float albedo = argc > 4 ? atof(argv[4]) : 0.4f, maxd = argc > 5 ? atof(argv[5]) : 1500.f;
