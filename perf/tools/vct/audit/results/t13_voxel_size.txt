@@ -1,0 +1,7 @@
+Kino voxel 30 vs 20, page 0: D identical True | bounce mean 0.0401 (20: 0.0399) corr 0.965 mean|dB| 0.0081 | AO mean 0.372 (20: 0.350) corr 0.948 mean|dAO| 0.056
+Kino voxel 30 vs 20, page 1: D identical True | bounce mean 0.0347 (20: 0.0358) corr 0.968 mean|dB| 0.0071 | AO mean 0.528 (20: 0.517) corr 0.962 mean|dAO| 0.054
+Kino voxel 40 vs 20, page 0: D identical True | bounce mean 0.0390 (20: 0.0399) corr 0.961 mean|dB| 0.0078 | AO mean 0.316 (20: 0.350) corr 0.901 mean|dAO| 0.078
+Kino voxel 40 vs 20, page 1: D identical True | bounce mean 0.0356 (20: 0.0358) corr 0.977 mean|dB| 0.0060 | AO mean 0.455 (20: 0.517) corr 0.941 mean|dAO| 0.088
+synthetic voxel 20: bounce fit H=150: best scale_b (MC = scale * B) = 1.735  [B/MC slope 0.576], correlation 0.940 | H=300: best scale_b (MC = scale * B) = 1.866  [B/MC slope 0.536], correlation 0.937 | AO rmse {'open': 0.01, 'wall': 0.074, 'corner': 0.027}
+synthetic voxel 30: bounce fit H=150: best scale_b (MC = scale * B) = 1.770  [B/MC slope 0.565], correlation 0.801 | H=300: best scale_b (MC = scale * B) = 2.048  [B/MC slope 0.488], correlation 0.839 | AO rmse {'open': 0.0, 'wall': 0.04, 'corner': 0.032}
+synthetic voxel 40: bounce fit H=150: best scale_b (MC = scale * B) = 1.618  [B/MC slope 0.618], correlation 0.892 | H=300: best scale_b (MC = scale * B) = 1.880  [B/MC slope 0.532], correlation 0.969 | AO rmse {'open': 0.0, 'wall': 0.131, 'corner': 0.073}

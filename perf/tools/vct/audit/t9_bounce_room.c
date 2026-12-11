@@ -21,7 +21,7 @@ static int hitwall(const float *p, const float *d, float H) {
 static void run(float H, int litwall, const char *nm, double *sxy, double *sxx, double *sx, double *sy, double *syy, int *cnt, int quiet) {
     ntri = 12; nlight = 0; npg = 1; tris = calloc(12, sizeof(Tri));
     for (int l = 0; l < nlv; l++) { free(lv[l].a); free(lv[l].r); if (lv[l].ad) free(lv[l].ad); lv[l].ad = 0; } nlv = 0;
-    bb[0] = bb[1] = bb[2] = -400; bb[3] = bb[4] = bb[5] = 400; vox = 20;
+    bb[0] = bb[1] = bb[2] = -400; bb[3] = bb[4] = bb[5] = 400; vox = getenv("T_VOX") ? atof(getenv("T_VOX")) : 20;
     float h = H;
     float W[6][4][3] = {
         {{-h,-h,-h},{-h,h,-h},{-h,h,h},{-h,-h,h}}, {{h,-h,-h},{h,h,-h},{h,h,h},{h,-h,h}},
@@ -56,7 +56,7 @@ static void run(float H, int litwall, const char *nm, double *sxy, double *sxx, 
 }
 int main(void) {
     if (getenv("VCT_DIROPAC")) F_DIR = atoi(getenv("VCT_DIROPAC")); if (getenv("VCT_INJFRONT")) F_INJ = atoi(getenv("VCT_INJFRONT")); if (getenv("VCT_SPLAT")) F_SPLAT = atoi(getenv("VCT_SPLAT"));
-    if (getenv("VCT_DBG_NOLERP")) K_DNOLERP = atoi(getenv("VCT_DBG_NOLERP")); if (getenv("VCT_DBG_LODBIAS")) K_DLODBIAS = atof(getenv("VCT_DBG_LODBIAS")); if (getenv("VCT_DBG_FWD")) K_DFWD = atof(getenv("VCT_DBG_FWD")); if (getenv("VCT_DBG_STEPF")) K_DSTEPF = atof(getenv("VCT_DBG_STEPF"));
+    if (getenv("VCT_DBG_NOLERP")) K_DNOLERP = atoi(getenv("VCT_DBG_NOLERP")); if (getenv("VCT_DBG_LODBIAS")) K_DLODBIAS = atof(getenv("VCT_DBG_LODBIAS")); if (getenv("VCT_LODBIAS")) K_DLODBIAS = atof(getenv("VCT_LODBIAS")); if (getenv("VCT_DBG_FWD")) K_DFWD = atof(getenv("VCT_DBG_FWD")); if (getenv("VCT_DBG_STEPF")) K_DSTEPF = atof(getenv("VCT_DBG_STEPF"));
     if (getenv("VCT_NOFF")) K_NOFF = atof(getenv("VCT_NOFF")); if (getenv("VCT_T0")) K_T0 = atof(getenv("VCT_T0"));
     double sxy = 0, sxx = 0, sx = 0, sy = 0, syy = 0; int cnt = 0;
     float Hs[4] = {80, 150, 225, 300}; int onlyH = getenv("T9_H") ? atoi(getenv("T9_H")) : 0; int quiet = getenv("T9_QUIET") != 0;

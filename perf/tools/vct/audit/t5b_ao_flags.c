@@ -17,7 +17,7 @@ static float truth(float px, float py, int wallx, int wally, float R, float H) {
     return (float)hit / n;
 }
 static void build(int wallx, int wally) {
-    bb[0] = bb[1] = -400; bb[2] = -100; bb[3] = bb[4] = 400; bb[5] = 500; vox = 20; nlv = 0; npg = 1; nlight = 0;
+    bb[0] = bb[1] = -400; bb[2] = -100; bb[3] = bb[4] = 400; bb[5] = 500; vox = getenv("T_VOX") ? atof(getenv("T_VOX")) : 20; nlv = 0; npg = 1; nlight = 0;
     int nt = 2 + 2 * wallx + 2 * wally; ntri = nt; tris = calloc(nt, sizeof(Tri)); int k = 0;
     float F[4][3] = {{-400, -400, 0}, {400, -400, 0}, {400, 400, 0}, {-400, 400, 0}}, nz[3] = {0, 0, 1};
     int ix[6] = {0, 1, 2, 0, 2, 3};
@@ -42,7 +42,7 @@ int main(void) {
     if (getenv("VCT_DIROPAC")) F_DIR = atoi(getenv("VCT_DIROPAC"));
     if (getenv("VCT_INJFRONT")) F_INJ = atoi(getenv("VCT_INJFRONT"));
     if (getenv("VCT_AOQ")) { F_AOQ = 1; float az = 0; sscanf(getenv("VCT_AOQ"), "%d,%f,%f,%f,%f,%f", &AOQ_M, &AOQ_TILT, &AOQ_TANR, &AOQ_TANC, &AOQ_WC, &az); AOQ_AZ = az; }
-    if (getenv("VCT_DBG_LODBIAS")) K_DLODBIAS = atof(getenv("VCT_DBG_LODBIAS"));
+    if (getenv("VCT_DBG_LODBIAS")) K_DLODBIAS = atof(getenv("VCT_DBG_LODBIAS")); if (getenv("VCT_LODBIAS")) K_DLODBIAS = atof(getenv("VCT_LODBIAS"));
     if (getenv("VCT_AOGAMMA")) K_AOGAMMA = atof(getenv("VCT_AOGAMMA"));
     if (getenv("VCT_AOSELF")) F_AOSELF = atoi(getenv("VCT_AOSELF"));
     if (getenv("VCT_SPLAT")) F_SPLAT = atoi(getenv("VCT_SPLAT"));

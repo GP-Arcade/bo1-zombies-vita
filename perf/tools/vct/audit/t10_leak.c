@@ -22,7 +22,7 @@ static float rd(float x, float dir, float tanh_) { float o[3] = {x, 0, 0}, d[3] 
 int main(void) {
 #define ENV(n, var, conv) if (getenv(n)) var = conv(getenv(n))
     ENV("VCT_DIROPAC", F_DIR, atoi); ENV("VCT_INJFRONT", F_INJ, atoi); ENV("VCT_SPLAT", F_SPLAT, atoi);
-    ENV("VCT_DBG_LEVEL", K_DFORCE, atoi); ENV("VCT_DBG_NOLERP", K_DNOLERP, atoi); ENV("VCT_DBG_LODBIAS", K_DLODBIAS, atof); ENV("VCT_DBG_STEPF", K_DSTEPF, atof); ENV("VCT_DBG_FWD", K_DFWD, atof); ENV("VCT_DBG_PERP", K_DPERP, atoi);
+    ENV("VCT_DBG_LEVEL", K_DFORCE, atoi); ENV("VCT_LODBIAS", K_DLODBIAS, atof); ENV("VCT_DBG_NOLERP", K_DNOLERP, atoi); ENV("VCT_DBG_LODBIAS", K_DLODBIAS, atof); ENV("VCT_DBG_STEPF", K_DSTEPF, atof); ENV("VCT_DBG_FWD", K_DFWD, atof); ENV("VCT_DBG_PERP", K_DPERP, atoi);
     float bs[7] = {40, 60, 100, 160, 240, 320, 400}; float TH = 0.577f; float tans[2] = {0.577f, 0.2f};
     for (int ti = 0; ti < 2; ti++) for (int hi = 0; hi < 2; hi++) {
         float half = hi ? 100 : 300; build(-1, half);
