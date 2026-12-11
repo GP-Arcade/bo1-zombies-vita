@@ -82,8 +82,8 @@ Hardware facts they rest on (run 1, exp1, PCH-1000): idle and sweep are GPU-boun
 | H6 | GSC polling loops (HUD hints, powerup HUD, debug loop) | script profile: no function above 5 %, polling loops 1-3 % each | patched retail scripts (GSC; Activision files, would need a converter-applied patch) | < 0.5 ms server each; server not the limiter | none | yes (exactness by play) | low priority |
 | H7 | Logging costs CPU | ~20 lines/s even in release | binary patch | negligible: buffered (256 KB, flushed each second) | - | - | **rejected** |
 | H8 | Lower render resolution / LOD | 640 -> 960 = 1.6 % | config (user settings) | small | visible | - | user's choice, not tested |
-| H9 | Zombie shadows cost GPU | - | `r_vita_shadows 0` | none on Kino | - | no shadow map ever created | **rejected for Kino** |
-| H10 | Half-precision lightmap path (`r_vita_fastlmap`) | exp1 | config | none measured | - | - | **rejected** (exp1) |
+| H9 | Zombie shadows cost GPU | - | `r_vita_shadows 0` | none on Kino in default mode | - | no shadow map is created with HD MODE off; with HD MODE on Kino does create one (512x1024, LIGHTING.md) | **rejected for default mode**; HD MODE: app BOZB00051 |
+| H10 | Half-precision lightmap path (`r_vita_fastlmap`) | exp1 | config | none measured | - | dead code while `r_vita_lmbake` (default 1) is on: exp1 compared two identical programs (LIGHTING.md) | **rejected** (exp1) |
 
 ## 5. Performance dvars in force (dvar dump, Vita3K, user settings, 2026-12-08)
 
