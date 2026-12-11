@@ -1,0 +1,11 @@
+dir cos percentiles 5/25/50/75/95: [-0.99 -0.95 -0.87 -0.7  -0.1 ] | fraction with cos > cosout: 0.010 | mean mask cos>cosout 0.046 vs cos<=cosout 0.250
+-dir cos percentiles 5/25/50/75/95: [0.1  0.7  0.87 0.95 0.99] | fraction with cos > cosout: 0.685 | mean mask cos>cosout 0.344 vs cos<=cosout 0.039
+unique cosout values [0.5  0.51 0.57 0.58 0.64 0.71 0.77 0.83] cosin [0.62 0.63 0.68 0.73 0.78 0.82 0.83 0.88]
+mask>0 fraction 0.425, mean 0.248
+mask by facing: facing light (n.L>0.2) mean 0.282 | back-facing mean 0.144
+--- with the corrected axis (-dir)
+outside cone (0)   n= 16432  mask>0.02 on 13.0%  mean mask 0.039
+edge band          n=  8098  mask>0.02 on 49.4%  mean mask 0.242
+core (1)           n= 27553  mask>0.02 on 58.1%  mean mask 0.374
+corr(mask, cone) in edge band: 0.066 (n=8098)
+core: mean mask by dist/radius quartile [0.593, 0.453, 0.395, 0.329]

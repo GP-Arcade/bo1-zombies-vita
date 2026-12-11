@@ -1,0 +1,6 @@
+page 0 (512x1024): covered 237095 (45.2%): centre inside a triangle 118577 (22.6% of page), only within 0.8 texel 118518 (22.6% of page)
+   texels touched by >=2 different surfaces: 9737 (4.1% of covered); of those world positions >200 units apart: 112; opposed normals (dot<0): 118
+   extension-only texels with >=2 surfaces: 3890, of which >200 units apart: 37 (0.0% of extension texels)
+page 1 (512x512): covered 150270 (57.3%): centre inside a triangle 115859 (44.2% of page), only within 0.8 texel 34411 (13.1% of page)
+   texels touched by >=2 different surfaces: 18102 (12.0% of covered); of those world positions >200 units apart: 219; opposed normals (dot<0): 78
+   extension-only texels with >=2 surfaces: 2800, of which >200 units apart: 35 (0.1% of extension texels)

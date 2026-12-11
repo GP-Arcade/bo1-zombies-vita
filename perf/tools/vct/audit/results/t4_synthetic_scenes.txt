@@ -1,0 +1,25 @@
+== A thin wall (x=0, 0 thick, emits toward +x, albedo 1, D=10 red). Expected: front sees ~red, back sees 0
+front probe x=+40, cone -x          d<=100: rgb(4.82 0.00 0.00) a=0.48  d<=200: rgb(4.95 0.00 0.00) a=0.49  d<=300: rgb(4.96 0.00 0.00) a=0.50  d<=400: rgb(4.98 0.00 0.00) a=0.50  d<=500: rgb(4.98 0.00 0.00) a=0.50  d<=600: rgb(4.98 0.00 0.00) a=0.50
+BACK probe x=-40, cone +x           d<=100: rgb(0.00 0.00 0.00) a=0.28  d<=200: rgb(0.00 0.00 0.00) a=0.30  d<=300: rgb(0.00 0.00 0.00) a=0.31  d<=400: rgb(0.00 0.00 0.00) a=0.31  d<=500: rgb(0.00 0.00 0.00) a=0.31  d<=600: rgb(0.00 0.00 0.00) a=0.31
+BACK probe, narrow cone (0.1)       d<=100: rgb(0.00 0.00 0.00) a=0.76  d<=200: rgb(0.00 0.00 0.00) a=0.76  d<=300: rgb(0.00 0.00 0.00) a=0.76  d<=400: rgb(0.00 0.00 0.00) a=0.76  d<=500: rgb(0.00 0.00 0.00) a=0.76  d<=600: rgb(0.00 0.00 0.00) a=0.76
+== A2 wall voxel read at every mip level (point on the wall, face +x faces looking back)
+level 0 (cell   20): alpha 0.904  premultiplied red 9.040
+level 1 (cell   40): alpha 0.339  premultiplied red 3.391
+level 2 (cell   80): alpha 0.150  premultiplied red 1.504
+level 3 (cell  160): alpha 0.113  premultiplied red 1.128
+level 4 (cell  320): alpha 0.039  premultiplied red 0.395
+level 5 (cell  640): alpha 0.014  premultiplied red 0.143
+level 0 at x=-10 (empty side voxel): alpha 0.000 red 0.000
+== D directional opacity (same wall). Face-on cone along x vs edge-on cone along y at x offset 0, 10, 30
+face-on (through the wall)          d<=100: rgb(0.00 0.00 0.00) a=0.74  d<=200: rgb(0.00 0.00 0.00) a=0.75  d<=300: rgb(0.00 0.00 0.00) a=0.75  d<=400: rgb(0.00 0.00 0.00) a=0.75  d<=500: rgb(0.00 0.00 0.00) a=0.75  d<=600: rgb(0.00 0.00 0.00) a=0.75
+edge-on along y, x offset 0         d<=100: rgb(0.00 0.00 0.00) a=0.49  d<=200: rgb(0.00 0.00 0.00) a=0.88  d<=300: rgb(0.00 0.00 0.00) a=0.93  d<=400: rgb(0.00 0.00 0.00) a=0.95  d<=500: rgb(0.00 0.00 0.00) a=0.95  d<=600: rgb(0.00 0.00 0.00) a=0.96
+edge-on along y, x offset 10        d<=100: rgb(0.00 0.00 0.00) a=0.91  d<=200: rgb(0.00 0.00 0.00) a=0.99  d<=300: rgb(0.00 0.00 0.00) a=0.99  d<=400: rgb(0.00 0.00 0.00) a=0.99  d<=500: rgb(0.00 0.00 0.00) a=0.99  d<=600: rgb(0.00 0.00 0.00) a=0.99
+edge-on along y, x offset 30        d<=100: rgb(0.00 0.00 0.00) a=0.00  d<=200: rgb(0.00 0.00 0.00) a=0.45  d<=300: rgb(0.00 0.00 0.00) a=0.79  d<=400: rgb(0.00 0.00 0.00) a=0.86  d<=500: rgb(0.00 0.00 0.00) a=0.89  d<=600: rgb(0.00 0.00 0.00) a=0.91
+== B red wall (x=+200 faces -x) and green wall (x=-200 faces +x). Expected: +x cone pure red, -x cone pure green
+cone +x wide (0.577)                d<=100: rgb(0.15 0.00 0.00) a=0.02  d<=200: rgb(0.75 0.00 0.00) a=0.07  d<=300: rgb(0.90 0.00 0.00) a=0.09  d<=400: rgb(0.93 0.00 0.00) a=0.09  d<=500: rgb(0.93 0.00 0.00) a=0.09  d<=600: rgb(0.93 0.00 0.00) a=0.09
+cone -x wide (0.577)                d<=100: rgb(0.00 0.15 0.00) a=0.02  d<=200: rgb(0.00 0.75 0.00) a=0.08  d<=300: rgb(0.00 0.98 0.00) a=0.10  d<=400: rgb(0.00 1.11 0.00) a=0.11  d<=500: rgb(0.00 1.11 0.00) a=0.11  d<=600: rgb(0.00 1.11 0.00) a=0.11
+cone +y (sees only the wall edges)  d<=100: rgb(0.00 0.00 0.00) a=0.00  d<=200: rgb(0.00 0.00 0.00) a=0.00  d<=300: rgb(0.00 0.00 0.00) a=0.01  d<=400: rgb(0.00 0.00 0.00) a=0.02  d<=500: rgb(0.00 0.00 0.00) a=0.02  d<=600: rgb(0.00 0.00 0.00) a=0.02
+cone diagonal +x+y wide             d<=100: rgb(0.05 0.00 0.00) a=0.01  d<=200: rgb(0.27 0.00 0.00) a=0.05  d<=300: rgb(0.38 0.00 0.00) a=0.08  d<=400: rgb(0.41 0.00 0.00) a=0.08  d<=500: rgb(0.41 0.00 0.00) a=0.08  d<=600: rgb(0.41 0.00 0.00) a=0.08
+== C 45-degree wall (D=10, albedo 1). Cone along -normal from distance 60 vs the axis-aligned wall in A: ideal reading identical
+front probe, cone -n                d<=100: rgb(0.72 0.00 0.00) a=0.14  d<=200: rgb(0.84 0.00 0.00) a=0.17  d<=300: rgb(0.87 0.00 0.00) a=0.17  d<=400: rgb(0.89 0.00 0.00) a=0.18  d<=500: rgb(0.89 0.00 0.00) a=0.18  d<=600: rgb(0.89 0.00 0.00) a=0.18
+BACK probe, cone +n                 d<=100: rgb(0.00 0.00 0.00) a=0.14  d<=200: rgb(0.00 0.00 0.00) a=0.17  d<=300: rgb(0.00 0.00 0.00) a=0.17  d<=400: rgb(0.00 0.00 0.00) a=0.18  d<=500: rgb(0.00 0.00 0.00) a=0.18  d<=600: rgb(0.00 0.00 0.00) a=0.18

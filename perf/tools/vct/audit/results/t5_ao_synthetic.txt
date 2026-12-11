@@ -1,0 +1,17 @@
+== open floor: truth occlusion 0 (anything above 0 is the floor occluding itself)
+open floor                         noff 0.90 t0 1.00 single 0 lambda 0.0 |  x=200: AO-occl 0.17 (truth 0.00)  x=100: AO-occl 0.17 (truth 0.00)  x=-100: AO-occl 0.17 (truth 0.00)
+open floor                         noff 0.50 t0 0.25 single 0 lambda 0.0 |  x=200: AO-occl 0.80 (truth 0.00)  x=100: AO-occl 0.75 (truth 0.00)  x=-100: AO-occl 0.75 (truth 0.00)
+open floor                         noff 0.50 t0 0.50 single 0 lambda 0.0 |  x=200: AO-occl 0.64 (truth 0.00)  x=100: AO-occl 0.61 (truth 0.00)  x=-100: AO-occl 0.61 (truth 0.00)
+open floor                         noff 0.75 t0 0.25 single 0 lambda 0.0 |  x=200: AO-occl 0.56 (truth 0.00)  x=100: AO-occl 0.53 (truth 0.00)  x=-100: AO-occl 0.53 (truth 0.00)
+== floor next to a wall at x=0, distance x, range 160
+wall                               noff 0.90 t0 1.00 single 0 lambda 0.0 |  x= 10: AO-occl 0.61 (truth 0.46)  x= 30: AO-occl 0.49 (truth 0.38)  x= 60: AO-occl 0.31 (truth 0.27)  x=100: AO-occl 0.23 (truth 0.13)  x=150: AO-occl 0.19 (truth 0.01)
+wall                               noff 0.50 t0 0.25 single 0 lambda 0.0 |  x= 10: AO-occl 0.97 (truth 0.46)  x= 30: AO-occl 0.88 (truth 0.38)  x= 60: AO-occl 0.82 (truth 0.27)  x=100: AO-occl 0.79 (truth 0.13)  x=150: AO-occl 0.80 (truth 0.01)
+wall                               noff 0.50 t0 0.50 single 0 lambda 0.0 |  x= 10: AO-occl 0.92 (truth 0.46)  x= 30: AO-occl 0.79 (truth 0.38)  x= 60: AO-occl 0.70 (truth 0.27)  x=100: AO-occl 0.66 (truth 0.13)  x=150: AO-occl 0.65 (truth 0.01)
+wall                               noff 0.75 t0 0.25 single 0 lambda 0.0 |  x= 10: AO-occl 0.93 (truth 0.46)  x= 30: AO-occl 0.73 (truth 0.38)  x= 60: AO-occl 0.63 (truth 0.27)  x=100: AO-occl 0.58 (truth 0.13)  x=150: AO-occl 0.57 (truth 0.01)
+wall, distance weighting           noff 0.50 t0 0.25 single 1 lambda 1.0 |  x= 10: AO-occl 0.94 (truth 0.46)  x= 30: AO-occl 0.82 (truth 0.38)  x= 60: AO-occl 0.76 (truth 0.27)  x=100: AO-occl 0.74 (truth 0.13)  x=150: AO-occl 0.75 (truth 0.01)
+wall, distance weighting x3        noff 0.50 t0 0.25 single 1 lambda 3.0 |  x= 10: AO-occl 0.88 (truth 0.46)  x= 30: AO-occl 0.74 (truth 0.38)  x= 60: AO-occl 0.68 (truth 0.27)  x=100: AO-occl 0.67 (truth 0.13)  x=150: AO-occl 0.68 (truth 0.01)
+== corner: probe at x=30, distance y from the second wall
+corner                             noff 0.90 t0 1.00 single 0 lambda 0.0 |  x= 30: AO-occl 0.78 (truth 0.67)  x= 30: AO-occl 0.70 (truth 0.62)  x= 30: AO-occl 0.58 (truth 0.55)  x= 30: AO-occl 0.53 (truth 0.47)  x= 30: AO-occl 0.50 (truth 0.39)
+corner                             noff 0.50 t0 0.25 single 0 lambda 0.0 |  x= 30: AO-occl 0.98 (truth 0.67)  x= 30: AO-occl 0.92 (truth 0.62)  x= 30: AO-occl 0.88 (truth 0.55)  x= 30: AO-occl 0.87 (truth 0.47)  x= 30: AO-occl 0.87 (truth 0.39)
+corner                             noff 0.50 t0 0.50 single 0 lambda 0.0 |  x= 30: AO-occl 0.95 (truth 0.67)  x= 30: AO-occl 0.88 (truth 0.62)  x= 30: AO-occl 0.82 (truth 0.55)  x= 30: AO-occl 0.80 (truth 0.47)  x= 30: AO-occl 0.79 (truth 0.39)
+corner                             noff 0.75 t0 0.25 single 0 lambda 0.0 |  x= 30: AO-occl 0.96 (truth 0.67)  x= 30: AO-occl 0.84 (truth 0.62)  x= 30: AO-occl 0.77 (truth 0.55)  x= 30: AO-occl 0.74 (truth 0.47)  x= 30: AO-occl 0.73 (truth 0.39)
