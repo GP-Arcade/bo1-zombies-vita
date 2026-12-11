@@ -1,6 +1,6 @@
 # Project state
 
-Updated 2026-12-08.
+Updated 2026-12-09 (lighting investigation added; earlier sections as of 2026-12-08).
 
 ## Builds
 
@@ -24,6 +24,7 @@ Directory `perf/`:
   differences from play, resolution / GPU question)
 - `PERFORMANCE_BASELINE.md`: run 1 (2026-12-08)
 - `OPTIMIZATION_HISTORY.md`: experiments 1 and 2, the investigation, and their status
+- `LIGHTING.md`: the lighting pipeline, what is baked, renderer lightmap options, precombined-lighting feasibility
 - `EXPERIMENT_CATALOG.md`: every experiment, what it changes, Vita3K evidence, ranked hypotheses, the v2 package
 - `captures/`: one dated folder per hardware capture
 - `tools/`: `setup_toolchain.sh`, `setup_vita3k.sh`, `verify_toolchain.sh`, `vita3k_smoke.sh`, `vita3k_gamedata.sh`,
@@ -34,6 +35,15 @@ Directory `perf/`:
 Verified in the cloud on 2026-12-08: the SDK compiles and links a minimal vitaGL app (stock and speedhack builds) into a VPK;
 the BENCH VPK builds byte-identically on repeat; the analyzer parses a synthetic log made from the eboot's own
 format strings; Vita3K installs and boots the release and BENCH VPKs up to the game-data load.
+
+## Lighting (2026-12-09, `perf/LIGHTING.md`)
+
+- Default mode already draws the world with one precomputed lightmap read a pixel (`r_vita_lmbake`, default on,
+  running on the Vita). No lighting lever is left there, and pixel work is not the frame limiter.
+- `r_vita_quality` = HD MODE, set only by relaunch. All hardware benchmarks so far ran with HD MODE off.
+- HD MODE: static primary lights baked and cached in `main/vitalight/<map>.baked`; Kino creates a shadow map; world
+  lights cost ~31 % more draws (Vita3K). Optional hardware app BO1Z BENCH LIGHT (BOZB00051, `perf_hl.log`).
+- Precombined lighting (diffuse or vertex colours): not feasible (measured on the Kino zone).
 
 ## Next
 
