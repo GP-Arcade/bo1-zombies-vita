@@ -1,0 +1,21 @@
+== VCT_SPOT=0 (omni/sun identical in both)
+type sun : assigned texels 37188, lit 17591 (47.3%), lit with mask 0: 989 | D luminance p10 5.653 p50 23.252 p90 23.252 max 23.252 mean 18.245
+   texels with mask>0 but no light assigned: 427
+type spot: assigned texels 56830, lit 71 (0.1%), lit with mask 0: 6 | D luminance p10 0.031 p50 0.337 p90 9.560 max 14.510 mean 2.634
+   spot geometry (-dir axis): core(cos>=cosin) 0 texels 0.0% energy | edge 0 0.0% | outside cosout 71 100.0%
+type omni: assigned texels 22575, lit 9349 (41.4%), lit with mask 0: 558 | D luminance p10 0.817 p50 4.115 p90 11.288 max 27.300 mean 5.096
+   omni distance/radius: <0.5 2956 texels 32.9% energy | <1 5613 61.4% | >=1 780 5.7%
+== VCT_SPOT=1 (omni/sun identical in both)
+type sun : assigned texels 37188, lit 17591 (47.3%), lit with mask 0: 989 | D luminance p10 5.653 p50 23.252 p90 23.252 max 23.252 mean 18.245
+   texels with mask>0 but no light assigned: 427
+type spot: assigned texels 56830, lit 17427 (30.7%), lit with mask 0: 1302 | D luminance p10 0.685 p50 4.734 p90 13.610 max 20.000 mean 5.991
+   spot geometry (-dir axis): core(cos>=cosin) 13048 texels 78.7% energy | edge 2749 16.9% | outside cosout 1630 4.3%
+type omni: assigned texels 22575, lit 9349 (41.4%), lit with mask 0: 558 | D luminance p10 0.817 p50 4.115 p90 11.288 max 27.300 mean 5.096
+   omni distance/radius: <0.5 2956 texels 32.9% energy | <1 5613 61.4% | >=1 780 5.7%
+== VCT_SPOT=1 VCT_SPOTCUT=1
+type sun : assigned texels 37188, lit 17591 (47.3%), lit with mask 0: 989 | D luminance p10 5.653 p50 23.252 p90 23.252 max 23.252 mean 18.245
+   texels with mask>0 but no light assigned: 427
+type spot: assigned texels 56830, lit 15797 (27.8%), lit with mask 0: 966 | D luminance p10 0.834 p50 5.124 p90 14.429 max 20.000 mean 6.322
+   spot geometry (-dir axis): core(cos>=cosin) 13048 texels 82.3% energy | edge 2749 17.7% | outside cosout 0 0.0%
+type omni: assigned texels 22575, lit 9349 (41.4%), lit with mask 0: 558 | D luminance p10 0.817 p50 4.115 p90 11.288 max 27.300 mean 5.096
+   omni distance/radius: <0.5 2956 texels 32.9% energy | <1 5613 61.4% | >=1 780 5.7%

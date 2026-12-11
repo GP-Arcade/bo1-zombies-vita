@@ -34,6 +34,8 @@ static float K_NOFF = 0.9f, K_T0 = 1.0f; /* VCT_NOFF / VCT_T0: probe offset alon
 static __thread int K_SKIP = -1;         /* axis whose directional opacity is ignored by the current AO sample (-1 none) */
 static float K_AONOFF = -1.0f, K_AOT0 = -1.0f; /* VCT_AONOFF / VCT_AOT0: AO probe offset / first step in voxels; unset (-1) = AO shares the bounce values (earlier behaviour); set = AO gets its own march (needs VCT_SINGLE=1) */
 static __thread int K_WANTAL = 0;
+static float K_TSCALE[4] = {1, 1, 1, 1}; /* VCT_TYPE_SCALE=sun,spot,omni: per-type multiplier on the direct term D (default 1,1,1). The HD-vs-D regression of PR #11 found about 0.078, 0.25, 0.15 */
+static int F_SPOTCUT = 0; /* VCT_SPOTCUT=1 (with VCT_SPOT=1): zero spot light outside the geometric cone (cos < cosout, axis -dir) */
 static int F_SPOT = 0;   /* VCT_SPOT=1: spot lights take no cone term (the primary mask already holds cone and falloff) */
 static float bb[6];
 static int ntri, nlight;
@@ -115,11 +117,54 @@ static void direct(void) {
                 float lo = L->cosout < L->cosin ? L->cosout : L->cosin, hi = L->cosout < L->cosin ? L->cosin : L->cosout;
                 cone = hi > lo ? sat((cs - lo) / (hi - lo)) : (cs >= lo);
             }
+            if (L->type == 2 && F_SPOT && F_SPOTCUT) {
+                float d[3] = {P->pos[o * 3] - L->org[0], P->pos[o * 3 + 1] - L->org[1], P->pos[o * 3 + 2] - L->org[2]};
+                float dl = sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]); if (dl < 1e-3f) dl = 1;
+                float cs = -(d[0] * L->dir[0] + d[1] * L->dir[1] + d[2] * L->dir[2]) / dl;
+                if (cs < fminf(L->cosout, L->cosin)) cone = 0;
+            }
+            if (L->type >= 1 && L->type <= 3) cone *= K_TSCALE[L->type];
             for (int c = 0; c < 3; c++) P->D[o * 3 + c] = g * cone * L->col[c];
             if (g * cone > 0) { lit++; if (L->type >= 1 && L->type <= 3) litt[L->type]++; }
         }
     }
     fprintf(stderr, "direct: %ld texels lit (sun %ld, spot %ld, omni %ld)\n", lit, litt[1], litt[2], litt[3]);
+}
+
+/* VCT_DSTATS=1: per light type coverage and intensity distribution of the direct term, plus where the energy sits relative to the light's geometry */
+static int cmpf(const void *a, const void *b) { float x = *(const float *)a, y = *(const float *)b; return x < y ? -1 : x > y; }
+static void direct_stats(void) {
+    const char *nm[4] = {"?", "sun", "spot", "omni"};
+    for (int ty = 1; ty <= 3; ty++) {
+        long cov = 0, withLight = 0, lit = 0, maskNoLight = 0, dPosMaskZero = 0; double en = 0, enBin[3] = {0, 0, 0}; long nBin[3] = {0, 0, 0};
+        size_t cap = 1 << 20, nv = 0; float *v = malloc(cap * 4);
+        for (int k = 0; k < npg; k++) {
+            Page *P = &pg[k];
+            for (int yy = 0; yy < P->h; yy++) for (int xx = 0; xx < P->w; xx++) {
+                size_t o = (size_t)yy * P->w + xx; if (!P->cov[o]) continue;
+                int li = P->light[o]; float u = (xx + 0.5f) / P->w * P->mw - 0.5f, vv = (yy + 0.5f) / P->h * P->mh - 0.5f;
+                int ux = (int)floorf(u + 0.5f), vy = (int)floorf(vv + 0.5f); if (ux < 0) ux = 0; if (vy < 0) vy = 0; if (ux >= P->mw) ux = P->mw - 1; if (vy >= P->mh) vy = P->mh - 1;
+                int mv = P->mask ? P->mask[(size_t)vy * P->mw + ux] : 0;
+                if (li <= 0 || li >= nlight) { if (ty == 1 && mv > 0) maskNoLight++; continue; }
+                Light *L = &lights[li]; if (L->type != ty) continue;
+                cov++; float lum = (P->D[o * 3] + P->D[o * 3 + 1] + P->D[o * 3 + 2]) / 3.0f;
+                if (mv == 0 && lum > 0) dPosMaskZero++;
+                if (lum <= 0) continue; lit++; en += lum; if (nv == cap) { cap *= 2; v = realloc(v, cap * 4); } v[nv++] = lum;
+                int bin = 0; float d[3] = {P->pos[o * 3] - L->org[0], P->pos[o * 3 + 1] - L->org[1], P->pos[o * 3 + 2] - L->org[2]};
+                float dl = sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]); if (dl < 1e-3f) dl = 1;
+                if (ty == 2) { float cs = -(d[0] * L->dir[0] + d[1] * L->dir[1] + d[2] * L->dir[2]) / dl; float lo = fminf(L->cosout, L->cosin), hi = fmaxf(L->cosout, L->cosin); bin = cs >= hi ? 0 : cs >= lo ? 1 : 2; }
+                else if (ty == 3) { float r = dl / (L->radius > 1 ? L->radius : 1); bin = r < 0.5f ? 0 : r < 1.0f ? 1 : 2; }
+                enBin[bin] += lum; nBin[bin]++;
+            }
+        }
+        qsort(v, nv, 4, cmpf);
+        printf("type %-4s: assigned texels %ld, lit %ld (%.1f%%), lit with mask 0: %ld | D luminance p10 %.3f p50 %.3f p90 %.3f max %.3f mean %.3f\n", nm[ty], cov, lit, cov ? 100.0 * lit / cov : 0.0, dPosMaskZero,
+               nv ? v[nv / 10] : 0, nv ? v[nv / 2] : 0, nv ? v[nv * 9 / 10] : 0, nv ? v[nv - 1] : 0, lit ? en / lit : 0);
+        if (ty == 2) printf("   spot geometry (-dir axis): core(cos>=cosin) %ld texels %.1f%% energy | edge %ld %.1f%% | outside cosout %ld %.1f%%\n", nBin[0], 100 * enBin[0] / (en + 1e-9), nBin[1], 100 * enBin[1] / (en + 1e-9), nBin[2], 100 * enBin[2] / (en + 1e-9));
+        if (ty == 3) printf("   omni distance/radius: <0.5 %ld texels %.1f%% energy | <1 %ld %.1f%% | >=1 %ld %.1f%%\n", nBin[0], 100 * enBin[0] / (en + 1e-9), nBin[1], 100 * enBin[1] / (en + 1e-9), nBin[2], 100 * enBin[2] / (en + 1e-9));
+        if (ty == 1) printf("   texels with mask>0 but no light assigned: %ld\n", maskNoLight);
+        free(v);
+    }
 }
 
 static inline size_t vidx(const Level *l, int x, int y, int z) { return ((size_t)z * l->ny + y) * l->nx + x; }
@@ -358,6 +403,8 @@ int main(int argc, char **argv) {
     if (getenv("VCT_NOFF")) K_NOFF = atof(getenv("VCT_NOFF"));
     if (getenv("VCT_AONOFF")) K_AONOFF = atof(getenv("VCT_AONOFF"));
     if (getenv("VCT_AOT0")) K_AOT0 = atof(getenv("VCT_AOT0"));
+    if (getenv("VCT_SPOTCUT")) F_SPOTCUT = atoi(getenv("VCT_SPOTCUT"));
+    if (getenv("VCT_TYPE_SCALE")) sscanf(getenv("VCT_TYPE_SCALE"), "%f,%f,%f", &K_TSCALE[1], &K_TSCALE[2], &K_TSCALE[3]);
     if (getenv("VCT_T0")) K_T0 = atof(getenv("VCT_T0"));
     if (getenv("VCT_SPOT")) F_SPOT = atoi(getenv("VCT_SPOT"));
     float albedo = argc > 4 ? atof(argv[4]) : 0.4f, maxd = argc > 5 ? atof(argv[5]) : 1500.f;
@@ -369,7 +416,7 @@ int main(int argc, char **argv) {
     lights = malloc(sizeof(Light) * nlight); fread(lights, sizeof(Light), nlight, f);
     tris = malloc(sizeof(Tri) * ntri); fread(tris, sizeof(Tri), ntri, f); fclose(f);
     fprintf(stderr, "tris %d lights %d voxel %.0f albedo %.2f maxdist %.0f\n", ntri, nlight, vox, albedo, maxd);
-    raster(); direct(); voxelise(albedo); gather(maxd);
+    raster(); direct(); if (getenv("VCT_DSTATS")) direct_stats(); voxelise(albedo); gather(maxd);
     f = fopen(argv[2], "wb");
     for (int k = 0; k < npg; k++) {
         size_t n = (size_t)pg[k].w * pg[k].h; int32_t d[2] = {pg[k].w, pg[k].h}; fwrite(d, 4, 2, f);
