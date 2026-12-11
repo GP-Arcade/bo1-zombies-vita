@@ -23,6 +23,8 @@ typedef struct { int w, h; float *D, *B, *AO; uint8_t *cov; float *pos, *nrm, *a
 
 #define MAXPG 8
 static Page pg[MAXPG]; static int npg = 2;
+/* Revision switches (audit follow-up, 2026-12-11). All default 0 = the original behaviour, so every earlier output can be reproduced. */
+static int F_SPOT = 0;   /* VCT_SPOT=1: spot lights take no cone term (the primary mask already holds cone and falloff) */
 static float bb[6];
 static int ntri, nlight;
 static Tri *tris; static Light *lights;
@@ -80,7 +82,7 @@ static void raster(void) {
 }
 
 static void direct(void) {
-    long lit = 0;
+    long lit = 0, litt[4] = {0, 0, 0, 0};
     for (int k = 0; k < npg; k++) {
         Page *P = &pg[k];
         for (int yy = 0; yy < P->h; yy++) for (int xx = 0; xx < P->w; xx++) {
@@ -96,7 +98,7 @@ static void direct(void) {
             }
             g = g / 255.0f * 2.0f;
             float cone = 1.0f;
-            if (L->type == 2) {
+            if (L->type == 2 && !F_SPOT) {
                 float d[3] = {P->pos[o * 3] - L->org[0], P->pos[o * 3 + 1] - L->org[1], P->pos[o * 3 + 2] - L->org[2]};
                 float dl = sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]); if (dl < 1e-3f) dl = 1;
                 float cs = (d[0] * L->dir[0] + d[1] * L->dir[1] + d[2] * L->dir[2]) / dl;
@@ -104,10 +106,10 @@ static void direct(void) {
                 cone = hi > lo ? sat((cs - lo) / (hi - lo)) : (cs >= lo);
             }
             for (int c = 0; c < 3; c++) P->D[o * 3 + c] = g * cone * L->col[c];
-            if (g * cone > 0) lit++;
+            if (g * cone > 0) { lit++; if (L->type >= 1 && L->type <= 3) litt[L->type]++; }
         }
     }
-    fprintf(stderr, "direct: %ld texels lit\n", lit);
+    fprintf(stderr, "direct: %ld texels lit (sun %ld, spot %ld, omni %ld)\n", lit, litt[1], litt[2], litt[3]);
 }
 
 static inline size_t vidx(const Level *l, int x, int y, int z) { return ((size_t)z * l->ny + y) * l->nx + x; }
@@ -257,6 +259,7 @@ static void gather(float maxd) {
 
 int main(int argc, char **argv) {
     if (argc < 3) { fprintf(stderr, "usage\n"); return 1; }
+    if (getenv("VCT_SPOT")) F_SPOT = atoi(getenv("VCT_SPOT"));
     float albedo = argc > 4 ? atof(argv[4]) : 0.4f, maxd = argc > 5 ? atof(argv[5]) : 1500.f;
     if (argc > 3) vox = atof(argv[3]); if (argc > 6) aorange = atof(argv[6]);
     FILE *f = fopen(argv[1], "rb"); char mg[4]; if (fread(mg, 1, 4, f) != 4 || memcmp(mg, "VCT1", 4)) return 2;
