@@ -25,12 +25,14 @@ typedef struct { int w, h; float *D, *B, *AO; uint8_t *cov; float *pos, *nrm, *a
 static Page pg[MAXPG]; static int npg = 2;
 /* Revision switches (audit follow-up, 2026-12-11). All default 0 = the original behaviour, so every earlier output can be reproduced. */
 static int F_SINGLE = 0; /* VCT_SINGLE=1: AO alpha is accumulated inside the bounce march (t <= AO range) instead of a second march */
+static int F_DIR = 0;    /* VCT_DIROPAC=1: six directional opacities + directional front-to-back mip pre-integration (replaces scalar opacity / plain 2x2x2 average) */
+static int F_INJ = 0;    /* VCT_INJFRONT=1: a surface injects its full reflected radiance into every front-facing face (weight 1) instead of splitting it n^2 across faces; with directional opacity the projected area is carried by the opacity */
 static int F_SPOT = 0;   /* VCT_SPOT=1: spot lights take no cone term (the primary mask already holds cone and falloff) */
 static float bb[6];
 static int ntri, nlight;
 static Tri *tris; static Light *lights;
 
-typedef struct { int nx, ny, nz; float *a; float *r; } Level;   /* a: opacity, r: 18 premultiplied radiance floats */
+typedef struct { int nx, ny, nz; float *a; float *ad; float *r; } Level;   /* a: opacity, r: 18 premultiplied radiance floats */
 static Level lv[12]; static int nlv; static float vox = 20.0f;
 
 static inline float sat(float x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
@@ -121,6 +123,7 @@ static void voxelise(float albedo) {
     lv[0].nx = nx; lv[0].ny = ny; lv[0].nz = nz;
     size_t n = (size_t)nx * ny * nz;
     lv[0].a = calloc(n, 4); lv[0].r = calloc(n * 18, 4);
+    if (F_DIR) lv[0].ad = calloc(n * 6, 4);
     float *areaT = calloc(n, 4);
     /* occupancy: area-sampled triangles */
     for (int t = 0; t < ntri; t++) {
@@ -140,6 +143,13 @@ static void voxelise(float albedo) {
                 if (ix < 0 || iy < 0 || iz < 0 || ix >= nx || iy >= ny || iz >= nz) continue;
                 size_t vi = vidx(&lv[0], ix, iy, iz);
                 lv[0].a[vi] += wA;
+                if (F_DIR) {             /* projected area along each axis: wA*|n_axis| (same for +/- travel direction at level 0) */
+                    float b0 = 1 - s - u, gn[3];
+                    for (int c = 0; c < 3; c++) gn[c] = b0 * T->n[0][c] + s * T->n[1][c] + u * T->n[2][c];
+                    float gl = sqrtf(gn[0] * gn[0] + gn[1] * gn[1] + gn[2] * gn[2]);
+                    if (gl < 1e-4f) { gn[0] = cx; gn[1] = cy; gn[2] = cz; gl = sqrtf(cx * cx + cy * cy + cz * cz); }
+                    for (int ax = 0; ax < 3; ax++) { float pa = wA * fabsf(gn[ax]) / gl; lv[0].ad[vi * 6 + ax * 2] += pa; lv[0].ad[vi * 6 + ax * 2 + 1] += pa; }
+                }
                 if (T->page >= 0) {            /* inject: the surface point's reflected light (nearest texel's direct term) */
                     Page *P = &pg[T->page]; float b0 = 1 - s - u;
                     float uu = b0 * T->uv[0][0] + s * T->uv[1][0] + u * T->uv[2][0], vv = b0 * T->uv[0][1] + s * T->uv[1][1] + u * T->uv[2][1];
@@ -150,7 +160,7 @@ static void voxelise(float albedo) {
                         float nl = sqrtf(nn[0] * nn[0] + nn[1] * nn[1] + nn[2] * nn[2]); if (nl > 1e-4f) for (int c = 0; c < 3; c++) nn[c] /= nl;
                         areaT[vi] += wA;
                         for (int ax = 0; ax < 3; ax++) {
-                            float w = nn[ax] * nn[ax]; int face = ax * 2 + (nn[ax] < 0 ? 1 : 0);
+                            float w = F_INJ ? 1.0f : nn[ax] * nn[ax]; int face = ax * 2 + (nn[ax] < 0 ? 1 : 0);
                             for (int c = 0; c < 3; c++) lv[0].r[vi * 18 + face * 3 + c] += w * albedo * P->D[o * 3 + c] * wA;
                         }
                     }
@@ -160,6 +170,17 @@ static void voxelise(float albedo) {
     }
     for (size_t i = 0; i < n; i++) { float a = lv[0].a[i] / (vox * vox); lv[0].a[i] = a > 1 ? 1 : a; }
     for (size_t i = 0; i < n; i++) if (areaT[i] > 0) { float s = lv[0].a[i] / areaT[i]; for (int j = 0; j < 18; j++) lv[0].r[i * 18 + j] *= s; }
+    if (F_DIR) {   /* directional opacity; face radiance is re-premultiplied by its own directional opacity (r_f * ad_f / a) */
+        for (size_t i = 0; i < n; i++) {
+            float araw = 0; /* raw (unclamped) scalar area fraction was clamped above; recover ratio from clamped a, which only differs when a>1 */
+            araw = lv[0].a[i];
+            for (int f = 0; f < 6; f++) {
+                float adv = lv[0].ad[i * 6 + f] / (vox * vox); if (adv > 1) adv = 1; lv[0].ad[i * 6 + f] = adv;
+                float ratio = araw > 1e-6f ? adv / araw : 0; if (ratio > 1) ratio = 1;
+                for (int c = 0; c < 3; c++) lv[0].r[i * 18 + f * 3 + c] *= ratio;
+            }
+        }
+    }
     free(areaT);
     /* mips */
     nlv = 1;
@@ -167,6 +188,36 @@ static void voxelise(float albedo) {
         Level *s = &lv[nlv - 1], *d = &lv[nlv];
         d->nx = (s->nx + 1) / 2; d->ny = (s->ny + 1) / 2; d->nz = (s->nz + 1) / 2;
         size_t dn = (size_t)d->nx * d->ny * d->nz; d->a = calloc(dn, 4); d->r = calloc(dn * 18, 4);
+        if (F_DIR) {
+            d->ad = calloc(dn * 6, 4);
+            for (int z = 0; z < d->nz; z++) for (int y = 0; y < d->ny; y++) for (int x = 0; x < d->nx; x++) {
+                size_t di = vidx(d, x, y, z);
+                for (int f = 0; f < 6; f++) {
+                    int ax = f >> 1, plus = f & 1;   /* face f = travel direction +axis if plus (face emits toward -axis side... see sample_level) */
+                    float aSum = 0, rSum[3] = {0, 0, 0};
+                    for (int col = 0; col < 4; col++) {
+                        /* perpendicular coordinates of the column */
+                        int u0 = col & 1, v0 = col >> 1; int off[2][3] = {{0}};
+                        int p1 = (ax + 1) % 3, p2 = (ax + 2) % 3;
+                        float af = 0, rf[3] = {0, 0, 0}; float T = 1;  /* front-to-back compose the two cells along travel */
+                        for (int k = 0; k < 2; k++) {
+                            int kk = plus ? k : 1 - k;       /* travel +: low cell first; travel -: high cell first */
+                            int cc[3]; cc[ax] = 2 * ((ax == 0) ? x : (ax == 1) ? y : z) + kk;
+                            int base[3] = {x, y, z}; cc[p1] = 2 * base[p1] + u0; cc[p2] = 2 * base[p2] + v0; (void)off;
+                            if (cc[0] >= s->nx || cc[1] >= s->ny || cc[2] >= s->nz) continue;
+                            size_t si = vidx(s, cc[0], cc[1], cc[2]);
+                            float as = s->ad[si * 6 + f];
+                            for (int c = 0; c < 3; c++) rf[c] += T * s->r[si * 18 + f * 3 + c];
+                            af += T * as; T *= (1 - as);
+                        }
+                        aSum += af; for (int c = 0; c < 3; c++) rSum[c] += rf[c];
+                    }
+                    d->ad[di * 6 + f] = aSum / 4;
+                    for (int c = 0; c < 3; c++) d->r[di * 18 + f * 3 + c] = rSum[c] / 4;
+                }
+            }
+            nlv++; continue;
+        }
         for (int z = 0; z < d->nz; z++) for (int y = 0; y < d->ny; y++) for (int x = 0; x < d->nx; x++) {
             size_t di = vidx(d, x, y, z); float acc[19] = {0};
             for (int c = 0; c < 8; c++) {
@@ -179,7 +230,7 @@ static void voxelise(float albedo) {
         nlv++;
     }
     fprintf(stderr, "mips: %d levels, top %d x %d x %d\n", nlv, lv[nlv - 1].nx, lv[nlv - 1].ny, lv[nlv - 1].nz);
-    size_t mem = 0; for (int i = 0; i < nlv; i++) mem += (size_t)lv[i].nx * lv[i].ny * lv[i].nz * 19 * 4;
+    size_t mem = 0; for (int i = 0; i < nlv; i++) mem += (size_t)lv[i].nx * lv[i].ny * lv[i].nz * (F_DIR ? 24 : 19) * 4;
     fprintf(stderr, "volume memory %.0f MB (float, 6 anisotropic faces)\n", mem / 1048576.0);
 }
 
@@ -195,7 +246,8 @@ static void sample_level(int l, const float *q, const float *dd, float *a, float
         int x = x0 + (c & 1), y = y0 + ((c >> 1) & 1), z = z0 + (c >> 2);
         if (x < 0 || y < 0 || z < 0 || x >= L->nx || y >= L->ny || z >= L->nz) continue;
         float w = ((c & 1) ? tx : 1 - tx) * (((c >> 1) & 1) ? ty : 1 - ty) * ((c >> 2) ? tz : 1 - tz);
-        size_t i = vidx(L, x, y, z); A += w * L->a[i];
+        size_t i = vidx(L, x, y, z);
+        if (F_DIR) { for (int ax = 0; ax < 3; ax++) A += w * w3[ax] * L->ad[i * 6 + fc[ax]]; } else A += w * L->a[i];
         for (int ax = 0; ax < 3; ax++) for (int ch = 0; ch < 3; ch++) R[ch] += w * w3[ax] * L->r[i * 18 + fc[ax] * 3 + ch];
     }
     *a = A; rgb[0] = R[0]; rgb[1] = R[1]; rgb[2] = R[2];
@@ -264,6 +316,8 @@ static void gather(float maxd) {
 int main(int argc, char **argv) {
     if (argc < 3) { fprintf(stderr, "usage\n"); return 1; }
     if (getenv("VCT_SINGLE")) F_SINGLE = atoi(getenv("VCT_SINGLE"));
+    if (getenv("VCT_DIROPAC")) F_DIR = atoi(getenv("VCT_DIROPAC"));
+    if (getenv("VCT_INJFRONT")) F_INJ = atoi(getenv("VCT_INJFRONT"));
     if (getenv("VCT_SPOT")) F_SPOT = atoi(getenv("VCT_SPOT"));
     float albedo = argc > 4 ? atof(argv[4]) : 0.4f, maxd = argc > 5 ? atof(argv[5]) : 1500.f;
     if (argc > 3) vox = atof(argv[3]); if (argc > 6) { aorange = atof(argv[6]); K_AOR = aorange; }

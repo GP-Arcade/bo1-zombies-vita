@@ -22,6 +22,8 @@ static void report(const char *name, float *o, float *d, float tanh_) {
 }
 static void unit(float *v) { float l = sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); for (int i = 0; i < 3; i++) v[i] /= l; }
 int main(void) {
+    if (getenv("VCT_DIROPAC")) F_DIR = atoi(getenv("VCT_DIROPAC"));
+    if (getenv("VCT_INJFRONT")) F_INJ = atoi(getenv("VCT_INJFRONT"));
     const float TH = 0.577f;
     /* A: thin wall x=0, emits toward +x (red 10). */
     scene_begin(2);
