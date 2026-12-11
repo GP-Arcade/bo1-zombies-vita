@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the methodology test suite: one BENCH app per preset, each with its own title ID, LiveArea bubble and log.
 
-Usage: python3 build_suite.py <sprint-circle base.vpk> <out dir> [v1|v2|zl]
+Usage: python3 build_suite.py <sprint-circle base.vpk> <out dir> [v1|v2|zl|c3|opt]
 v1 (default): the 8-app methodology suite of 2026-12-08 (on hold, superseded by v2).
 zl: the zombie LOD app (BOZB00022, bench_plan zlod).
 v2: the consolidated hardware package (EXPERIMENT_CATALOG.md): LV and LX run the lever schedule (bench_plan levers),
@@ -48,10 +48,19 @@ SUITE_C3 = [
 ]
 
 
+# invisible optimizations package (2026-12-11): same optall in-run schedule; OPT1 adds the exact server paths + scriptperf
+SUITE_OPT = [
+    ('O0', 'BOZB00060', 's20_opt0', 'baseline: release settings + profiler, optall in-run schedule (midflush, fx_draw idle; '
+                                     'ailod, fx_draw, fx_enable horde); server fast paths OFF'),
+    ('O1', 'BOZB00061', 's21_opt1', 'as OPT0 + exact server paths (sectorlist, moveaway, teammove, sentientcopy, entcontents, '
+                                     'sentientscan, entboxcache) + scriptperf 1 for the whole run (compare with OPT0)'),
+]
+
+
 def main():
     base, out = sys.argv[1], sys.argv[2]
     which = sys.argv[3] if len(sys.argv) > 3 else 'v1'
-    suite = {'v2': SUITE_V2, 'zl': SUITE_ZL, 'c3': SUITE_C3}.get(which, SUITE)
+    suite = {'opt': SUITE_OPT, 'v2': SUITE_V2, 'zl': SUITE_ZL, 'c3': SUITE_C3}.get(which, SUITE)
     os.makedirs(out, exist_ok=True)
     lines = ['BO1 Zombies BENCH test suite (built from %s, MD5 %s)' % (
         os.path.basename(base), hashlib.md5(open(base, 'rb').read()).hexdigest()), '',
