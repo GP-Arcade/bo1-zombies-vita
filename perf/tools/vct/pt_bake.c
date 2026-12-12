@@ -261,12 +261,13 @@ int main(int argc, char **argv) {
     float albedo = argc > 3 ? atof(argv[3]) : 0.4f, maxd = argc > 4 ? atof(argv[4]) : 1500.f, aor = argc > 5 ? atof(argv[5]) : 160.f;
 
     FILE *f = fopen(argv[1], "rb"); char mg[4]; if (!f || fread(mg, 1, 4, f) != 4 || memcmp(mg, "VCT1", 4)) { fprintf(stderr, "not a scene.bin\n"); return 2; }
-    int32_t hd[3]; fread(bb, 4, 6, f); fread(hd, 4, 3, f); ntri = hd[0]; nlight = hd[1]; npg = hd[2];
-    if (npg > MAXPG) { fprintf(stderr, "too many lightmap pages (%d)\n", npg); return 2; }
-    for (int k = 0; k < npg; k++) { int32_t d[2]; fread(d, 4, 2, f); pg[k].w = d[0]; pg[k].h = d[1]; }
-    for (int k = 0; k < npg; k++) { int32_t d[2]; fread(d, 4, 2, f); pg[k].mw = d[0]; pg[k].mh = d[1]; pg[k].mask = d[0] ? malloc((size_t)d[0] * d[1]) : NULL; if (d[0]) fread(pg[k].mask, 1, (size_t)d[0] * d[1], f); }
-    lights = malloc(sizeof(Light) * (nlight ? nlight : 1)); fread(lights, sizeof(Light), nlight, f);
-    tris = malloc(sizeof(Tri) * ntri); fread(tris, sizeof(Tri), ntri, f); fclose(f);
+#define RD(p, sz, n) do { if (fread((p), (sz), (n), f) != (size_t)(n)) { fprintf(stderr, "scene.bin is cut short or damaged\n"); return 2; } } while (0)
+    int32_t hd[3]; RD(bb, 4, 6); RD(hd, 4, 3); ntri = hd[0]; nlight = hd[1]; npg = hd[2];
+    if (ntri < 1 || nlight < 0 || npg < 1 || npg > MAXPG) { fprintf(stderr, "scene.bin header is not valid (%d triangles, %d lights, %d pages)\n", ntri, nlight, npg); return 2; }
+    for (int k = 0; k < npg; k++) { int32_t d[2]; RD(d, 4, 2); if (d[0] < 1 || d[1] < 1 || d[0] > 16384 || d[1] > 16384) { fprintf(stderr, "bad lightmap page size\n"); return 2; } pg[k].w = d[0]; pg[k].h = d[1]; }
+    for (int k = 0; k < npg; k++) { int32_t d[2]; RD(d, 4, 2); if (d[0] < 0 || d[1] < 0 || d[0] > 16384 || d[1] > 16384) { fprintf(stderr, "bad mask page size\n"); return 2; } pg[k].mw = d[0]; pg[k].mh = d[1]; pg[k].mask = d[0] && d[1] ? malloc((size_t)d[0] * d[1]) : NULL; if (pg[k].mask) RD(pg[k].mask, 1, (size_t)d[0] * d[1]); }
+    lights = malloc(sizeof(Light) * (nlight ? nlight : 1)); if (nlight) RD(lights, sizeof(Light), nlight);
+    tris = malloc(sizeof(Tri) * ntri); RD(tris, sizeof(Tri), ntri); fclose(f);
     fprintf(stderr, "tris %d lights %d albedo %.2f maxdist %.0f aorange %.0f | spp %d (min %d, tol %.3f) bounces %d rr from %d eps %.2f seed %u\n",
             ntri, nlight, albedo, maxd, aor, spp, minspp, tol, P_BOUNCES, P_RRSTART, P_EPS, seed);
 #ifdef _OPENMP
@@ -277,7 +278,7 @@ int main(int argc, char **argv) {
 #ifdef _OPENMP
     fprintf(stderr, "bake time %.2f s on %d threads\n", omp_get_wtime() - t0, omp_get_max_threads());
 #endif
-    f = fopen(argv[2], "wb");
+    f = fopen(argv[2], "wb"); if (!f) { fprintf(stderr, "cannot write %s\n", argv[2]); return 3; }
     for (int k = 0; k < npg; k++) {
         size_t n = (size_t)pg[k].w * pg[k].h; int32_t d[2] = {pg[k].w, pg[k].h}; fwrite(d, 4, 2, f);
         fwrite(pg[k].D, 4, n * 3, f); fwrite(pg[k].B, 4, n * 3, f); fwrite(pg[k].cov, 1, n, f); fwrite(pg[k].AO, 4, n, f);

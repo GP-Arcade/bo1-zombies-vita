@@ -133,7 +133,26 @@ visible in the lightmap; 256 or more is the setting to ship (see `cornell_vct_vs
 Time grows with samples x bounces and only slowly with triangle count (the BVH). A real map has fewer texels and
 many more triangles than this scene, so expect tens of seconds to a few minutes at 256 samples on a desktop CPU.
 
-## Running it on a real map (on your PC)
+## Batch baking (drag and drop)
+
+`tools/vct/bake_drop.bat` runs the whole chain for every zone you drop on it: dump, scene, bake, patch.
+
+1. Once: install Python 3 with `pip install numpy pillow` (Pillow only for the before/after pictures), and put
+   `pt_bake.exe` (and `vct_bake.exe` if you want VCT too) in `perf/tools/vct/` next to `bake_drop.bat`. Without
+   them the tool builds them itself if a gcc with OpenMP (MSYS2/MinGW) is on PATH.
+2. Drop converted zones (`<map>.ff`), or a folder of them, on `bake_drop.bat`. Drop each map's vitalight mask
+   (`<map>.bin`) with them, or keep the Vita's own layout (`data/zone/Common/<map>.ff` beside
+   `data/main/vitalight/<map>.bin`) and the masks are found by themselves.
+3. Patched copies go to a `baked` folder next to the zones, with before/after lightmap pictures and a log. The
+   original zones are never changed. A map that fails (no mask, damaged file) is reported and the rest carry on.
+
+The first run writes `bake_settings.ini` next to the tool: path tracer or VCT, rays per texel, bounces, albedo, the
+direct-light flags, `scale_d`, `scale_b` (auto: 1 for the path tracer, 1.75 for VCT), AO strength and folders. The
+dumps and scene are kept in `baked/work/<map>/` and reused while the zone is unchanged, so a second bake with other
+settings only reruns the bake and the patch. Dropped `scene.bin` files are baked directly, with no zone to patch.
+On Linux or WSL run `python3 batch_bake.py <files or folders>` instead.
+
+## Running it on a real map by hand
 
 The baker is plain C with OpenMP and runs on the CPU; it does not use the graphics card. On Windows the simplest
 route is WSL (Ubuntu), which has `gcc`, `python3` and `numpy`. The zone tools need `converter/zonereader` from this
@@ -178,3 +197,4 @@ repository, so run them from a checkout.
 | `bake_stats.py` | per-quad D, B and AO of a bake |
 | `render_view.py` | camera view of a scene lit by a bake (for comparison pictures) |
 | `compare_pt_vct.py` | runs every test above and writes `results.md` and the pictures |
+| `batch_bake.py`, `bake_drop.bat` | drag-and-drop batch baking of many zones, with `bake_settings.ini` |
