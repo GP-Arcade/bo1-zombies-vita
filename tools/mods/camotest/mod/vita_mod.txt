@@ -1,0 +1,6 @@
+type modifier
+name CAMO TEST
+author Claude (script and camo pattern)
+description Test mod: an original teal and orange shard camo replaces the Pack-a-Punch camo on every map. A few seconds in, you get one Pack-a-Punched gun to look at. Untick to go back to normal.
+maps original
+order 9
