@@ -55,3 +55,10 @@ jobs:
           second=$(sha256sum perf/sdk_check/template.vpk | cut -d ' ' -f 1)
           test "$first" = "$second"
           echo "VPK SHA-256: $first"
+      - name: Upload smoke-test VPK
+        uses: actions/upload-artifact@v4
+        with:
+          name: vita-sdk-smoke-test-vpk
+          path: perf/sdk_check/template.vpk
+          if-no-files-found: error
+          retention-days: 14
