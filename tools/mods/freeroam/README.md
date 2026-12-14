@@ -25,6 +25,7 @@ All on the `args` line of `vita_mod.txt`; change a number, save, and start the m
 | `froam_open_doors` | `0` | `1` opens every door, airlock and debris pile for free at the start. |
 | `froam_power` | `0` | `1` uses the power switch at the start, if the map's switch has one of the names the script knows (`use_elec_switch`, `use_power_switch`). Otherwise turn it on by hand. |
 | `froam_god` | `1` | `1` god mode: no damage, health kept full, no kill outside the playable area (Ascension and later). |
+| `froam_zombies` | `0` | `1` zombies on: spawning stays on and zombies come for you (god mode still keeps you alive), for testing a built map's zombie spawners and paths. Logs "freeroam: zombies alive N, nearest D units" every 5 s when it changes. |
 
 Leave `froam_power 0` when you want to compare the lighting before the power comes on; turn it on by hand later.
 

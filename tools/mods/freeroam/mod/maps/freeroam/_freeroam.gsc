@@ -16,6 +16,8 @@
 //     and later maps kill a player outside every zone volume) switched off the way the BENCHMARK mod does it.
 //   - froam_open_doors 1: every door, airlock and debris pile opened for free at the start, as the sandbox mod's
 //     open-sesame does (each buy trigger notified while dvar zombie_unlock_all is 1).
+//   - froam_zombies 1: zombies on (for testing a built map's zombie paths and spawners): spawning stays on, nothing is
+//     removed and zombies come for you; god mode, points, doors and power work as above. Rounds then run as usual.
 //   - froam_power 1: uses the power switch's trigger once (targetname use_elec_switch, as the sandbox mod does on Five,
 //     or use_power_switch), if the map has one under one of those names. Otherwise nothing happens; turn it on by hand.
 //
@@ -37,6 +39,7 @@ start()
 	level.froam_open_doors = froam_setting( "froam_open_doors", 0 );
 	level.froam_power = froam_setting( "froam_power", 0 );
 	level.froam_god = froam_setting( "froam_god", 1 );
+	level.froam_zombies = froam_setting( "froam_zombies", 0 );
 
 	if ( level.froam_god )
 	{
@@ -44,7 +47,10 @@ start()
 		level.player_out_of_playable_area_monitor_callback = ::froam_never_out_of_area;
 	}
 
-	level thread froam_spawning_off();
+	if ( !level.froam_zombies )
+	{
+		level thread froam_spawning_off();
+	}
 	level thread froam_main();
 }
 
@@ -100,14 +106,21 @@ froam_main()
 
 	map = Tolower( GetDvar( #"mapname" ) );
 	players = get_players();
-	froam_log( "on " + map + ", players " + players.size + ", points " + level.froam_points + ", open doors " + level.froam_open_doors + ", power " + level.froam_power + ", god " + level.froam_god );
+	froam_log( "on " + map + ", players " + players.size + ", points " + level.froam_points + ", open doors " + level.froam_open_doors + ", power " + level.froam_power + ", god " + level.froam_god + ", zombies " + level.froam_zombies );
 
 	for ( i = 0; i < players.size; i++ )
 	{
 		players[i] froam_setup_player( true );
 	}
 	level thread froam_late_players();
-	level thread froam_enemy_sweep();
+	if ( !level.froam_zombies )
+	{
+		level thread froam_enemy_sweep();
+	}
+	else
+	{
+		level thread froam_zombie_log();
+	}
 
 	if ( level.froam_power )
 	{
@@ -145,7 +158,7 @@ froam_setup_player( give_points )
 	{
 		self maps\_zombiemode_score::add_to_player_score( level.froam_points );
 	}
-	self.ignoreme = true;
+	self.ignoreme = !level.froam_zombies;
 	if ( level.froam_god )
 	{
 		self EnableInvulnerability();
@@ -254,4 +267,44 @@ froam_open_doors( player )
 	wait( 1 );
 	SetDvar( "zombie_unlock_all", 0 );
 	froam_log( "opened " + n + " doors, airlocks and debris piles" );
+}
+
+
+// froam_zombies 1: every 5 s, how many zombies are alive and the nearest one's distance to the first player (in the log)
+froam_zombie_log()
+{
+	last = "";
+	for ( ;; )
+	{
+		wait( 5 );
+		enemies = GetAiSpeciesArray( "axis", "all" );
+		players = get_players();
+		n = 0;
+		best = -1;
+		if ( IsDefined( enemies ) )
+		{
+			for ( i = 0; i < enemies.size; i++ )
+			{
+				if ( !IsDefined( enemies[i] ) || !IsAlive( enemies[i] ) )
+				{
+					continue;
+				}
+				n++;
+				if ( players.size > 0 )
+				{
+					d = Int( Distance( enemies[i].origin, players[0].origin ) );
+					if ( best < 0 || d < best )
+					{
+						best = d;
+					}
+				}
+			}
+		}
+		msg = "zombies alive " + n + ", nearest " + best + " units, round " + level.round_number;
+		if ( msg != last )
+		{
+			froam_log( msg );
+			last = msg;
+		}
+	}
 }
