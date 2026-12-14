@@ -45,6 +45,10 @@ start()
 	{
 		// read by retail player_out_of_playable_area_monitor() before it kills a player
 		level.player_out_of_playable_area_monitor_callback = ::froam_never_out_of_area;
+		// every hit on a player passes here from the first frame (EnableInvulnerability comes 1 s after the players
+		// spawn): god mode takes it out, and the screen says what it was, so a built map's bad spot shows itself
+		level.froam_retail_damage = level.overridePlayerDamage;
+		level.overridePlayerDamage = ::froam_player_damage;
 	}
 
 	if ( !level.froam_zombies )
@@ -74,6 +78,38 @@ froam_log( msg )
 froam_never_out_of_area()
 {
 	return false;
+}
+
+
+froam_player_damage( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sWeapon, vPoint, vDir, sHitLoc, modelIndex, psOffsetTime )
+{
+	if ( level.froam_god )
+	{
+		now = GetTime();
+		if ( !IsDefined( self.froam_said ) || now - self.froam_said > 1000 )
+		{
+			self.froam_said = now;
+			from = "the world";
+			if ( IsDefined( eAttacker ) && IsDefined( eAttacker.classname ) )
+			{
+				from = eAttacker.classname;
+			}
+			how = "?";
+			if ( IsDefined( sMeansOfDeath ) )
+			{
+				how = sMeansOfDeath;
+			}
+			msg = "god mode stopped " + iDamage + " damage (" + how + ", from " + from + ") at " + self.origin;
+			IPrintLnBold( "FREE ROAM: " + msg );
+			froam_log( msg );
+		}
+		return 0;
+	}
+	if ( IsDefined( level.froam_retail_damage ) )
+	{
+		return self [[ level.froam_retail_damage ]]( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sWeapon, vPoint, vDir, sHitLoc, modelIndex, psOffsetTime );
+	}
+	return iDamage;
 }
 
 
@@ -111,6 +147,11 @@ froam_main()
 	for ( i = 0; i < players.size; i++ )
 	{
 		players[i] froam_setup_player( true );
+	}
+	if ( IsDefined( players[0] ) )
+	{
+		IPrintLnBold( "FREE ROAM: you are at " + players[0].origin );
+		froam_log( "player 0 at " + players[0].origin );
 	}
 	level thread froam_late_players();
 	if ( !level.froam_zombies )
