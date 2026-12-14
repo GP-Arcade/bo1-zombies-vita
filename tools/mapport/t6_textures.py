@@ -152,8 +152,9 @@ def open_ipaks(folder, log):
 FORMATS = (("BC1", 4, 8), ("BC3", 4, 16), ("RGBA8", 1, 4))  # name, block size, bytes a block
 HEADER_SIZES = (64, 0, 32, 16, 128)  # the game puts a 64-byte header before the pixels (seen on Gisel's files)
 NORMAL_RE = re.compile(r"(_nml\d*|_n|_nor|normal)(_|$)", re.I)
-# IWi format codes, if the header turns out to be an IWi one (to be confirmed by a real report)
-IWI_FORMATS = {0x0B: "BC1", 0x0D: "BC3", 0x0E: "BC5", 0x01: "RGBA8"}
+# the 64-byte header is an IWi one ("IWi", version 27): byte 4 is the format, then flags, width, height, depth
+# (confirmed on Gisel's 96 gun textures: 0x0B BC1, 0x0C BC2, 0x0D BC3, 0x0E BC5)
+IWI_FORMATS = {0x0B: "BC1", 0x0C: "BC2", 0x0D: "BC3", 0x0E: "BC5", 0x01: "RGBA8"}
 
 
 def looks_normal(name, semantic):
@@ -260,6 +261,9 @@ def decode(fmt, data, w, h):
     apx = np.take_along_axis(alpha_pal, sel.astype(np.int64), 1)
     if fmt == "BC3":
         apx = bc4_channel(blocks[:, :8], nb)
+    if fmt == "BC2":  # 4 bits of alpha a pixel, stored as is
+        ab = blocks[:, :8].astype(np.int32)
+        apx = np.stack([((ab[:, i // 2] >> (4 * (i & 1))) & 15) * 17 for i in range(16)], 1)
     px = np.concatenate([rgbpx, apx[:, :, None]], 2).astype(np.uint8)  # nb, 16, 4
     img = px.reshape(bh, bw, 4, 4, 4).transpose(0, 2, 1, 3, 4).reshape(bh * 4, bw * 4, 4)
     return img[:h, :w]
@@ -272,7 +276,7 @@ def dds_bytes(fmt, data, w, h, levels):
         pitch = w * 4
         flags |= 0x8
     else:
-        pf = struct.pack("<2I4s5I", 32, 0x4, {"BC1": b"DXT1", "BC3": b"DXT5", "BC5": b"ATI2"}[fmt], 0, 0, 0, 0, 0)
+        pf = struct.pack("<2I4s5I", 32, 0x4, {"BC1": b"DXT1", "BC2": b"DXT3", "BC3": b"DXT5", "BC5": b"ATI2"}[fmt], 0, 0, 0, 0, 0)
         pitch = level_bytes(w, h, 4, 8 if fmt == "BC1" else 16)
         flags |= 0x80000
     caps = 0x1000 | (0x400008 if levels > 1 else 0)
@@ -379,7 +383,7 @@ def run(list_path, ipak_dir, out, log=print):
         hows[how[(pi, e)]] = hows.get(how[(pi, e)], 0) + 1
         head, data, fmt, levels, exact = split_header(data, w, h, sem)
         why = "size"
-        bpp = {"BC1": 4, "BC3": 8, "BC5": 8, "RGBA8": 32}
+        bpp = {"BC1": 4, "BC2": 8, "BC3": 8, "BC5": 8, "RGBA8": 32}
         if head[:3] == b"IWi" and head[4] in IWI_FORMATS and bpp[IWI_FORMATS[head[4]]] == bpp[fmt]:
             fmt, why = IWI_FORMATS[head[4]], "header"
         elif fmt == "BC3" and looks_normal(name, sem):
