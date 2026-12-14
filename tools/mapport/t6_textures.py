@@ -150,6 +150,26 @@ def open_ipaks(folder, log):
 
 # ---------------------------------------------------------------- formats
 FORMATS = (("BC1", 4, 8), ("BC3", 4, 16), ("RGBA8", 1, 4))  # name, block size, bytes a block
+HEADER_SIZES = (64, 0, 32, 16, 128)  # the game puts a 64-byte header before the pixels (seen on Gisel's files)
+NORMAL_RE = re.compile(r"(_nml\d*|_n|_nor|normal)(_|$)", re.I)
+# IWi format codes, if the header turns out to be an IWi one (to be confirmed by a real report)
+IWI_FORMATS = {0x0B: "BC1", 0x0D: "BC3", 0x0E: "BC5", 0x01: "RGBA8"}
+
+
+def looks_normal(name, semantic):
+    return bool(NORMAL_RE.search(name.lstrip("~-$")))
+
+
+def split_header(data, w, h, semantic):
+    """(header bytes, pixel bytes, format, levels, exact)"""
+    for hs in HEADER_SIZES:
+        if len(data) <= hs:
+            continue
+        fmt, levels, exact = guess_format(len(data) - hs, w, h, semantic)
+        if exact:
+            return data[:hs], data[hs:], fmt, levels, True
+    fmt, levels, exact = guess_format(len(data) - 64, w, h, semantic)
+    return data[:64], data[64:], fmt, levels, False
 
 
 def level_bytes(w, h, block, nbytes):
@@ -174,8 +194,40 @@ def guess_format(size, w, h, semantic):
     return ("BC1" if semantic == COLOR_SEMANTIC else "BC3"), 1, False
 
 
+def bc4_channel(blocks8, nb):
+    """one BC4 channel: blocks8 is (nb, 8) uint8; returns (nb, 16) int"""
+    import numpy as np
+    a0 = blocks8[:, 0].astype(np.int32)
+    a1 = blocks8[:, 1].astype(np.int32)
+    ab = np.zeros(nb, np.uint64)
+    for i in range(6):
+        ab |= blocks8[:, 2 + i].astype(np.uint64) << np.uint64(8 * i)
+    asel = np.stack([((ab >> np.uint64(3 * i)) & np.uint64(7)).astype(np.int64) for i in range(16)], 1)
+    apal = np.zeros((nb, 8), np.int32)
+    apal[:, 0], apal[:, 1] = a0, a1
+    big = a0 > a1
+    for i in range(1, 7):
+        apal[:, 1 + i] = np.where(big, ((7 - i) * a0 + i * a1) // 7, apal[:, 1 + i])
+    for i in range(1, 5):
+        apal[:, 1 + i] = np.where(~big, ((5 - i) * a0 + i * a1) // 5, apal[:, 1 + i])
+    apal[:, 6] = np.where(~big, 0, apal[:, 6])
+    apal[:, 7] = np.where(~big, 255, apal[:, 7])
+    return np.take_along_axis(apal, asel, 1)
+
+
 def decode(fmt, data, w, h):
     import numpy as np
+    if fmt == "BC5":
+        bw, bh = max(1, (w + 3) // 4), max(1, (h + 3) // 4)
+        nb = bw * bh
+        blocks = np.frombuffer(data, np.uint8, nb * 16).reshape(nb, 16)
+        r = bc4_channel(blocks[:, :8], nb)
+        g = bc4_channel(blocks[:, 8:], nb)
+        x, y = r / 127.5 - 1, g / 127.5 - 1
+        b = (np.sqrt(np.clip(1 - x * x - y * y, 0, 1)) * 127.5 + 127.5).astype(np.int32)
+        px = np.stack([r, g, b, np.full_like(r, 255)], 2).astype(np.uint8)
+        img = px.reshape(bh, bw, 4, 4, 4).transpose(0, 2, 1, 3, 4).reshape(bh * 4, bw * 4, 4)
+        return img[:h, :w]
     if fmt == "RGBA8":
         a = np.frombuffer(data, np.uint8, w * h * 4).reshape(h, w, 4)
         return a[:, :, [2, 1, 0, 3]]  # stored B G R A
@@ -207,22 +259,7 @@ def decode(fmt, data, w, h):
     rgbpx = np.take_along_axis(pal, sel[:, :, None].repeat(3, 2).astype(np.int64), 1)  # nb, 16, 3
     apx = np.take_along_axis(alpha_pal, sel.astype(np.int64), 1)
     if fmt == "BC3":
-        a0 = blocks[:, 0].astype(np.int32)
-        a1 = blocks[:, 1].astype(np.int32)
-        ab = np.zeros(nb, np.uint64)
-        for i in range(6):
-            ab |= blocks[:, 2 + i].astype(np.uint64) << np.uint64(8 * i)
-        asel = np.stack([((ab >> np.uint64(3 * i)) & np.uint64(7)).astype(np.int64) for i in range(16)], 1)
-        apal = np.zeros((nb, 8), np.int32)
-        apal[:, 0], apal[:, 1] = a0, a1
-        big = a0 > a1
-        for i in range(1, 7):
-            apal[:, 1 + i] = np.where(big, ((7 - i) * a0 + i * a1) // 7, apal[:, 1 + i])
-        for i in range(1, 5):
-            apal[:, 1 + i] = np.where(~big, ((5 - i) * a0 + i * a1) // 5, apal[:, 1 + i])
-        apal[:, 6] = np.where(~big, 0, apal[:, 6])
-        apal[:, 7] = np.where(~big, 255, apal[:, 7])
-        apx = np.take_along_axis(apal, asel, 1)
+        apx = bc4_channel(blocks[:, :8], nb)
     px = np.concatenate([rgbpx, apx[:, :, None]], 2).astype(np.uint8)  # nb, 16, 4
     img = px.reshape(bh, bw, 4, 4, 4).transpose(0, 2, 1, 3, 4).reshape(bh * 4, bw * 4, 4)
     return img[:h, :w]
@@ -235,7 +272,7 @@ def dds_bytes(fmt, data, w, h, levels):
         pitch = w * 4
         flags |= 0x8
     else:
-        pf = struct.pack("<2I4s5I", 32, 0x4, b"DXT1" if fmt == "BC1" else b"DXT5", 0, 0, 0, 0, 0)
+        pf = struct.pack("<2I4s5I", 32, 0x4, {"BC1": b"DXT1", "BC3": b"DXT5", "BC5": b"ATI2"}[fmt], 0, 0, 0, 0, 0)
         pitch = level_bytes(w, h, 4, 8 if fmt == "BC1" else 16)
         flags |= 0x80000
     caps = 0x1000 | (0x400008 if levels > 1 else 0)
@@ -319,8 +356,8 @@ def run(list_path, ipak_dir, out, log=print):
         report.append("%s: %d items" % (os.path.basename(p.path), len(p.entries)))
     report.append("")
     stats = {"found": 0, "png": 0, "missing": 0, "failed": 0, "inexact": 0}
-    hows, fmts = {}, {}
-    detail = []
+    hows, fmts, heads = {}, {}, {}
+    detail, table = [], []
     for row in rows:
         name = row["name"]
         w = as_int(row, "part_width") or as_int(row, "width")
@@ -340,12 +377,20 @@ def run(list_path, ipak_dir, out, log=print):
             continue
         stats["found"] += 1
         hows[how[(pi, e)]] = hows.get(how[(pi, e)], 0) + 1
-        fmt, levels, exact = guess_format(len(data), w, h, sem)
+        head, data, fmt, levels, exact = split_header(data, w, h, sem)
+        why = "size"
+        bpp = {"BC1": 4, "BC3": 8, "BC5": 8, "RGBA8": 32}
+        if head[:3] == b"IWi" and head[4] in IWI_FORMATS and bpp[IWI_FORMATS[head[4]]] == bpp[fmt]:
+            fmt, why = IWI_FORMATS[head[4]], "header"
+        elif fmt == "BC3" and looks_normal(name, sem):
+            fmt, why = "BC5", "name"
         fmts[fmt] = fmts.get(fmt, 0) + 1
+        heads[len(head)] = heads.get(len(head), 0) + 1
         if not exact:
             stats["inexact"] += 1
-            detail.append("size?    %s  %dx%d, %d bytes, read as %s (%d candidates)" % (name, w, h, len(data), fmt,
-                                                                                    len(items)))
+        table.append("%-44s %4dx%-4d %8d  hdr %2d  sem %2d  %-5s %-6s %s  %s" % (
+            name[:44], w, h, len(data), len(head), sem, fmt, why, "exact" if exact else "SIZE?",
+            head[:24].hex()))
         base = os.path.join(img_dir, safe_file(name))
         with open(base + ".dds", "wb") as f:
             f.write(dds_bytes(fmt, data, w, h, levels))
@@ -359,10 +404,17 @@ def run(list_path, ipak_dir, out, log=print):
     report.append(summary)
     report.append("matched by: " + ", ".join("%s %d" % kv for kv in sorted(hows.items())))
     report.append("formats: " + ", ".join("%s %d" % kv for kv in sorted(fmts.items())))
+    report.append("header bytes before the pixels: " + ", ".join("%d: %d" % kv for kv in sorted(heads.items())))
     report.append("")
     report += detail[:400]
     if len(detail) > 400:
         report.append("... and %d more lines" % (len(detail) - 400))
+    report.append("")
+    report.append("every texture: name, size, pixel bytes, header bytes, semantic, format, chosen by, sizes add up, "
+                  "first 24 header bytes")
+    report += table[:600]
+    if len(table) > 600:
+        report.append("... and %d more" % (len(table) - 600))
     with open(os.path.join(out, "textures_report.txt"), "w", encoding="utf-8") as f:
         f.write("\n".join(report) + "\n")
     log(summary)

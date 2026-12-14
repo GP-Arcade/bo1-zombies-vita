@@ -68,14 +68,18 @@ def main():
     tmp = tempfile.mkdtemp(prefix="t6t_")
     pak_dir = os.path.join(tmp, "zone", "all")
     os.makedirs(pak_dir)
-    red = bc1_red(64, 64)
-    red_name, green_name, lost = "~-gt6_wpn_test_c", "t6_wpn_test_n", "t6_not_in_any_pak"
+    red = bytes(range(64)) + bc1_red(64, 64)  # the game's 64-byte header, then the pixels
+    flat = bytes([128, 128, 0, 0, 0, 0, 0, 0]) * 2  # a BC5 block: x and y 128 (a normal pointing straight out)
+    nml = bytes(64) + flat * (16 + 4 + 1 + 1 + 1)  # 16x16 and its smaller levels
+    red_name, green_name, lost = "~-gt6_wpn_test_c", "t6_wpn_test_glow", "t6_not_in_any_pak"
+    nml_name = "mtl_t6_wpn_test_nml"
     # red: matched by the image's own hash from memory plus its data hash; split across two blocks, stored
     mem_hash, part_hash = 0x12345678, 0x0ABCDEF0
     half = len(red) // 2
     make_ipak(os.path.join(pak_dir, "zm.ipak"), [
         (part_hash, mem_hash, [[(0, red[:half])], [(0xCF, bytes(16)), (0, red[half:])]]),
         (0x1111, 0x2222, [[(0, bytes(64))]]),
+        (0x4444, tt.r_hash(nml_name), [[(0, nml)]]),
     ])
     # green: only its name hash (computed from the name), LZO compressed
     make_ipak(os.path.join(pak_dir, "base.ipak"), [
@@ -90,6 +94,7 @@ def main():
         f.write("%s 64 64 7 1 0 3 2 %08x 1 %08x %d 0 64 64 0\n" % (red_name, mem_hash, part_hash, len(red)))
         f.write("%s 32 32 6 1 0 3 5 deadbeef 1 00000000 1392 0 0 0 0\n" % green_name)
         f.write("%s 16 16 1 1 0 3 2 0badf00d 1 00000001 128 0 16 16 0\n" % lost)
+        f.write("%s 16 16 5 1 0 3 0 00000000 1 00000000 368 0 16 16 0\n" % nml_name)
     out = os.path.join(tmp, "out")
     logs = []
     rc = tt.run(lst, pak_dir, out, log=logs.append)
@@ -108,12 +113,18 @@ def main():
         check("green is 32x32 and green with alpha 128", im.size == (32, 32) and im.getpixel((5, 5)) == (0, 255, 0, 128))
     check("dds beside it", os.path.exists(os.path.join(out, "_images", tt.safe_file(red_name) + ".dds")))
     rep = open(os.path.join(out, "textures_report.txt"), encoding="utf-8").read()
-    check("report: 2 found, 1 missing", "found 2, pictures written 2, not found 1" in rep)
+    check("report: 3 found, 1 missing", "found 3, pictures written 3, not found 1" in rep)
+    check("report: 64-byte header found and every size adds up",
+          "64: 2" in rep and "0: 1" in rep and "size not an exact match 0" in rep)
+    npth = os.path.join(out, "_images", nml_name + ".png")
+    if os.path.exists(npth):
+        px = Image.open(npth).convert("RGBA").getpixel((7, 7))
+        check("normal map read as BC5: flat normal is (128, 128, 255)", px[:2] == (128, 128) and px[2] >= 254)
     check("report: how matched", "name+data hash" in rep and "name hash" in rep)
-    check("report: formats BC1 and BC3", "BC1 1" in rep and "BC3 1" in rep)
+    check("report: formats BC1, BC3 and BC5", "BC1 1" in rep and "BC3 1" in rep and "BC5 1" in rep)
     check("report names the missing one", "missing  " + lost in rep)
     d = tt.Ipak(os.path.join(pak_dir, "zm.ipak")).describe()
-    check("diagnose describes the file", "2 items" in d[0] and "section type 2" in d[2])
+    check("diagnose describes the file", "3 items" in d[0] and "section type 2" in d[2])
     print("all checks passed" if not FAILS else "%d checks FAILED" % len(FAILS))
     return 1 if FAILS else 0
 
