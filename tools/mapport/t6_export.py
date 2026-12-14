@@ -322,7 +322,31 @@ def image_info(mem, img):
     return dict(name=mem.cstr(mem.u32(img + 0x48)), hash="%08x" % mem.u32(img + 0x4C), width=w, height=h,
                 depth=depth, levels=levels, streaming=streaming, base_size=base_size, map_type=mem.u8(img + 4),
                 semantic=mem.u8(img + 5), parts=parts, part_hash="%08x" % part_hash, part_size=p_size,
-                part_width=pw, part_height=ph, part_offset=p_off)
+                part_width=pw, part_height=ph, part_offset=p_off, part_info="%08x" % mem.u32(img + 36))
+
+
+IMAGES_HEAD = ("# name width height levels streaming base_size map_type semantic hash parts part_hash part_size "
+               "part_offset part_width part_height part_info\n")
+IMAGES_ROW = ("%(name)s %(width)d %(height)d %(levels)d %(streaming)d %(base_size)d %(map_type)d %(semantic)d %(hash)s "
+              "%(parts)d %(part_hash)s %(part_size)d %(part_offset)d %(part_width)d %(part_height)d %(part_info)s\n")
+
+
+def write_images(path, images, mem):
+    """the list t6_textures.py reads"""
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(IMAGES_HEAD)
+        for img in images:
+            try:
+                d = image_info(mem, img)
+            except ReadError:
+                continue
+            if d["name"]:
+                f.write(IMAGES_ROW % d)
+
+
+def safe_file(name):
+    """the file name t6_textures.py gives a texture"""
+    return re.sub(r'[<>:"/\\|?*\s]', "_", name)
 
 
 def write_mtl(path, mats):
@@ -334,7 +358,7 @@ def write_mtl(path, mats):
                 if role != "color":
                     f.write("# %s %s\n" % (role, img))
             if "color" in maps:
-                f.write("map_Kd _images/%s.png\n" % maps["color"])
+                f.write("map_Kd _images/%s.png\n" % safe_file(maps["color"]))
 
 
 def angles_from_axis(ax):
@@ -430,16 +454,7 @@ def export_map(mem, pools, out, log=print):
     for _n, _maps, ilist in mcache.values():
         for img in ilist:
             imgs.setdefault(img, None)
-    with open(os.path.join(out, stem + "_images.txt"), "w", encoding="utf-8") as f:
-        f.write("# name width height levels streaming base_size map_type semantic hash parts part_hash part_size "
-                "part_offset\n")
-        for img in imgs:
-            try:
-                d = image_info(mem, img)
-            except ReadError:
-                continue
-            f.write("%(name)s %(width)d %(height)d %(levels)d %(streaming)d %(base_size)d %(map_type)d %(semantic)d "
-                    "%(hash)s %(parts)d %(part_hash)s %(part_size)d %(part_offset)d\n" % d)
+    write_images(os.path.join(out, stem + "_images.txt"), list(imgs), mem)
     log("wrote %s: %d triangles (%d degenerate skipped), %d vertices, %d materials, %d props, %d images listed" % (
         obj_path, ntris, skipped, nverts, len(mats), len(ents), len(imgs)))
     return dict(obj=obj_path, tris=ntris, verts=nverts, materials=len(mats), props=len(ents), images=len(imgs))
@@ -599,7 +614,8 @@ def export_model(mem, addr, out, log=print):
     images = sorted({i for m in mcache.values() for i in m[1].values()})
     log("  %s: %d surfaces, %d triangles, %d vertices, %d bones, textures %s" % (
         name, lod_surfs, ntris, nverts, nbones, ", ".join(images)))
-    return dict(name=name, tris=ntris, verts=nverts, bones=nbones, images=images)
+    return dict(name=name, tris=ntris, verts=nverts, bones=nbones, images=images,
+                image_addrs=[i for m in mcache.values() for i in m[2]])
 
 
 GUN_RE = re.compile(r"(wpn|weapon|_view|viewmodel|_world)", re.I)
@@ -652,11 +668,15 @@ def main(argv=None, mem=None):
     missing = set(a.export) - {n for _, n in want}
     if missing:
         print("not loaded right now: " + ", ".join(sorted(missing)))
+    addrs = []
     for p, n in want:
         try:
-            export_model(mem, p, a.out)
+            addrs += export_model(mem, p, a.out)["image_addrs"]
         except ReadError as e:
             print("  %s: skipped (%s)" % (n, e))
+    if want:
+        write_images(os.path.join(a.out, "guns_images.txt"), list(dict.fromkeys(addrs)), mem)
+        print("textures listed in %s (for t6_textures.py)" % os.path.join(a.out, "guns_images.txt"))
     return 0
 
 
