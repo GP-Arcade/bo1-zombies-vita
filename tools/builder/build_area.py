@@ -45,6 +45,8 @@ import zw  # noqa: E402
 import build_testroom as bt  # noqa: E402
 import paths  # noqa: E402
 import objmesh  # noqa: E402
+import tools_version  # noqa: E402
+import check_area  # noqa: E402
 from zw import K_INLINE, K_INSERT, K_OFFSET, K_ALIAS  # noqa: E402
 
 SURF = 80
@@ -704,7 +706,7 @@ def clone_material(src, template, name, image, slot=None):
 
 # ------------------------------------------------------------------------------------------------ the build
 def build(data, name, obj, rep=print, tex=128, spawn=None, shade=True, skip_draw=SKIP_DRAW,
-          skip_collide=SKIP_COLLIDE, mesh=None, weld=WELD, debug_materials=False, double_turned=True):
+          skip_collide=SKIP_COLLIDE, mesh=None, weld=WELD, debug_materials=False, double_turned=True, check=None):
     t0 = time.time()
     zone, assets, strings = zw.read_zone(data, name)
     src = zw.SrcSpace(zone, strings)
@@ -772,6 +774,10 @@ def build(data, name, obj, rep=print, tex=128, spawn=None, shade=True, skip_draw
         raise zw.BuildError("the map's floor material %s has no color map to replace" % tmat_name)
     semantic = src.rd(color_image + 5, "B")
     counts = collections.Counter(mesh.tri_m[good].tolist())
+    if check is not None:
+        t3 = time.time()
+        check += check_area.check(mesh, flip, good, draw_m.copy(), counts, tools_version.stamp())
+        rep("check: %s (%.0f s)" % (check[-1], time.time() - t3))
     images = {}  # png path -> (image, bytes, size)
     mats = {}    # material index -> (material, slot)
     new_mats, used = [], set()
@@ -1166,6 +1172,8 @@ def main():
     ap.add_argument("--debug-materials", action="store_true",
                     help="a test build: every drawn material shows its number (listed in the report) in place of "
                          "its texture, so a screenshot tells which material a wrong patch is")
+    ap.add_argument("--check", help="also write the list of spots that may look wrong (holes in the ground, dark "
+                    "materials, turned triangles) with their positions to this file")
     ap.add_argument("--one-sided-turned", action="store_true",
                     help="draw triangles turned round to match their normals one way only (as before)")
     ap.add_argument("--skip-draw", default=SKIP_DRAW, help="materials (regular expression) not drawn [%(default)s]")
@@ -1180,17 +1188,23 @@ def main():
         args.report = os.path.join(os.path.dirname(os.path.abspath(args.out)), "area_report.txt")
     args.report = os.path.abspath(args.report)
     rep = Report()
+    rep(tools_version.stamp())
+    check = [] if args.check else None
     with open(args.zone, "rb") as f:
         data = f.read()
     try:
         new = build(data, os.path.basename(args.zone), args.obj, rep, args.tex,
                     tuple(args.spawn) if args.spawn else None, not args.no_shade, args.skip_draw, args.skip_collide,
-                    weld=args.weld, debug_materials=args.debug_materials, double_turned=not args.one_sided_turned)
+                    weld=args.weld, debug_materials=args.debug_materials, double_turned=not args.one_sided_turned, check=check)
     except zw.BuildError as e:
         rep("FAILED: %s" % e)
         new = None
     with open(args.report, "w", encoding="utf-8") as f:
         f.write("\n".join(rep.lines) + "\n")
+    if check:
+        with open(args.check, "w", encoding="utf-8") as f:
+            f.write("\n".join(check) + "\n")
+        print("the check report is %s" % os.path.abspath(args.check))
     if new is None:
         sys.exit("FAILED; the report is %s" % args.report)
     with open(args.out, "wb") as f:

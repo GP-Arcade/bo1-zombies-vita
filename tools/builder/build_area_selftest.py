@@ -291,9 +291,26 @@ def test(compact, folder, count):
     both = [ln for ln in build_lines if "drawn both ways round" in ln]
     check("turned-round triangles are drawn both ways (%s)" % (both[0].strip() if both else "no line"),
           bool(both) and turned and both[0].split()[2] == turned[0].split()[0])
-    dl = []
+    dl, ck = [], []
     dnew = ba.build(data, "fake.ff", os.path.join(folder, "area.obj"), rep=lambda s="": dl.append(s), tex=64,
-                    debug_materials=True)
+                    debug_materials=True, check=ck)
+    # the check report's material numbers are the debug build's
+    shown = {}
+    for ln in dl:
+        parts = ln.split()
+        if parts and parts[0].startswith("#") and parts[0][1:].isdigit():
+            shown[parts[1]] = parts[0]
+    named = {}
+    import check_area
+    mesh = ba.objmesh.read_obj(os.path.join(folder, "area.obj"), "z")
+    good = ba.objmesh.face_normals(mesh)[1] > 1e-4
+    counts = ba.collections.Counter(mesh.tri_m[good].tolist())
+    draw_m, _ = ba.classify(mesh, ba.SKIP_DRAW, ba.SKIP_COLLIDE, lambda s="": None)
+    for mi, k in check_area.material_numbers(mesh, draw_m, counts).items():
+        named[mesh.materials[mi][:44]] = "#%d" % k
+    check("--check writes its spot list and numbers materials as the debug build does (%d numbered)" % len(shown),
+          bool(ck) and ck[0].startswith("tools version:") and any(ln.startswith("spots:") for ln in ck)
+          and shown and all(named.get(n) == k for n, k in shown.items()))
     zw.read_zone(dnew, "debug.ff")
     check("--debug-materials builds, reads back and numbers the drawn materials in the report",
           any("DEBUG BUILD" in ln for ln in dl) and any(ln.strip().startswith("#1 ") for ln in dl))

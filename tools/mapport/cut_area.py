@@ -29,6 +29,7 @@ from PIL import Image, ImageDraw
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import objmesh  # noqa: E402
+import tools_version  # noqa: E402
 
 # the Vita converter's limits for a custom map (converter/convert_all.py): MAP_BUDGET, BIG_MAP_POOL, GPU_BUDGET
 MAP_BUDGET_MB, BIG_MAP_MB, GPU_BUDGET_MB = 76.0, 91.0, 24.0
@@ -137,6 +138,7 @@ def survey(a):
     lines.append("%.0f%% of the surface faces up (floors, ground)" % (100 * up_area))
     top_view(m, os.path.join(a.out, "survey.png"), title="whole export")
     lines.append("survey.png: pick your area on the grid, then run crop with --box X0 Y0 X1 Y1")
+    lines.insert(0, tools_version.stamp())
     open(os.path.join(a.out, "survey.txt"), "w").write("\n".join(lines) + "\n")
     print("\n".join(lines))
 
@@ -229,6 +231,7 @@ def crop(a):
     if world + coll > 50:
         rep.append("  WARNING: the geometry alone is large for the Vita; a smaller box, or simplifying it in step 3, "
                    "is likely needed")
+    rep.insert(0, tools_version.stamp())
     open(os.path.join(a.out, "report.txt"), "w").write("\n".join(rep) + "\n")
     print("\n".join(rep))
     top_view(m, os.path.join(a.out, "survey_box.png"), title="whole export, cut box in red", box=(x0, y0, x1, y1))

@@ -6,6 +6,7 @@ cd /d "%~dp0.."
 call settings.bat
 echo.
 echo === Step 1: export from Black Ops 2 (TranZit must be loaded in a solo game) ===
+if exist TOOLS_VERSION.txt (for /f "usebackq delims=" %%V in ("TOOLS_VERSION.txt") do echo Tools version: %%V)
 py -3 -c "import numpy, PIL" 2>nul || (echo Python needs numpy and Pillow: py -3 -m pip install numpy pillow& goto fail)
 py -3 t6_export.py check || goto fail
 echo --- map

@@ -33,6 +33,9 @@ import re
 import struct
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import tools_version  # noqa: E402
+
 PROCESS = "t6zm.exe"
 # asset types (the order of the game's asset pool table)
 T_XMODEL, T_MATERIAL, T_IMAGE, T_GFXWORLD = 5, 6, 8, 17
@@ -703,6 +706,7 @@ def export_props(mem, pools, sizes, out, models_txt, log=print):
         rows.append("%s %s" % (clean(name), " ".join("%g:%d" % lt for lt in lods)))
         log("  %-48s %s" % (name, ", ".join("LOD %d %d triangles" % (k, t) for k, (_d, t) in enumerate(lods))))
     with open(os.path.join(out, "props_list.txt"), "w", encoding="utf-8") as f:
+        f.write("# %s\n" % tools_version.stamp())
         f.write("# model  then for each level of detail  distance:triangles\n")
         f.write("\n".join(rows) + "\n")
         for n in missing:
@@ -734,6 +738,7 @@ def main(argv=None, mem=None):
     g.add_argument("--from", dest="from_file", help="a text file of model names to export, one per line (# starts a note)")
     g.add_argument("--every-model", action="store_true", help="list every loaded model, not only gun-like names")
     a = ap.parse_args(argv)
+    print(tools_version.stamp())
     if mem is None:
         if os.name != "nt":
             raise SystemExit("this runs on Windows, next to the running game")

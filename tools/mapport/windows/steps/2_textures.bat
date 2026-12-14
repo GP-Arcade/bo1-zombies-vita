@@ -5,6 +5,7 @@ cd /d "%~dp0.."
 call settings.bat
 echo.
 echo === Step 2: textures ===
+if exist TOOLS_VERSION.txt (for /f "usebackq delims=" %%V in ("TOOLS_VERSION.txt") do echo Tools version: %%V)
 if not exist "%BO2%\zone\all" (echo Can't find "%BO2%\zone\all": set BO2 in settings.bat& goto fail)
 if "%REDO_TEXTURES%"=="0" if exist "%PORT%\export\textures_report.txt" (
   echo --- map: already done, skipped ^(set REDO_TEXTURES=1 in settings.bat to read them again^)

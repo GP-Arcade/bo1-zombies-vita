@@ -33,6 +33,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import objmesh  # noqa: E402
+import tools_version  # noqa: E402
 
 SKIP = r"grass|foliage|bush|(^|_)trees?(_|\d|$)|leaves|leaf|ivy|vine|glass|(?<!no_)decal|_fx|fxanim|light_beam|" \
        r"lightbeam|godray|cloud"
@@ -147,7 +148,7 @@ def add_props(area_obj, props_dir, out=None, models_txt=None, budget=BUDGET, ski
     folder = os.path.dirname(os.path.abspath(area_obj))
     models_txt = models_txt or os.path.join(folder, "area_models.txt")
     out = out or os.path.join(folder, "area_props.obj")
-    rep = ["add_props.py report", "area %s, props from %s" % (area_obj, props_dir)]
+    rep = ["add_props.py report", tools_version.stamp(), "area %s, props from %s" % (area_obj, props_dir)]
     area = objmesh.read_obj(area_obj)
     places = read_placements(models_txt)
     counts = collections.Counter(p[0] for p in places)

@@ -21,9 +21,20 @@ Each part also runs on its own from the `steps` folder: `1_export_from_game.bat`
 `2_textures.bat`, `3_build_town.bat`. If one stops, it says where; send me what it printed. The map's textures are
 only read the first time (they take a while); `REDO_TEXTURES=1` in `settings.bat` reads them again.
 
-`4_material_numbers_test.bat` is a test build: every surface shows its material's number in place of its texture,
-and `C:\port\town\numbers\material_numbers.txt` says which material each number (#N) is. A screenshot of a wrong
-patch then tells which material it is. Run `3_build_town.bat` again for the normal Town.
+`TOOLS_VERSION.txt` says which copy of the tools this is; every step prints it and every report starts with it.
+
+Step 3 builds two zones: the normal Town and a material numbers test, where every surface shows its material's number
+in place of its texture (`C:\port\town\numbers\material_numbers.txt` says which material each number #N is). The
+normal one goes into the game. `USE_NUMBERS_TOWN.bat` swaps in the numbers zone and `USE_NORMAL_TOWN.bat` swaps the
+normal one back, with no rebuild. `BUILD_NUMBERS=0` in `settings.bat` skips the numbers zone.
+
+Step 3 also writes `C:\port\town\check_report.txt`: spots that may look wrong (holes in the ground, nearly black
+materials, triangles turned round), each with a number (S1, S2, ...) and its position, biggest first.
+
+When you've looked around in Vita3K and taken screenshots (Vita3K's own screenshot key), double-click
+`COLLECT_FOR_CLAUDE.bat`. It puts every report, the game's `bo1_vita.log` and the screenshots taken since the last
+build into one zip in `C:\port\for_claude` and opens that folder; send me that zip. Set `VITA3K_FOLDER` in
+`settings.bat` to the folder with `Vita3K.exe` so it finds your screenshots, and `GAME_LOG` if it can't find the log.
 
 Everything goes into `C:\port` (`export`, `town`, `props`, `guns`), as in the steps below, which say the same thing
 one command at a time.
@@ -33,6 +44,9 @@ one command at a time.
 | File | What it does |
 | --- | --- |
 | `RUN_ALL.bat`, `settings.bat`, `steps\*.bat` | Everything below in one go, or one step at a time |
+| `USE_NORMAL_TOWN.bat`, `USE_NUMBERS_TOWN.bat` | Put the normal Town or the material numbers test into the game |
+| `COLLECT_FOR_CLAUDE.bat` | One zip of the reports, the game's log and your new screenshots, to send me |
+| `TOOLS_VERSION.txt` | Which copy of the tools this is |
 | `t6_export.py` | Reads the running Black Ops 2 (in place of Husky): `check`, `map`, `props`, `guns` |
 | `cut_area.py` | `survey` draws the whole map from above; `crop` cuts Town out and writes `report.txt` |
 | `my_guns.txt`, `export_my_guns.bat` | Your gun picks that TranZit loads; double-click the .bat (game running) to export them |
@@ -40,8 +54,9 @@ one command at a time.
 | `coll_dump.py` | Reads Nacht's collision from your Black Ops 1 zone |
 | `add_props.py` | Puts the props of the cut area into it as map geometry, within a triangle budget |
 | `build_area.py` | Builds the cut-out Town into Nacht's zone: drawing, textures, collision, start points |
-| `t6_export_selftest.py`, `t6_textures_selftest.py`, `add_props_selftest.py`, `build_area_selftest.py` | Test the tools on made-up data (no game needed) |
-| `lzo1x.py`, `objmesh.py`, `path_dump.py`, `zw.py`, `zr_runtime.py`, `zr_load_gen.py`, `build_testroom.py`, `paths.py`, `testroom_selftest.py` | Helpers the scripts above use. Leave them in the folder. |
+| `check_area.py` | Lists spots that may look wrong in the built area (`build_area.py --check`) |
+| `t6_export_selftest.py`, `t6_textures_selftest.py`, `add_props_selftest.py`, `build_area_selftest.py`, `check_area_selftest.py` | Test the tools on made-up data (no game needed) |
+| `lzo1x.py`, `objmesh.py`, `path_dump.py`, `zw.py`, `zr_runtime.py`, `zr_load_gen.py`, `build_testroom.py`, `paths.py`, `testroom_selftest.py`, `tools_version.py` | Helpers the scripts above use. Leave them in the folder. |
 
 ## 1. Export TranZit
 
@@ -130,12 +145,10 @@ them into Town as ordinary map geometry.
 
 ## What to send me
 
-- what `check` printed
-- both `textures_report.txt` files
-- `C:\port\town\report.txt`
-- `C:\port\guns\guns_list.txt`
-- `coll_dump.txt`
-- after step 5: `area_report.txt`, your `bo1_vita.log` and a few screenshots
-- after step 6: `props_report.txt`, what `t6_export.py props` printed, `area_report.txt`, `bo1_vita.log` and screenshots
+After a build and a look round in Vita3K: the zip `COLLECT_FOR_CLAUDE.bat` makes. It holds only the text reports,
+`bo1_vita.log` and your screenshots.
+
+If a step stops: what it printed. For steps run by hand: what `check` printed, both `textures_report.txt` files,
+`C:\port\town\report.txt`, `C:\port\guns\guns_list.txt` and `coll_dump.txt`.
 
 Don't send the exported OBJ files or anything else from the game.

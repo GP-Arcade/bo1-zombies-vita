@@ -1,0 +1,56 @@
+# Gisel's picks from the gun pick sheet (section B, BO2-style) that TranZit loads.
+# One model name per line; anything after # is a note. Exported with: export_my_guns.bat
+# "view" is the first-person model, "world" the one on the wall, in the box and in other players' hands.
+
+# Remington 870 MCS
+t6_wpn_shotty_870mcs_view
+t6_wpn_shotty_870mcs_world
+
+# B23R
+t6_wpn_pistol_b2023r_view
+t6_wpn_pistol_b2023r_world
+
+# DSR 50 (with its scope and magazine, which are separate models)
+t6_wpn_sniper_dsr50_view
+t6_wpn_sniper_dsr50_world
+t6_wpn_sniper_dsr50_scope_view
+t6_wpn_sniper_dsr50_scope_world
+t6_attach_mag_dsr50_view
+t6_attach_mag_dsr50_world
+
+# Five-Seven (the _lh models are the left hand of the Pack-a-Punched dual wield)
+t6_wpn_pistol_fiveseven_view
+t6_wpn_pistol_fiveseven_world
+t6_wpn_pistol_fiveseven_view_lh
+t6_wpn_pistol_fiveseven_world_lh
+
+# HAMR (magazine is a separate model)
+t6_wpn_lmg_hamr_view
+t6_wpn_lmg_hamr_world
+t6_attach_mag_hamr_view
+t6_attach_mag_hamr_world
+
+# MTAR (the game's files call it x95l; magazine separate)
+t6_wpn_ar_x95l_view
+t6_wpn_ar_x95l_world
+t6_attach_mag_x95l_view
+t6_attach_mag_x95l_world
+
+# M8A1 (the game's files call it xm8; magazine separate)
+t6_wpn_ar_xm8_view
+t6_wpn_ar_xm8_world
+t6_attach_mag_xm8_view
+t6_attach_mag_xm8_world
+
+# Ray Gun Mark II (normal and Pack-a-Punched)
+t6_wpn_zmb_raygun2_view
+t6_wpn_zmb_raygun2_world
+t6_wpn_zmb_raygun2_upg_view
+t6_wpn_zmb_raygun2_upg_world
+
+# Not in TranZit, so not here: AN-94, Skorpion EVO, PDW-57, SCAR-H, M1927 (they come from other BO2 maps),
+# and everything from sections A and C.
+# Loaded in TranZit but not picked: Jet Gun (t6_wpn_zmb_jet_gun_view / _world). Remove the # on the next two
+# lines to export it too.
+# t6_wpn_zmb_jet_gun_view
+# t6_wpn_zmb_jet_gun_world

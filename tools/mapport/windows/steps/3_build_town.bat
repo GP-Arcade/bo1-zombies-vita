@@ -1,29 +1,29 @@
 @echo off
-rem Step 3: puts the props into Town, builds Town into Nacht's zone and copies the new zone where the game reads it.
+rem Step 3: puts the props into Town, builds Town into Nacht's zone, builds the material numbers test zone beside it,
+rem writes check_report.txt (spots that may look wrong, with positions) and copies the normal zone where the game reads it.
 setlocal
 cd /d "%~dp0.."
 call settings.bat
 if not defined PROP_COLLIDE set "PROP_COLLIDE=box"
+if not defined BUILD_NUMBERS set "BUILD_NUMBERS=1"
 echo.
 echo === Step 3: build Town ===
+if exist TOOLS_VERSION.txt (for /f "usebackq delims=" %%V in ("TOOLS_VERSION.txt") do echo Tools version: %%V)
 if not exist "%NACHT_BACKUP%" (echo Can't find the Nacht backup "%NACHT_BACKUP%": set NACHT_BACKUP in settings.bat& goto fail)
 echo --- props into the area
 py -3 add_props.py "%PORT%\town\area.obj" "%PORT%\props" --budget %PROP_BUDGET% --collide %PROP_COLLIDE% || goto fail
 echo --- building the zone
-py -3 build_area.py "%NACHT_BACKUP%" "%PORT%\town\area_props.obj" --out "%PORT%\town\zombie_cod5_prototype.ff" || goto fail
-if not exist "%ZONE_DEST%\" (
-  echo The game's zone folder "%ZONE_DEST%" isn't there, so the new zone stays in %PORT%\town. Set ZONE_DEST in settings.bat.
-  goto done
+py -3 build_area.py "%NACHT_BACKUP%" "%PORT%\town\area_props.obj" --out "%PORT%\town\zombie_cod5_prototype.ff" --check "%PORT%\town\check_report.txt" || goto fail
+if "%BUILD_NUMBERS%"=="1" (
+  echo --- building the material numbers test zone
+  if not exist "%PORT%\town\numbers\" mkdir "%PORT%\town\numbers"
+  py -3 build_area.py "%NACHT_BACKUP%" "%PORT%\town\area_props.obj" --debug-materials --out "%PORT%\town\numbers\zombie_cod5_prototype.ff" --report "%PORT%\town\numbers\material_numbers.txt" || goto fail
 )
-for %%A in ("%NACHT_BACKUP%") do for %%B in ("%ZONE_DEST%\zombie_cod5_prototype.ff") do if /i "%%~fA"=="%%~fB" (
-  echo ZONE_DEST is the backup folder: not copied, so the original stays safe. Set ZONE_DEST in settings.bat.
-  goto done
-)
-copy /y "%PORT%\town\zombie_cod5_prototype.ff" "%ZONE_DEST%\zombie_cod5_prototype.ff" >nul || goto fail
-echo --- copied the new zone to %ZONE_DEST%
-:done
+call "steps\copy_zone.bat" "%PORT%\town\zombie_cod5_prototype.ff" "normal Town"
 echo.
-echo Step 3 done. Start Nacht with FREE ROAM on (froam_zombies 0). Reports: %PORT%\town\props_report.txt and area_report.txt
+echo Step 3 done. Start Nacht with FREE ROAM on (froam_zombies 0).
+if "%BUILD_NUMBERS%"=="1" echo For the numbers test, double-click USE_NUMBERS_TOWN.bat; USE_NORMAL_TOWN.bat puts the normal Town back.
+echo check_report.txt lists spots that may look wrong. When you're done, double-click COLLECT_FOR_CLAUDE.bat.
 if /i not "%~1"=="nopause" pause
 exit /b 0
 :fail

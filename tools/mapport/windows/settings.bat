@@ -18,3 +18,9 @@ rem How props collide: box (a box round each one's lowest 96 units), mesh (every
 set "PROP_COLLIDE=box"
 rem 1 reads the map's textures again even when they're already there (slow); 0 skips them then
 set "REDO_TEXTURES=0"
+rem 1 also builds the material numbers test zone in step 3 (about a minute more); 0 skips it
+set "BUILD_NUMBERS=1"
+rem The folder with Vita3K.exe: COLLECT_FOR_CLAUDE.bat takes your new screenshots from its screenshots folder
+set "VITA3K_FOLDER="
+rem The game's log; left empty, it is looked for two folders above ZONE_DEST (ux0:data\bo1zombies)
+set "GAME_LOG="

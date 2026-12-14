@@ -30,6 +30,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import lzo1x  # noqa: E402
+import tools_version  # noqa: E402
 
 MAGICS = (b"KAPI", b"IPAK")
 BLOCK_ALIGN = 0x80
@@ -420,7 +421,7 @@ def run(list_path, ipak_dir, out, log=print):
     if len(table) > 600:
         report.append("... and %d more" % (len(table) - 600))
     with open(os.path.join(out, "textures_report.txt"), "w", encoding="utf-8") as f:
-        f.write("\n".join(report) + "\n")
+        f.write("\n".join([tools_version.stamp()] + report) + "\n")
     log(summary)
     log("pictures in %s, report in %s" % (img_dir, os.path.join(out, "textures_report.txt")))
     return 0
