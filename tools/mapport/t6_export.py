@@ -2,6 +2,8 @@
 
     py -3 t6_export.py check                       finds the game and its asset tables, writes nothing
     py -3 t6_export.py map  C:\\port\\export          the loaded map: <map>.obj + .mtl, <map>.map (props), <map>_images.txt
+    py -3 t6_export.py props C:\\port\\props --models C:\\port\\town\\area_models.txt
+                                                   every level of detail of the props in the cut area, as OBJ + MTL
     py -3 t6_export.py guns C:\\port\\guns            lists the loaded gun models in guns_list.txt
     py -3 t6_export.py guns C:\\port\\guns --export t6_wpn_smg_mp5_view ...   or --all: each as OBJ + MTL + skin JSON
     py -3 t6_export.py guns C:\\port\\guns --from my_guns.txt                   the names listed in a text file
@@ -618,6 +620,100 @@ def export_model(mem, addr, out, log=print):
                 image_addrs=[i for m in mcache.values() for i in m[2]])
 
 
+def model_lods(mem, addr):
+    """[(distance, first surface, surface count)] of a model's levels of detail (lodInfo: 4 records of 28 bytes at +40:
+    distance float, surface count u16, first surface u16); LOD 0 first"""
+    nsurfs = mem.u8(addr + 6)
+    out = []
+    for k in range(4):
+        dist = struct.unpack("<f", mem.read(addr + 40 + 28 * k, 4))[0]
+        cnt, first = mem.u16(addr + 44 + 28 * k), mem.u16(addr + 46 + 28 * k)
+        if not cnt or first + cnt > nsurfs or not math.isfinite(dist) or dist < 0:
+            break
+        if out and dist < out[-1][0]:
+            break
+        out.append((dist, first, cnt))
+    return out or [(0.0, 0, nsurfs)]
+
+
+def export_prop(mem, addr, out, log=print):
+    """every level of detail of a prop model as models/<name>_lod<k>.obj (positions in model space, z up) with one
+    shared .mtl; returns (name, [(distance, triangles)], image addresses)"""
+    name = mem.cstr(mem.u32(addr))
+    surfs, mats = mem.u32(addr + 32), mem.u32(addr + 36)
+    stem = clean(name)
+    mdir = os.path.join(out, "models")
+    os.makedirs(mdir, exist_ok=True)
+    mcache, mtl, lods = {}, {}, []
+    for k, (dist, first, cnt) in enumerate(model_lods(mem, addr)):
+        nverts = ntris = 0
+        with open(os.path.join(mdir, "%s_lod%d.obj" % (stem, k)), "w", encoding="utf-8") as f:
+            f.write("# t6_export.py: %s, LOD %d (from %g units), model space, z up\nmtllib %s.mtl\n" % (
+                name, k, dist, stem))
+            for s in range(first, first + cnt):
+                sa = surfs + 80 * s
+                vc, tc = mem.u16(sa + 4), mem.u16(sa + 6)
+                tri_p, verts_p = mem.u32(sa + 12), mem.u32(sa + 32)
+                mname, maps, _ = read_material(mem, mem.u32(mats + 4 * s), mcache)
+                mtl[mname] = maps
+                vb = mem.read(verts_p, 32 * vc)
+                tb = struct.unpack("<%dH" % (3 * tc), mem.read(tri_p, 6 * tc))
+                f.write("usemtl %s\n" % mname)
+                for v in range(vc):
+                    x, y, z = struct.unpack_from("<3f", vb, 32 * v)
+                    uu, vv = struct.unpack_from("<2H", vb, 32 * v + 20)
+                    n = unpack_normal(struct.unpack_from("<I", vb, 32 * v + 24)[0])
+                    f.write("v %.5f %.5f %.5f\nvt %.6f %.6f\nvn %.4f %.4f %.4f\n" % (x, y, z, half(uu), 1 - half(vv),
+                                                                                       *n))
+                for t in range(tc):
+                    a, b, c = tb[3 * t:3 * t + 3]
+                    if a == b or b == c or a == c or max(a, b, c) >= vc:
+                        continue
+                    a, b, c = (nverts + i + 1 for i in (a, c, b))  # (the game winds the other way round)
+                    f.write("f %d/%d/%d %d/%d/%d %d/%d/%d\n" % (a, a, a, b, b, b, c, c, c))
+                    ntris += 1
+                nverts += vc
+        lods.append((dist, ntris))
+    write_mtl(os.path.join(mdir, stem + ".mtl"), sorted(mtl.items()))
+    return name, lods, [i for m in mcache.values() for i in m[2]]
+
+
+def export_props(mem, pools, sizes, out, models_txt, log=print):
+    """the props (static models) named in cut_area.py's area_models.txt, every level of detail of each"""
+    wanted = []
+    with open(models_txt, encoding="utf-8") as f:
+        for ln in f:
+            ln = ln.split("#")[0].split()
+            if ln and ln[0] not in wanted:
+                wanted.append(ln[0])
+    loaded = {n: p for p, n in model_pool(mem, pools, sizes)}
+    os.makedirs(out, exist_ok=True)
+    addrs, rows, missing = [], [], []
+    for n in wanted:
+        if n not in loaded:
+            missing.append(n)
+            continue
+        try:
+            name, lods, imgs = export_prop(mem, loaded[n], out, log)
+        except ReadError as e:
+            log("  %s: skipped (%s)" % (n, e))
+            missing.append(n)
+            continue
+        addrs += imgs
+        rows.append("%s %s" % (clean(name), " ".join("%g:%d" % lt for lt in lods)))
+        log("  %-48s %s" % (name, ", ".join("LOD %d %d triangles" % (k, t) for k, (_d, t) in enumerate(lods))))
+    with open(os.path.join(out, "props_list.txt"), "w", encoding="utf-8") as f:
+        f.write("# model  then for each level of detail  distance:triangles\n")
+        f.write("\n".join(rows) + "\n")
+        for n in missing:
+            f.write("# not exported (not loaded right now): %s\n" % n)
+    write_images(os.path.join(out, "props_images.txt"), list(dict.fromkeys(addrs)), mem)
+    log("exported %d of %d prop models to %s; textures listed in props_images.txt (for t6_textures.py)%s" % (
+        len(rows), len(wanted), os.path.join(out, "models"),
+        "; not loaded: " + ", ".join(missing) if missing else ""))
+    return len(rows), missing
+
+
 GUN_RE = re.compile(r"(wpn|weapon|_view|viewmodel|_world)", re.I)
 
 
@@ -628,6 +724,9 @@ def main(argv=None, mem=None):
     c.add_argument("--verbose", action="store_true")
     m = sub.add_parser("map")
     m.add_argument("out")
+    pr = sub.add_parser("props")
+    pr.add_argument("out")
+    pr.add_argument("--models", required=True, help="area_models.txt from cut_area.py crop")
     g = sub.add_parser("guns")
     g.add_argument("out")
     g.add_argument("--export", nargs="*", default=[], help="model names to export (from guns_list.txt)")
@@ -652,6 +751,9 @@ def main(argv=None, mem=None):
         return 0
     if a.cmd == "map":
         export_map(mem, pools, a.out)
+        return 0
+    if a.cmd == "props":
+        export_props(mem, pools, sizes, a.out, a.models)
         return 0
     os.makedirs(a.out, exist_ok=True)
     models = model_pool(mem, pools, sizes)

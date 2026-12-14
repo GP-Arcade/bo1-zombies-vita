@@ -212,7 +212,25 @@ def make_game():
     mem.w(gun + 32, "2I", xsp, mh)
     mem.w(gun + 44, "2H", 1, 0)
     # a prop model in the pool too (not gun-like)
-    mem.w(xm_pool + 4 + 4 * XM, "I", heap.s("p6_zm_tm_barrel"))
+    barrel = xm_pool + 4 + 4 * XM
+    mem.w(barrel, "I", heap.s("p6_zm_tm_barrel"))
+    bverts = []
+    for (x, y, z) in ((0, 0, 0), (20, 0, 0), (20, 0, 40), (0, 0, 40)):
+        bverts.append(struct.pack("<4f4x2HI4x", x, y, z, 1.0, half_bits(x / 20.0), half_bits(z / 40.0),
+                                  pack_normal((0, -1, 0))))
+    bv = heap.put(b"".join(bverts))
+    bt0 = heap.put(struct.pack("<6H", 0, 2, 1, 0, 3, 2))  # LOD 0: the quad (the game's clockwise order)
+    bt1 = heap.put(struct.pack("<3H", 0, 2, 1))  # LOD 1: one triangle
+    bs = bytearray(160)
+    for i, (tc, tp) in enumerate(((2, bt0), (1, bt1))):
+        struct.pack_into("<BBHHH", bs, 80 * i, 0, 0, 0, 4, tc)
+        struct.pack_into("<I", bs, 80 * i + 12, tp)
+        struct.pack_into("<I", bs, 80 * i + 32, bv)
+    m_barrel = material("mc/mtl_p6_zm_tm_barrel", "p6_zm_tm_barrel_c")
+    mem.w(barrel + 4, "3B", 1, 1, 2)
+    mem.w(barrel + 32, "2I", heap.put(bytes(bs)), heap.put(struct.pack("<2I", m_barrel, m_barrel)))
+    mem.w(barrel + 40, "f2H", 0.0, 1, 0)
+    mem.w(barrel + 68, "f2H", 800.0, 1, 1)
     return mem
 
 
@@ -274,6 +292,23 @@ def main():
     gm = open(os.path.join(out, "t6_wpn_smg_mp5_view.mtl")).read()
     check("gun mtl: colour and normal map", "map_Kd _images/t6_wpn_smg_mp5_c.png" in gm and
           "# normal t6_wpn_smg_mp5_n" in gm)
+    with open(os.path.join(out, "area_models.txt"), "w") as f:
+        f.write("# model  origin  angles  scale\np6_zm_tm_barrel 50 60 0 0 90 0 1.5\np6_zm_tm_barrel 0 0 0 0 0 0 1\n"
+                "p6_not_loaded 0 0 0 0 0 0 1\n")
+    pout = os.path.join(out, "props")
+    check("props export runs", tx.main(["props", pout, "--models", os.path.join(out, "area_models.txt")],
+                                       mem=mem) == 0)
+    l0 = objmesh.read_obj(os.path.join(pout, "models", "p6_zm_tm_barrel_lod0.obj"))
+    l1 = objmesh.read_obj(os.path.join(pout, "models", "p6_zm_tm_barrel_lod1.obj"))
+    check("props: LOD 0 has 2 triangles, LOD 1 has 1", l0.ntris == 2 and l1.ntris == 1)
+    nn = np.cross(l0.pos[l0.tri_v[0, 1]] - l0.pos[l0.tri_v[0, 0]], l0.pos[l0.tri_v[0, 2]] - l0.pos[l0.tri_v[0, 0]])
+    check("props: the barrel's quad faces -y like its normals", nn[1] < 0)
+    pl = open(os.path.join(pout, "props_list.txt")).read()
+    check("props list: both levels with distances, the missing model noted",
+          "p6_zm_tm_barrel 0:2 800:1" in pl and "(not loaded right now): p6_not_loaded" in pl)
+    check("props: textures listed", "p6_zm_tm_barrel_c 256 256" in open(os.path.join(pout, "props_images.txt")).read())
+    check("props: mtl points at _images", "map_Kd _images/p6_zm_tm_barrel_c.png" in
+          open(os.path.join(pout, "models", "p6_zm_tm_barrel.mtl")).read())
     check("normal unpacking round trip", all(abs(a - b) < 0.01 for a, b in zip(
         tx.unpack_normal(pack_normal((0.6, 0.0, 0.8))), (0.6, 0.0, 0.8))))
     print()

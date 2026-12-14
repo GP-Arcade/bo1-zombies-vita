@@ -90,6 +90,22 @@ Textures are not exported yet: that is the next tool (it reads them from the gam
 
 Use `C:\port\export\zm_transit.obj` and `zm_transit.map` in step C wherever it says the Husky files.
 
+## Props for our own builder: t6_export.py props and add_props.py
+
+For the builder route (`tools/builder/build_area.py`, no Mod Tools), the props become plain map geometry:
+
+1. With TranZit loaded: `py -3 t6_export.py props C:\port\props --models C:\port\town\area_models.txt` writes
+   every level of detail of each prop model in the cut area (`models\<model>_lod<k>.obj`), `props_list.txt` and
+   `props_images.txt`.
+2. `py -3 t6_textures.py C:\port\props\props_images.txt "<Black Ops II>\zone\all" C:\port\props`
+3. `py -3 add_props.py C:\port\town\area.obj C:\port\props` places each prop where the map has it and writes
+   `area_props.obj` + `props_report.txt`. A triangle budget (`--budget`, 120,000 by default) picks less detailed
+   levels for the props that cost the most. Grass, bushes, trees and glass are left out (`--skip`).
+4. Build `area_props.obj` with build_area.py in place of `area.obj`.
+
+The level-of-detail layout (4 records of 28 bytes at +40 of the model: distance, surface count, first surface) is
+from public format notes and checked only on made-up data (`t6_export_selftest.py`, `add_props_selftest.py`).
+
 ## Step B (old): export TranZit with Husky
 
 
