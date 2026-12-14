@@ -28,7 +28,7 @@ one command at a time.
 
 | File | What it does |
 | --- | --- |
-| `RUN_ALL.bat`, `settings.bat`, `steps\\*.bat` | Everything below in one go, or one step at a time |
+| `RUN_ALL.bat`, `settings.bat`, `steps\*.bat` | Everything below in one go, or one step at a time |
 | `t6_export.py` | Reads the running Black Ops 2 (in place of Husky): `check`, `map`, `props`, `guns` |
 | `cut_area.py` | `survey` draws the whole map from above; `crop` cuts Town out and writes `report.txt` |
 | `my_guns.txt`, `export_my_guns.bat` | Your gun picks that TranZit loads; double-click the .bat (game running) to export them |
