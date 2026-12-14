@@ -21,6 +21,15 @@
 //   - froam_power 1: uses the power switch's trigger once (targetname use_elec_switch, as the sandbox mod does on Five,
 //     or use_power_switch), if the map has one under one of those names. Otherwise nothing happens; turn it on by hand.
 //
+//   - fly (froam_fly 1): one D-pad button (froam_fly_button, action slot 1, normally D-pad up) toggles flying. While
+//     flying the player is linked (PlayerLinkTo) to a script_origin that the script moves: left stick moves where you
+//     look (look up or down to climb or sink), Cross rises, holding L (aim) moves 3 times as fast. You pass through
+//     walls and floors. Turning flying off drops you (god mode takes the fall).
+//   - hover (froam_hover_button, action slot 2, normally D-pad down) locks you where you are, in the air or on the
+//     ground: you can still look around but you don't move or fall. Press it again to carry on (flying again if you
+//     were flying, otherwise you drop). Each lock shows and logs your position and view angles, so the same view can be
+//     found in a second Vita3K window.
+//
 // Settings are dvars, set on the args line of vita_mod.txt (a dvar left out falls back to the default below).
 
 #include maps\_utility;
@@ -40,6 +49,10 @@ start()
 	level.froam_power = froam_setting( "froam_power", 0 );
 	level.froam_god = froam_setting( "froam_god", 1 );
 	level.froam_zombies = froam_setting( "froam_zombies", 0 );
+	level.froam_fly = froam_setting( "froam_fly", 1 );
+	level.froam_fly_speed = froam_setting( "froam_fly_speed", 400 );
+	level.froam_fly_button = froam_setting( "froam_fly_button", 1 );
+	level.froam_hover_button = froam_setting( "froam_hover_button", 2 );
 
 	if ( level.froam_god )
 	{
@@ -86,6 +99,10 @@ froam_player_damage( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sWe
 	if ( level.froam_god )
 	{
 		now = GetTime();
+		if ( IsDefined( sMeansOfDeath ) && sMeansOfDeath == "MOD_FALLING" && IsDefined( self.froam_left_air ) && now - self.froam_left_air < 15000 )
+		{
+			return 0;	// the drop after flying or hovering: expected, not a bad spot in the map
+		}
 		if ( !IsDefined( self.froam_said ) || now - self.froam_said > 1000 )
 		{
 			self.froam_said = now;
@@ -142,7 +159,7 @@ froam_main()
 
 	map = Tolower( GetDvar( #"mapname" ) );
 	players = get_players();
-	froam_log( "on " + map + ", players " + players.size + ", points " + level.froam_points + ", open doors " + level.froam_open_doors + ", power " + level.froam_power + ", god " + level.froam_god + ", zombies " + level.froam_zombies );
+	froam_log( "on " + map + ", players " + players.size + ", points " + level.froam_points + ", open doors " + level.froam_open_doors + ", power " + level.froam_power + ", god " + level.froam_god + ", zombies " + level.froam_zombies + ", fly " + level.froam_fly );
 
 	for ( i = 0; i < players.size; i++ )
 	{
@@ -205,6 +222,10 @@ froam_setup_player( give_points )
 		self EnableInvulnerability();
 		self notify( "stop_player_out_of_playable_area_monitor" );
 		self thread froam_keep_alive();
+	}
+	if ( level.froam_fly )
+	{
+		self thread froam_fly_controls();
 	}
 	self thread froam_respawn_watch();
 }
@@ -348,4 +369,161 @@ froam_zombie_log()
 			last = msg;
 		}
 	}
+}
+
+
+//-------------------------------------------------------------------------------
+// fly and hover
+//-------------------------------------------------------------------------------
+
+froam_slot_pressed( slot )
+{
+	switch ( slot )
+	{
+	case 1:
+		return self ActionSlotOneButtonPressed();
+	case 2:
+		return self ActionSlotTwoButtonPressed();
+	case 3:
+		return self ActionSlotThreeButtonPressed();
+	case 4:
+		return self ActionSlotFourButtonPressed();
+	}
+	return false;
+}
+
+
+froam_fly_controls()
+{
+	self endon( "disconnect" );
+	self notify( "froam_fly_controls" );
+	self endon( "froam_fly_controls" );
+
+	if ( IsDefined( self.froam_air ) )
+	{
+		self froam_air_off( "set up again" );
+	}
+	self.froam_flying = false;
+	self.froam_hovering = false;
+	self IPrintLn( "FREE ROAM: D-pad up to fly, D-pad down to hover in place" );
+
+	fly_was = false;
+	hover_was = false;
+	for ( ;; )
+	{
+		wait( 0.05 );
+		if ( !IsAlive( self ) || self maps\_laststand::player_is_in_laststand() )
+		{
+			if ( self.froam_flying || self.froam_hovering )
+			{
+				self froam_air_off( "player down" );
+			}
+			fly_was = false;
+			hover_was = false;
+			continue;
+		}
+
+		fly_now = self froam_slot_pressed( level.froam_fly_button );
+		hover_now = self froam_slot_pressed( level.froam_hover_button );
+
+		if ( fly_now && !fly_was )
+		{
+			if ( self.froam_flying )
+			{
+				self.froam_flying = false;
+				if ( !self.froam_hovering )
+				{
+					self froam_air_off( "fly off" );
+				}
+				self IPrintLnBold( "FREE ROAM: flying off" );
+			}
+			else
+			{
+				self froam_air_on();
+				self.froam_flying = true;
+				self.froam_hovering = false;
+				self IPrintLnBold( "FREE ROAM: flying on" );
+			}
+			froam_log( "fly " + self.froam_flying + " at " + self.origin );
+		}
+
+		if ( hover_now && !hover_was )
+		{
+			if ( self.froam_hovering )
+			{
+				self.froam_hovering = false;
+				if ( !self.froam_flying )
+				{
+					self froam_air_off( "hover off" );
+				}
+				self IPrintLnBold( "FREE ROAM: hover off" );
+			}
+			else
+			{
+				self froam_air_on();
+				self.froam_hovering = true;
+				a = self GetPlayerAngles();
+				msg = "hover at " + self.froam_air.origin + ", view " + Int( a[0] ) + " " + Int( a[1] );
+				self IPrintLnBold( "FREE ROAM: " + msg );
+				froam_log( msg );
+			}
+		}
+		fly_was = fly_now;
+		hover_was = hover_now;
+
+		if ( self.froam_flying && !self.froam_hovering && IsDefined( self.froam_air ) )
+		{
+			self froam_fly_step();
+		}
+	}
+}
+
+
+// links the player to the mover, made where the player is (kept where it is when already linked)
+froam_air_on()
+{
+	if ( IsDefined( self.froam_air ) )
+	{
+		return;
+	}
+	self.froam_air = Spawn( "script_origin", self.origin );
+	self.froam_air.angles = ( 0, 0, 0 );
+	self PlayerLinkTo( self.froam_air );
+}
+
+
+froam_air_off( why )
+{
+	self.froam_flying = false;
+	self.froam_hovering = false;
+	self.froam_left_air = GetTime();
+	if ( IsDefined( self.froam_air ) )
+	{
+		self Unlink();
+		self.froam_air Delete();
+		self.froam_air = undefined;
+		froam_log( why + ": back on foot at " + self.origin );
+	}
+}
+
+
+froam_fly_step()
+{
+	move = self GetNormalizedMovement();	// ( forward, right, 0 ), each -1 to 1
+	angles = self GetPlayerAngles();
+	dir = ( AnglesToForward( angles ) * move[0] ) + ( AnglesToRight( angles ) * move[1] );
+	if ( self JumpButtonPressed() )
+	{
+		dir = dir + ( 0, 0, 1 );
+	}
+	if ( dir[0] == 0 && dir[1] == 0 && dir[2] == 0 )
+	{
+		return;
+	}
+	speed = level.froam_fly_speed;
+	if ( self AdsButtonPressed() )
+	{
+		speed = speed * 3;
+	}
+	self.froam_air.origin = self.froam_air.origin + ( dir * ( speed * 0.05 ) );
 }
