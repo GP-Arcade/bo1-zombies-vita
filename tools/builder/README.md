@@ -154,3 +154,26 @@ mode stays on; the log gets "freeroam: zombies alive N, nearest D units").
 
 Unverified on the game: that the retail entrance code takes an open entrance this way, and that a moved zone volume
 still covers the start points (the builder moves each volume by its origin; its size stays the map's).
+
+## Step 4: a cut-out map area (build_area.py)
+
+    py -3 -I build_area.py <map zone .ff> <cut_area.py's area.obj> --out <new .ff> [--tex 128] [--spawn X Y Z]
+
+Puts an area cut out of an exported map (TranZit's Town, through tools/mapport) into a converted map's zone in place
+of its world, the way build_testroom.py puts the room there:
+
+- drawing: one surface per material per 1024-unit square, every cell drawing every surface; corners turned to the
+  map's winding, normals packed the map's way, one lightmap texel from the floor under the start with shading by
+  facing in the vertex colors;
+- textures: each drawn material gets an R5G6B5 image made from the PNG its .mtl names (at most --tex texels a side)
+  on a copy of the map's floor material; materials sharing a PNG share the image;
+- collision: the area's triangles become the map's triangle collision (partitions of up to 16 triangles, their
+  vertex lists, walkable-edge bits, borders, a box tree), used by every leaf, with five invisible walls round it.
+  The walkable-bit rule, the border rule and the border layout are learned from the map's own collision at build
+  time and the report says how well each matched. Over 65536 vertices the partitions use vertex segments (byte 2
+  of a partition), which no checked map uses yet, so that part is untested on the game (--weld can merge more);
+- start points: moved onto a street near the middle of the area (or --spawn); zombies and paths stay the map's.
+
+Shadow-only, decal, stain, glass and glow materials are not drawn (see --skip-draw, --skip-collide). Props, Town's
+own paths and zombies, visibility cells and baked lighting are later steps. build_area_selftest.py builds a made-up
+area into the made-up map with made-up triangle collision and checks every part.
