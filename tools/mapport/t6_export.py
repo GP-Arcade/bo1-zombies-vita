@@ -4,6 +4,7 @@
     py -3 t6_export.py map  C:\\port\\export          the loaded map: <map>.obj + .mtl, <map>.map (props), <map>_images.txt
     py -3 t6_export.py guns C:\\port\\guns            lists the loaded gun models in guns_list.txt
     py -3 t6_export.py guns C:\\port\\guns --export t6_wpn_smg_mp5_view ...   or --all: each as OBJ + MTL + skin JSON
+    py -3 t6_export.py guns C:\\port\\guns --from my_guns.txt                   the names listed in a text file
 
 Start Black Ops 2 Zombies from Steam and load the map in a SOLO game (never online). For guns, the models that are
 loaded are the ones on the map and in your hands, so pick up or buy the guns you want first.
@@ -615,6 +616,7 @@ def main(argv=None, mem=None):
     g.add_argument("out")
     g.add_argument("--export", nargs="*", default=[], help="model names to export (from guns_list.txt)")
     g.add_argument("--all", action="store_true", help="export every model in guns_list.txt")
+    g.add_argument("--from", dest="from_file", help="a text file of model names to export, one per line (# starts a note)")
     g.add_argument("--every-model", action="store_true", help="list every loaded model, not only gun-like names")
     a = ap.parse_args(argv)
     if mem is None:
@@ -643,6 +645,9 @@ def main(argv=None, mem=None):
         for p, n in sorted(listed, key=lambda x: x[1]):
             f.write("%s %d %d\n" % (n, mem.u8(p + 4), mem.u8(p + 6)))
     print("listed %d models in %s" % (len(listed), os.path.join(a.out, "guns_list.txt")))
+    if a.from_file:
+        with open(a.from_file, encoding="utf-8") as f:
+            a.export += [ln.split("#")[0].strip() for ln in f if ln.split("#")[0].strip()]
     want = [x for x in listed] if a.all else [x for x in models if x[1] in set(a.export)]
     missing = set(a.export) - {n for _, n in want}
     if missing:
