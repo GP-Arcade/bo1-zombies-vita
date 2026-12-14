@@ -3,6 +3,8 @@ import os
 import sys
 import tempfile
 
+import re
+
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -47,7 +49,7 @@ def main():
     write(os.path.join(props, "models", "p6_crate.mtl"), "newmtl crate_mtl\nmap_Kd _images/crate_c.png\n")
     write(os.path.join(props, "models", "p6_grass_wild_lod0.obj"), v + "f 1 2 3\n")
 
-    r = add_props.add_props(os.path.join(town, "area.obj"), props, budget=100, log=lambda s: None)
+    r = add_props.add_props(os.path.join(town, "area.obj"), props, budget=100, log=lambda s: None, collide="mesh")
     m = objmesh.read_obj(r["out"])
     check("full detail fits a big budget: 2 barrels x 4 + crate 1 + area 2 = 11 triangles", m.ntris == 11)
     check("grass left out, the missing model noted", r["skipped"] == ["p6_grass_wild"] and r["missing"] == ["p6_gone"])
@@ -68,6 +70,45 @@ def main():
     fn, _ = objmesh.face_normals(m)
     check("a rotated prop still faces the way its normals point (world +x for the first barrel)",
           np.allclose(fn[2], (1, 0, 0), atol=1e-6) and np.allclose(m.nrm[m.tri_n[2, 0]], (1, 0, 0), atol=1e-4))
+
+    # collision boxes (the default): only the first barrel (scale 2, 40 units long) is big enough for one
+    r = add_props.add_props(os.path.join(town, "area.obj"), props, budget=100, log=lambda s: None)
+    m = objmesh.read_obj(r["out"])
+    check("box: one box, 12 more triangles", sum(r["boxes"].values()) == 1 and m.ntris == 23)
+    check("box: the props' own materials don't collide, the box material has no texture",
+          sorted(m.materials) == ["barrel_mtl__nocollide", "clip_props_box", "crate_mtl__nocollide", "ground"]
+          and not m.mtl.get("clip_props_box"))
+    bi = m.materials.index("clip_props_box")
+    bt_ = m.tri_v[m.tri_m == bi]
+    bp = m.pos[np.unique(bt_)]
+    check("box: corners where the first barrel is (90..100, 200..220, 0..40)",
+          np.allclose(bp.min(0), (90, 200, 0)) and np.allclose(bp.max(0), (100, 220, 40)))
+    fn, _ = objmesh.face_normals(m)
+    cen = m.pos[bt_].mean(1)
+    check("box: every face points out, and its normals agree",
+          ((fn[m.tri_m == bi] * (cen - bp.mean(0))).sum(1) > 0).all() and
+          ((m.nrm[m.tri_n[m.tri_m == bi]].sum(1) * fn[m.tri_m == bi]).sum(1) > 0).all())
+    check("box: report says so", "1 boxes" in open(os.path.join(town, "props_report.txt")).read())
+    r = add_props.add_props(os.path.join(town, "area.obj"), props, budget=100, log=lambda s: None, collide="none")
+    m = objmesh.read_obj(r["out"])
+    check("none: no box, props don't collide", m.ntris == 11 and "clip_props_box" not in m.materials and
+          "barrel_mtl__nocollide" in m.materials)
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "builder"))
+    import build_area
+    check("build_area.py lets __nocollide materials through without collision",
+          re.search(build_area.SKIP_COLLIDE, "barrel_mtl__nocollide") and
+          not re.search(build_area.SKIP_COLLIDE, "clip_props_box") and not re.search(build_area.SKIP_COLLIDE, "ground"))
+    # a lamp post: a 4-unit pole 300 high with a 100-unit arm at the top -> the box is the pole's lowest 96 units
+    post = np.array([[0, 0, 0], [4, 4, 0], [0, 0, 300], [4, 4, 300], [100, 0, 290], [100, 4, 300]], float)
+    ptv = np.array([[0, 1, 3], [0, 3, 2], [2, 3, 5], [2, 5, 4]])
+    b = add_props.prop_box(post, ptv, (0, 0, 0), add_props.axis(0, 0, 0), 1.0)
+    check("box: a lamp post blocks with its pole, not its arm", b is not None and b[1][0] <= 4 and b[1][2] <= 96 + 1e-6)
+    check("box: a small prop gets none", add_props.prop_box(post / 20, ptv, (0, 0, 0), add_props.axis(0, 0, 0), 1.0)
+          is None)
+    for name, out in (("p_glo_street_light01", False), ("p6_door_metal_no_decal_1", False), ("p6_tree_pine", True),
+                      ("foliage_tree_oak", True), ("p6_decal_dirt", True), ("p6_grass_wild", True)):
+        check("--skip: %s %s" % (name, "left out" if out else "kept"),
+              bool(re.search(add_props.SKIP, name, re.I)) == out)
 
     r = add_props.add_props(os.path.join(town, "area.obj"), props, budget=4, log=lambda s: None)
     check("a small budget moves the barrels to LOD 1 (2 x 1 + crate 1 = 3)", r["pick"]["p6_barrel"] == 1 and

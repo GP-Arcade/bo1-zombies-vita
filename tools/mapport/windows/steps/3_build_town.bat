@@ -3,11 +3,12 @@ rem Step 3: puts the props into Town, builds Town into Nacht's zone and copies t
 setlocal
 cd /d "%~dp0.."
 call settings.bat
+if not defined PROP_COLLIDE set "PROP_COLLIDE=box"
 echo.
 echo === Step 3: build Town ===
 if not exist "%NACHT_BACKUP%" (echo Can't find the Nacht backup "%NACHT_BACKUP%": set NACHT_BACKUP in settings.bat& goto fail)
 echo --- props into the area
-py -3 add_props.py "%PORT%\town\area.obj" "%PORT%\props" --budget %PROP_BUDGET% || goto fail
+py -3 add_props.py "%PORT%\town\area.obj" "%PORT%\props" --budget %PROP_BUDGET% --collide %PROP_COLLIDE% || goto fail
 echo --- building the zone
 py -3 build_area.py "%NACHT_BACKUP%" "%PORT%\town\area_props.obj" --out "%PORT%\town\zombie_cod5_prototype.ff" || goto fail
 if not exist "%ZONE_DEST%\" (

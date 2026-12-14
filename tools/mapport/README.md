@@ -101,6 +101,7 @@ For the builder route (`tools/builder/build_area.py`, no Mod Tools), the props b
 3. `py -3 add_props.py C:\port\town\area.obj C:\port\props` places each prop where the map has it and writes
    `area_props.obj` + `props_report.txt`. A triangle budget (`--budget`, 120,000 by default) picks less detailed
    levels for the props that cost the most. Grass, bushes, trees and glass are left out (`--skip`).
+   Each prop collides as one box round its lowest 96 units (`--collide box`, the default), so the game's collision stays small; `--collide mesh` (every prop triangle) made Town start the player under the map.
 4. Build `area_props.obj` with build_area.py in place of `area.obj`.
 
 The level-of-detail layout (4 records of 28 bytes at +40 of the model: distance, surface count, first surface) is

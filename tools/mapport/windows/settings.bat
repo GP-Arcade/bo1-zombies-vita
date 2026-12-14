@@ -14,5 +14,7 @@ rem The box around Town: X0 Y0 X1 Y1
 set "BOX=-4500 -3500 5800 3000"
 rem Triangles for all props together (more detail costs Vita speed)
 set "PROP_BUDGET=120000"
+rem How props collide: box (a box round each one's lowest 96 units), mesh (every triangle: too many for the game) or none
+set "PROP_COLLIDE=box"
 rem 1 reads the map's textures again even when they're already there (slow); 0 skips them then
 set "REDO_TEXTURES=0"

@@ -6,7 +6,12 @@
 Reads area.obj and area_models.txt (cut_area.py crop wrote both into the same folder) and the prop models that
 t6_export.py props wrote (<props>\\models\\<model>_lod<k>.obj, textures in <props>\\_images). Each prop is placed
 where the map has it (origin, angles, scale) and written, with the area, to area_props.obj + .mtl beside area.obj.
-build_area.py then builds that file like any area: the props are drawn and collide like the rest of the map.
+build_area.py then builds that file like any area.
+
+Collision (--collide): by default each prop collides as one box round its lowest 96 units (box), so a lamp post
+blocks with its pole and not its arm, and small props (cans, bottles) don't block at all. The props' own triangles
+are drawn only. Every prop triangle colliding (mesh) makes too many collision corners for the game: Town with props
+that way started the player under the map. none: props don't collide.
 
 The Vita can't draw every prop at full detail, so the props get a triangle budget: every model starts at its most
 detailed level and, while the total is over the budget, the model that costs the most triangles moves to its next
@@ -29,8 +34,15 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import objmesh  # noqa: E402
 
-SKIP = r"grass|foliage|bush|tree|leaves|leaf|ivy|vine|glass|decal|_fx|fxanim|light_beam|lightbeam|godray|cloud"
+SKIP = r"grass|foliage|bush|(^|_)trees?(_|\d|$)|leaves|leaf|ivy|vine|glass|(?<!no_)decal|_fx|fxanim|light_beam|" \
+       r"lightbeam|godray|cloud"
 BUDGET = 120000
+COLLIDE = ("box", "mesh", "none")
+NOCOLLIDE = "__nocollide"   # (build_area.py lets triangles of a material ending in this through without collision)
+CLIP = "clip_props_box"     # (no texture: build_area.py doesn't draw it, only collides with it)
+BOX_BAND = 96.0             # a prop's box covers its lowest 96 units, the height a player can walk into
+BOX_MIN = 24.0              # props smaller than this on their longest side get no box
+BOX_THICK = 4.0             # boxes are at least this thick
 
 
 def clean(name):
@@ -57,6 +69,49 @@ def read_placements(path):
             if len(p) >= 8:
                 out.append((p[0], tuple(map(float, p[1:4])), tuple(map(float, p[4:7])), float(p[7])))
     return out
+
+
+def prop_box(mpos, tri_v, origin, ax, sc, band=BOX_BAND):
+    """the box (in the model's own axes) round a placed prop's lowest band units (its edges cut at that height, so a
+    pole with corners only at its ends still counts) -> (lo, hi) or None if too small"""
+    mpos = np.asarray(mpos, np.float64)
+    world = np.asarray(origin)[None, :] + sc * (mpos @ ax)
+    z = world[:, 2]
+    zmin = z.min()
+    zc = zmin + band
+    pts = [mpos[z <= zc]]
+    if len(tri_v):
+        e = np.concatenate([tri_v[:, [0, 1]], tri_v[:, [1, 2]], tri_v[:, [2, 0]]])
+        za, zb = z[e[:, 0]], z[e[:, 1]]
+        cross = (za - zc) * (zb - zc) < 0
+        t = ((zc - za[cross]) / (zb[cross] - za[cross]))[:, None]
+        pts.append(mpos[e[cross, 0]] + t * (mpos[e[cross, 1]] - mpos[e[cross, 0]]))
+    sel = np.concatenate(pts)
+    lo, hi = sel.min(0), sel.max(0)
+    wz = np.asarray(origin)[2] + sc * (sel @ ax)[:, 2]
+    if (hi - lo).max() * sc < BOX_MIN or (wz.max() - zmin) < BOX_THICK:
+        return None
+    mid, half = (lo + hi) / 2, np.maximum((hi - lo) / 2, BOX_THICK / 2 / max(sc, 1e-6))
+    return mid - half, mid + half
+
+
+def box_triangles(lo, hi, origin, ax, sc):
+    """8 corners (world), 6 normals (world) and 12 triangles (corner, normal) facing out, corners counter-clockwise
+    seen from outside"""
+    c = np.array([[(lo, hi)[k & 1][0], (lo, hi)[(k >> 1) & 1][1], (lo, hi)[(k >> 2) & 1][2]] for k in range(8)])
+    w = np.asarray(origin)[None, :] + sc * (c @ ax)
+    faces = [((0, 4, 6, 2), (-1, 0, 0)), ((1, 3, 7, 5), (1, 0, 0)), ((0, 1, 5, 4), (0, -1, 0)),
+             ((2, 6, 7, 3), (0, 1, 0)), ((0, 2, 3, 1), (0, 0, -1)), ((4, 5, 7, 6), (0, 0, 1))]
+    nrm, tv, tn = [], [], []
+    for fi, (q, n) in enumerate(faces):
+        nw = np.asarray(n, float) @ ax
+        nrm.append(nw / max(np.linalg.norm(nw), 1e-9))
+        for t in ((q[0], q[1], q[2]), (q[0], q[2], q[3])):
+            if np.dot(np.cross(w[t[1]] - w[t[0]], w[t[2]] - w[t[0]]), nrm[-1]) < 0:
+                t = (t[0], t[2], t[1])
+            tv.append(t)
+            tn.append((fi, fi, fi))
+    return w, np.array(nrm), np.array(tv, np.int64), np.array(tn, np.int64)
 
 
 def model_lods(props_dir, name):
@@ -88,7 +143,7 @@ def choose_lods(costs, counts, budget):
     return pick, t
 
 
-def add_props(area_obj, props_dir, out=None, models_txt=None, budget=BUDGET, skip=SKIP, log=print):
+def add_props(area_obj, props_dir, out=None, models_txt=None, budget=BUDGET, skip=SKIP, log=print, collide="box"):
     folder = os.path.dirname(os.path.abspath(area_obj))
     models_txt = models_txt or os.path.join(folder, "area_models.txt")
     out = out or os.path.join(folder, "area_props.obj")
@@ -123,7 +178,7 @@ def add_props(area_obj, props_dir, out=None, models_txt=None, budget=BUDGET, ski
     tv, tt, tn, tm = [area.tri_v], [area.tri_t], [area.tri_n], [area.tri_m]
     npos, nuv, nnrm = len(area.pos), len(area.uv), len(area.nrm)
     no_tex = set()
-    placed = collections.Counter()
+    placed, boxes = collections.Counter(), collections.Counter()
     for name, o, ang, sc in places:
         if name not in meshes:
             continue
@@ -138,11 +193,12 @@ def add_props(area_obj, props_dir, out=None, models_txt=None, budget=BUDGET, ski
         tt.append(np.where(m.tri_t >= 0, m.tri_t + nuv, -1))
         tn.append(np.where(m.tri_n >= 0, m.tri_n + nnrm, -1))
         remap = np.zeros(len(m.materials), np.int32)
-        for i, mn in enumerate(m.materials):
+        for i, mn0 in enumerate(m.materials):
+            mn = mn0 if collide == "mesh" else mn0 + NOCOLLIDE
             if mn not in index:
                 index[mn] = len(names)
                 names.append(mn)
-                e = dict(m.mtl.get(mn, {}))
+                e = dict(m.mtl.get(mn0, {}))
                 for k, v in list(e.items()):
                     if k.startswith("map_") or k == "bump":
                         e[k] = objmesh.resolve_path(props_dir, v) or v
@@ -157,6 +213,20 @@ def add_props(area_obj, props_dir, out=None, models_txt=None, budget=BUDGET, ski
         nuv += len(m.uv)
         nnrm += len(m.nrm)
         placed[name] += 1
+        if collide == "box" and len(m.pos):
+            b = prop_box(m.pos, m.tri_v, o, ax, sc)
+            if b is None:
+                continue
+            if CLIP not in index:
+                index[CLIP] = len(names)
+                names.append(CLIP)
+                mtl[CLIP] = {}
+            w, bn, btv, btn = box_triangles(b[0], b[1], o, ax, sc)
+            pos.append(w), uv.append(np.zeros((1, 2))), nrm.append(bn)
+            tv.append(btv + npos), tt.append(np.full_like(btv, nuv)), tn.append(btn + nnrm)
+            tm.append(np.full(len(btv), index[CLIP], np.int32))
+            npos, nuv, nnrm = npos + 8, nuv + 1, nnrm + 6
+            boxes[name] += 1
     mesh = objmesh.Mesh()
     mesh.pos, mesh.uv, mesh.nrm = np.concatenate(pos), np.concatenate(uv).reshape(-1, 2), \
         np.concatenate(nrm).reshape(-1, 3)
@@ -164,9 +234,17 @@ def add_props(area_obj, props_dir, out=None, models_txt=None, budget=BUDGET, ski
     mesh.tri_m = np.concatenate(tm)
     mesh.materials, mesh.mtl, mesh.mtl_dir = names, mtl, folder
     objmesh.write_obj(mesh, out, "area.obj with its props, by add_props.py")
-    prop_tris = mesh.ntris - area.ntris
+    prop_tris = mesh.ntris - area.ntris - 12 * sum(boxes.values())
     rep += ["placements %d of %d models; %d placed" % (len(places), len(counts), sum(placed.values())),
-            "triangles: area %d + props %d = %d (budget for props %d)" % (area.ntris, prop_tris, mesh.ntris, budget)]
+            "triangles: area %d + props %d = %d (budget for props %d)" % (area.ntris, prop_tris,
+                                                                          area.ntris + prop_tris, budget),
+            {"box": "collision: %d models collide as a box round their lowest %d units (%d boxes, %d corners); "
+                    "%d placements too small for one; the props' own triangles are only drawn" % (
+                        len(boxes), BOX_BAND, sum(boxes.values()), 8 * sum(boxes.values()),
+                        sum(placed.values()) - sum(boxes.values())),
+             "mesh": "collision: WARNING every prop triangle collides (--collide mesh); with many props the game "
+                     "can start you under the map",
+             "none": "collision: props don't collide (--collide none)"}[collide]]
     if total > budget:
         rep.append("WARNING: even the least detailed levels are over the budget")
     rep.append("models (placements, level used of those exported, triangles each, triangles in all):")
@@ -190,7 +268,7 @@ def add_props(area_obj, props_dir, out=None, models_txt=None, budget=BUDGET, ski
         log(ln)
     log("the report is %s" % os.path.join(folder, "props_report.txt"))
     return dict(out=out, tris=mesh.ntris, prop_tris=prop_tris, pick=pick, placed=placed, skipped=skipped,
-                missing=missing, no_tex=no_tex)
+                missing=missing, no_tex=no_tex, boxes=boxes)
 
 
 def main(argv=None):
@@ -201,8 +279,11 @@ def main(argv=None):
     ap.add_argument("--models", help="the placements [area_models.txt beside area.obj]")
     ap.add_argument("--budget", type=int, default=BUDGET, help="triangles for all props together [%(default)s]")
     ap.add_argument("--skip", default=SKIP, help="models left out (regular expression; '' keeps all) [%(default)s]")
+    ap.add_argument("--collide", choices=COLLIDE, default="box",
+                    help="how props collide: a box round each one's lowest %d units, every triangle, or not at all "
+                         "[%%(default)s]" % BOX_BAND)
     a = ap.parse_args(argv)
-    add_props(a.area, a.props, a.out, a.models, a.budget, a.skip)
+    add_props(a.area, a.props, a.out, a.models, a.budget, a.skip, collide=a.collide)
     return 0
 
 

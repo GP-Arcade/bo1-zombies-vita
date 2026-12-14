@@ -60,7 +60,7 @@ WALL_T = 32.0         # the invisible walls round the area
 WALL_UP = 512.0       # how far they rise above the area's top
 
 SKIP_DRAW = r"caulk|shadowcaster|^shadow|decal|_dec$|_dec_|stain|glass|atmos_|glow|chainlink|treewall|curtain"
-SKIP_COLLIDE = r"caulk|shadowcaster|^shadow|decal|_dec$|_dec_|stain|atmos_|glow|curtain"
+SKIP_COLLIDE = r"caulk|shadowcaster|^shadow|decal|_dec$|_dec_|stain|atmos_|glow|curtain|__nocollide$"
 STREET = r"asphalt|road|sidewalk|curb|gutter|concrete_tile"
 
 
@@ -433,12 +433,20 @@ def find_spawn(cpos, ctris, cnorm, tri_mat, mesh, bounds, rep, given=None):
         ok = inside & (cnorm[:, 2] > 0.5) & (z <= ztop)
         return float(z[ok].max()) if ok.any() else None
 
+    tlo, thi = np.minimum(np.minimum(a, b), c), np.maximum(np.maximum(a, b), c)
+    steep = cnorm[:, 2] < 0.7
+
     def headroom(x, y, z):
         inside, zz = point_in_tris(x, y, a, b, c)
-        return not (inside & (zz > z + 1) & (zz < z + 96)).any()
+        if (inside & (zz > z + 1) & (zz < z + 96)).any():
+            return False
+        # nothing steep (a wall, a prop's side) inside the player's box either: starting inside one drops you through
+        return not (steep & (tlo[:, 0] < x + 20) & (thi[:, 0] > x - 20) & (tlo[:, 1] < y + 20) & (thi[:, 1] > y - 20)
+                    & (tlo[:, 2] < z + 70) & (thi[:, 2] > z + 4)).any()
     if given:
         p = given
-        rep("start: %.0f %.0f %.0f (given)" % p)
+        rep("start: %.0f %.0f %.0f (given)%s" % (p + ("" if headroom(*p) else
+                                                       " - WARNING: a wall or prop is inside the player's box there",)))
     else:
         mid = ((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2)
         cen = (a + b + c) / 3
@@ -611,7 +619,10 @@ def build_collision(pos, tris, rules, rep):
     segs = 1 + max(p[3] for p in parts) if parts else 1
     rep("collision: %d triangles in %d partitions, %d vertices%s, %d vertex list entries, %d walkable edges, "
         "%d borders, %d tree records" % (T, len(parts), len(pos), "" if segs == 1 else " in %d vertex segments of "
-                                         "65536 (UNTESTED in the game: maps checked so far use one)" % segs,
+                                         "65536%s" % (segs, " (2 tried in the game and fine)" if segs == 2 else
+                                                       " - WARNING: more than 2 untried; with 3, Town started the "
+                                                       "player under the map. Fewer colliding props: add_props.py "
+                                                       "--collide box"),
                                          len(uinds), int(walk.sum()), len(borders), len(recs)))
     if segs > 255:
         raise zw.BuildError("%d vertex segments, more than a partition can name" % segs)
