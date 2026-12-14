@@ -11,7 +11,8 @@ build_area.py then builds that file like any area.
 Collision (--collide): by default each prop collides as one box round its lowest 96 units (box), so a lamp post
 blocks with its pole and not its arm, and small props (cans, bottles) don't block at all. The props' own triangles
 are drawn only. Every prop triangle colliding (mesh) makes too many collision corners for the game: Town with props
-that way started the player under the map. none: props don't collide.
+that way started the player under the map. none: props don't collide. Imported prop material names are scoped to
+their model so equal names in separate MTL files cannot overwrite one another.
 
 The Vita can't draw every prop at full detail, so the props get a triangle budget: every model starts at its most
 detailed level and, while the total is over the budget, the model that costs the most triangles moves to its next
@@ -180,6 +181,11 @@ def add_props(area_obj, props_dir, out=None, models_txt=None, budget=BUDGET, ski
     npos, nuv, nnrm = len(area.pos), len(area.uv), len(area.nrm)
     no_tex = set()
     placed, boxes = collections.Counter(), collections.Counter()
+    # OBJ material names are local to each model's MTL. Namespace them when merging the
+    # models: two unrelated props (or a prop and the area) may both call a material
+    # "metal" while pointing at different textures. Keep one merged name per source
+    # model/material pair so repeated placements still share the same material.
+    prop_material_names = {}
     for name, o, ang, sc in places:
         if name not in meshes:
             continue
@@ -194,8 +200,23 @@ def add_props(area_obj, props_dir, out=None, models_txt=None, budget=BUDGET, ski
         tt.append(np.where(m.tri_t >= 0, m.tri_t + nuv, -1))
         tn.append(np.where(m.tri_n >= 0, m.tri_n + nnrm, -1))
         remap = np.zeros(len(m.materials), np.int32)
-        for i, mn0 in enumerate(m.materials):
-            mn = mn0 if collide == "mesh" else mn0 + NOCOLLIDE
+        for i in np.unique(m.tri_m):
+            mn0 = m.materials[int(i)]
+            key = (name, mn0, collide != "mesh")
+            mn = prop_material_names.get(key)
+            if mn is None:
+                # Material names in an OBJ are scoped to that OBJ/MTL, not to the whole
+                # merged scene. Include the model name and make the result collision-free
+                # against both the area's materials and earlier imported props.
+                base = "prop_%s__%s" % (clean(name), clean(mn0))
+                if collide != "mesh":
+                    base += NOCOLLIDE
+                mn = base
+                suffix = 2
+                while mn in index:
+                    mn = "%s_%d" % (base, suffix)
+                    suffix += 1
+                prop_material_names[key] = mn
             if mn not in index:
                 index[mn] = len(names)
                 names.append(mn)
