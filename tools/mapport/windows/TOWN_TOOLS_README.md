@@ -21,6 +21,10 @@ Each part also runs on its own from the `steps` folder: `1_export_from_game.bat`
 `2_textures.bat`, `3_build_town.bat`. If one stops, it says where; send me what it printed. The map's textures are
 only read the first time (they take a while); `REDO_TEXTURES=1` in `settings.bat` reads them again.
 
+`4_material_numbers_test.bat` is a test build: every surface shows its material's number in place of its texture,
+and `C:\port\town\numbers\material_numbers.txt` says which material each number (#N) is. A screenshot of a wrong
+patch then tells which material it is. Run `3_build_town.bat` again for the normal Town.
+
 Everything goes into `C:\port` (`export`, `town`, `props`, `guns`), as in the steps below, which say the same thing
 one command at a time.
 
