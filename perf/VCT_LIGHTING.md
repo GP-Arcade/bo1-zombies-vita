@@ -76,3 +76,8 @@ for static light**, at the price of dynamic shadows from zombies.
   Other maps baked but not launched. No Vita measurements.
 - AO cannot go into shadow maps (runtime, made by the eboot each frame), diffuse textures (shared, tiled; LIGHTING.md
   section 3) or shaders (would need an eboot shader patch plus per-pixel data we do not have). Lightmaps are the only place.
+
+## Path-traced alternative
+
+`tools/vct/pt_bake.c` bakes the same D, B and AO with Monte Carlo path tracing instead of voxel cones, into the same
+output format (use `scale_b` 1 with it). See `PATHTRACE.md`.
