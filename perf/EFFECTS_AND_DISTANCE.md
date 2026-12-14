@@ -214,3 +214,26 @@ when ticked. Run sheet: project files `perf-bench/effects/RUN_SHEET.txt`.
 - Bench: `bench_plan cull` step sets `fxcat`, `fxlvl`, `kinovis`, `mapvis`, `ascscan`; `bench_plan fxhw`;
   presets `s13_fxscan`, `s14_kinovis`, `s15_fxhw`.
 - Logs: `perf/captures/vita3k/2026-12-09_effects/`.
+
+## 10. Testing the modifiers on the Town build (2026-12-14)
+
+Town currently replaces the world in Nacht der Untoten, so the engine's `mapname` remains `zombie_cod5_prototype`.
+The original smart-distance profile had no entry for that map and therefore intentionally left `r_zfar` unchanged.
+The SMART DRAW DISTANCE modifier now supplies `smartdist_zombie_cod5_prototype 1500` as a diagnostic override.
+This should make the far-distance cutoff obvious while exploring Town; 1500 is a test value, not a tuned final setting.
+The log should report `smartdist 1`, `r_zfar <previous> -> 1500`, and then `applied r_zfar 1500`.
+
+To test the Town build, select **FREE ROAM + SMART DRAW DISTANCE + exactly one EFFECTS modifier**. Select
+EFFECTS: AGGRESSIVE for the strongest ambient-effect test. FREE ROAM alone does not enable either performance
+modifier. The FX script reports `fxthin_status` as `level N running X of Y`; `Y=0` or `no placed effects` means
+there were no recognised placed ambience emitters to manage on that map. This affects only matching placed ambient
+FX, not Town's imported world surfaces or props.
+
+Neither SMART DRAW DISTANCE nor EFFECTS thinning is an EBOOT patch. They are GSC/CSC mods loaded from the
+`mods/` search path; the existing EBOOT already supplies the script VM and dvar interface. A new VPK is not needed
+to ship or test these script changes: the converted `ux0:data/bo1zombies/mods/` files must contain the updated
+modifier definitions and scripts. The separate feature the user originally requested—culling geometry outside the
+camera view or improving Town's spatial visibility—is not implemented by these two modifiers. The current Town
+builder still assigns every generated surface to each of its seven visibility cells. Static-model per-instance cull
+distance was tested and found to be ignored by the Vita renderer (section 5); a native EBOOT culling-loop patch has
+not been implemented.

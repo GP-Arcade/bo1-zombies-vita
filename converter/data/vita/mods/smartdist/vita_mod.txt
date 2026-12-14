@@ -1,6 +1,6 @@
 type modifier
 name SMART DRAW DISTANCE
-description Performance (experimental): the render distance set per map - Call of the Dead 1000, Kino der Toten 1500 (with a dark fade instead of the grey holes), Shangri-La ALL, other maps your menu setting - and kept for the whole game (the menu's RENDER DISTANCE is ignored while ticked).
+description Performance (experimental): distance-based world cutoff (r_zfar), not camera-view/frustum culling. Call of the Dead 1000, Kino der Toten 1500 (dark fade), Shangri-La ALL. For the Town test running as Nacht (zombie_cod5_prototype), forces 1500 so the cutoff is visible; this is a diagnostic setting, not a tuned final value. Other maps use their menu value.
 maps original
 order 70
-args +set smartdist 1 +set smartdist_value none +set fxthin_status none +set smartdist_fade_status none
+args +set smartdist 1 +set smartdist_zombie_cod5_prototype 1500 +set smartdist_value none +set fxthin_status none +set smartdist_fade_status none
