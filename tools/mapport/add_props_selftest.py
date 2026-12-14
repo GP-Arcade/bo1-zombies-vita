@@ -53,7 +53,7 @@ def main():
     m = objmesh.read_obj(r["out"])
     check("full detail fits a big budget: 2 barrels x 4 + crate 1 + area 2 = 11 triangles", m.ntris == 11)
     check("grass left out, the missing model noted", r["skipped"] == ["p6_grass_wild"] and r["missing"] == ["p6_gone"])
-    check("the crate's texture is missing and reported", r["no_tex"] == {"crate_mtl"})
+    check("the crate's texture is missing and reported", r["no_tex"] == {"prop_p6_crate__crate_mtl"})
     rep = open(os.path.join(town, "props_report.txt")).read()
     check("report written beside area.obj", "triangles: area 2 + props 9 = 11" in rep)
     # the first barrel: yaw 90, scale 2, at 100 200 0: model (10, 0, 0) -> forward = +y, so (100, 220, 0)
@@ -62,7 +62,8 @@ def main():
     check("placement: model y (left) goes to world -x under yaw 90", any(np.allclose(p, (90, 200, 0)) for p in m.pos))
     check("second barrel unrotated at 300 300", any(np.allclose(p, (310, 300, 20)) for p in m.pos))
     check("normals turned with the prop", any(np.allclose(n, (1, 0, 0), atol=1e-4) for n in m.nrm))
-    check("materials: area's and props' own", sorted(m.materials) == ["barrel_mtl", "crate_mtl", "ground"])
+    check("materials: area's and model-scoped props' own", sorted(m.materials) ==
+          ["ground", "prop_p6_barrel__barrel_mtl", "prop_p6_crate__crate_mtl"])
     mtl = open(os.path.join(town, "area_props.mtl")).read()
     check("mtl: prop texture path found in the props folder", os.path.join(props, "_images", "barrel_c.png") in mtl)
     check("mtl: area texture kept", os.path.join(town, "_images", "ground_c.png") in mtl)
@@ -76,7 +77,8 @@ def main():
     m = objmesh.read_obj(r["out"])
     check("box: one box, 12 more triangles", sum(r["boxes"].values()) == 1 and m.ntris == 23)
     check("box: the props' own materials don't collide, the box material has no texture",
-          sorted(m.materials) == ["barrel_mtl__nocollide", "clip_props_box", "crate_mtl__nocollide", "ground"]
+          sorted(m.materials) == ["clip_props_box", "ground", "prop_p6_barrel__barrel_mtl__nocollide",
+                                 "prop_p6_crate__crate_mtl__nocollide"]
           and not m.mtl.get("clip_props_box"))
     bi = m.materials.index("clip_props_box")
     bt_ = m.tri_v[m.tri_m == bi]
@@ -92,7 +94,7 @@ def main():
     r = add_props.add_props(os.path.join(town, "area.obj"), props, budget=100, log=lambda s: None, collide="none")
     m = objmesh.read_obj(r["out"])
     check("none: no box, props don't collide", m.ntris == 11 and "clip_props_box" not in m.materials and
-          "barrel_mtl__nocollide" in m.materials)
+          "prop_p6_barrel__barrel_mtl__nocollide" in m.materials)
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "builder"))
     import build_area
     check("build_area.py lets __nocollide materials through without collision",
@@ -115,6 +117,36 @@ def main():
           r["prop_tris"] == 3)
     r = add_props.add_props(os.path.join(town, "area.obj"), props, budget=1, log=lambda s: None)
     check("over budget at the lowest levels: warned", "WARNING" in open(os.path.join(town, "props_report.txt")).read())
+    # Different OBJ/MTL files may reuse the same material name for different textures.
+    # The merged OBJ must keep the area's material and both props' materials separate.
+    scene, models = os.path.join(d, "material_scene"), os.path.join(d, "material_props")
+    write(os.path.join(scene, "_images", "area.png"), "x")
+    write(os.path.join(scene, "area.mtl"), "newmtl metal\nmap_Kd _images/area.png\n")
+    write(os.path.join(scene, "area.obj"), "mtllib area.mtl\nv 0 0 0\nv 10 0 0\nv 0 10 0\n"
+          "vt 0 0\nvt 1 0\nvt 0 1\nvn 0 0 1\nusemtl metal\nf 1/1/1 2/2/1 3/3/1\n")
+    write(os.path.join(scene, "area_models.txt"),
+          "model_a 100 0 0 0 0 0 1\nmodel_b 200 0 0 0 0 0 1\n")
+    for model, tex in (("model_a", "a.png"), ("model_b", "b.png")):
+        write(os.path.join(models, "models", model + "_lod0.obj"),
+              "mtllib " + model + ".mtl\nv 0 0 0\nv 10 0 0\nv 0 10 0\n"
+              "vt 0 0\nvt 1 0\nvt 0 1\nvn 0 0 1\nusemtl metal\nf 1/1/1 2/2/1 3/3/1\n")
+        write(os.path.join(models, "models", model + ".mtl"),
+              "newmtl metal\nmap_Kd _images/" + tex + "\n")
+        write(os.path.join(models, "_images", tex), "x")
+    merged = add_props.add_props(os.path.join(scene, "area.obj"), models, budget=100,
+                                 log=lambda s: None, collide="mesh")
+    mm = objmesh.read_obj(merged["out"])
+    mats = {name: mm.mtl[name].get("map_kd") for name in mm.materials}
+    check("same-named prop materials are namespaced by model",
+          "prop_model_a__metal" in mats and "prop_model_b__metal" in mats)
+    check("same-named area material is not overwritten",
+          mats.get("metal") == os.path.join(scene, "_images", "area.png"))
+    check("each prop keeps its own same-named material texture",
+          mats.get("prop_model_a__metal") == os.path.join(models, "_images", "a.png") and
+          mats.get("prop_model_b__metal") == os.path.join(models, "_images", "b.png"))
+    check("the two prop triangles point at different merged material slots",
+          len(set(mm.tri_m[1:].tolist())) == 2 and mm.tri_m[1] != mm.tri_m[2])
+
     for c in ((0, 0, 0), (0, 90, 0), (30, 45, 10), (-20, 200, 75)):
         ax = add_props.axis(*c)
         check("axis %s is a rotation" % (c,), np.allclose(ax @ ax.T, np.eye(3)) and np.isclose(np.linalg.det(ax), 1))

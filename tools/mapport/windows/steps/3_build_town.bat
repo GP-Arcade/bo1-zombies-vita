@@ -19,7 +19,7 @@ if "%BUILD_NUMBERS%"=="1" (
   if not exist "%PORT%\town\numbers\" mkdir "%PORT%\town\numbers"
   py -3 build_area.py "%NACHT_BACKUP%" "%PORT%\town\area_props.obj" --debug-materials --out "%PORT%\town\numbers\zombie_cod5_prototype.ff" --report "%PORT%\town\numbers\material_numbers.txt" || goto fail
 )
-call "steps\copy_zone.bat" "%PORT%\town\zombie_cod5_prototype.ff" "normal Town"
+call "steps\copy_zone.bat" "%PORT%\town\zombie_cod5_prototype.ff" "normal Town" || goto fail
 echo.
 echo Step 3 done. Start Nacht with FREE ROAM on (froam_zombies 0).
 if "%BUILD_NUMBERS%"=="1" echo For the numbers test, double-click USE_NUMBERS_TOWN.bat; USE_NORMAL_TOWN.bat puts the normal Town back.
