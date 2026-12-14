@@ -173,6 +173,10 @@ of its world, the way build_testroom.py puts the room there:
   time and the report says how well each matched. Over 65536 vertices the partitions use vertex segments (byte 2
   of a partition), which no checked map uses yet, so that part is untested on the game (--weld can merge more);
 - start points: moved onto a street near the middle of the area (or --spawn); zombies and paths stay the map's.
+- zone volumes (info_volume): moved to the world origin and their brush models made as big as the area, so the whole
+  area is playable. Without that the retail out-of-playable-area check downed the player at once with no bleed-out
+  (first Town run, 2026-12-14: game over, fast restart, over and over).
+- the report goes to area_report.txt beside --out unless --report names another file.
 
 Shadow-only, decal, stain, glass and glow materials are not drawn (see --skip-draw, --skip-collide). Props, Town's
 own paths and zombies, visibility cells and baked lighting are later steps. build_area_selftest.py builds a made-up

@@ -278,6 +278,12 @@ def test(compact, folder, count):
     check("start points moved onto the street near the middle: %s" % starts, len(starts) == 2 and all(
         abs(p[2] - 1) < 0.01 and abs(p[0]) < 600 and abs(p[1]) < 600 and not (600 < p[0] < 1000 and 600 < p[1] < 1000)
         for p in starts))
+    vols = [kv for kind, kv in paths._blocks(text) if kind != "raw" and paths._get(kv, "classname") == "info_volume"]
+    check("zone volumes moved to the world origin (%d)" % len(vols),
+          len(vols) == 2 and all(paths._get(kv, "origin") == "0 0 0" for kv in vols))
+    check("the zone volumes' brush model covers the whole area, so no out-of-area check downs the player",
+          src.rd(cms + 72, "f") <= -2000 and src.rd(cms + 72 + 12, "f") >= 2000 and
+          src.rd(cms + 72 + 4, "f") <= -2000 and src.rd(cms + 72 + 16, "f") >= 2000)
     again = zw.write_zone(src, zw.LIST, strings)
     check("rewriting the new zone gives it back byte for byte", zw.zone_stream(again) == zw.zone_stream(new))
 

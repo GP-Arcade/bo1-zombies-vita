@@ -491,6 +491,26 @@ def move_starts(text, spots):
     return "".join(out) + end, moved
 
 
+def cover_volumes(text):
+    """the entity string with every zone volume (info_volume) moved to the world origin -> (text, brush model numbers).
+    The retail out-of-playable-area check downs a player who stands in no enabled zone volume, with no bleed-out (game
+    over at once in solo), and zombies spawn only for zones a player stands in; the volumes' brush models are then made
+    as big as the whole area, so every spot of it is in every zone"""
+    end = "\0" if text.endswith("\0") else ""
+    out, models = [], []
+    for kind, v in paths._blocks(text):
+        if kind == "raw":
+            out.append(v)
+            continue
+        kv = v
+        model = paths._get(kv, "model") or ""
+        if paths._get(kv, "classname") == "info_volume" and model.startswith("*") and model[1:].isdigit():
+            kv = paths._set(paths._set(kv, "origin", "0 0 0"), "angles", None)
+            models.append(int(model[1:]))
+        out.append("{\n" + "".join('"%s" "%s"\n' % (a, b) for a, b in kv) + "}\n")
+    return "".join(out) + end, models
+
+
 # ------------------------------------------------------------------------------------------------ collision building
 def build_collision(pos, tris, rules, rep):
     """partitions, vertex lists, walkable bits, borders and the box tree for triangles (corner order already as the
@@ -1027,10 +1047,19 @@ def build(data, name, obj, rep=print, tex=128, spawn=None, shade=True, skip_draw
     if me and src.ptr(me + 4):
         text = src.string(src.ptr(me + 4)).decode("latin-1")
         text, moved = move_starts(text, spots)
+        text, vols = cover_volumes(text)
+        for m in sorted(set(vols)):
+            if cmodels and 0 < m < ncm:
+                cm = cmodels + CMODEL * m
+                for k in range(3):
+                    src.wr(cm + 4 * k, "f", bmin[k]), src.wr(cm + 12 + 4 * k, "f", bmax[k])
+                src.wr(cm + 24, "f", math.sqrt(sum(max(abs(bmin[k]), abs(bmax[k])) ** 2 for k in range(3))))
         raw = text.encode("latin-1")
         src.set_ptr(me + 4, src.put(raw, 1), K_INLINE)
         src.wr(me + 8, "i", len(raw))
         rep("start points: %d moved (%s)" % (moved, "; ".join("%.0f %.0f %.0f" % s for s in spots)))
+        rep("zone volumes: %d made as big as the area (brush models %s), so the whole area is playable and no "
+            "out-of-area check downs the player" % (len(vols), " ".join("*%d" % m for m in sorted(set(vols))) or "-"))
     rep("zombies: the map's spawners and paths are unchanged; play with FREE ROAM (zombies held back)")
 
     # ---- write and read back
@@ -1067,7 +1096,7 @@ def main():
     ap.add_argument("zone", help="the map's converted zone (.ff), e.g. zombie_cod5_prototype.ff")
     ap.add_argument("obj", help="cut_area.py's area.obj (its area.mtl and the textures it names beside it)")
     ap.add_argument("--out", required=True, help="the new zone to write")
-    ap.add_argument("--report", default="area_report.txt")
+    ap.add_argument("--report", help="the report to write [area_report.txt beside --out]")
     ap.add_argument("--tex", type=int, default=128, help="largest texture side in texels (a power of two, 16 to 512)")
     ap.add_argument("--spawn", nargs=3, type=float, metavar=("X", "Y", "Z"), help="put the start points here")
     ap.add_argument("--weld", type=float, default=WELD,
@@ -1082,6 +1111,9 @@ def main():
         sys.exit("--tex takes a power of two from 16 to 512")
     if os.path.abspath(args.out) == os.path.abspath(args.zone):
         sys.exit("--out must be another file: the source zone is only read")
+    if not args.report:
+        args.report = os.path.join(os.path.dirname(os.path.abspath(args.out)), "area_report.txt")
+    args.report = os.path.abspath(args.report)
     rep = Report()
     with open(args.zone, "rb") as f:
         data = f.read()
@@ -1095,10 +1127,10 @@ def main():
     with open(args.report, "w", encoding="utf-8") as f:
         f.write("\n".join(rep.lines) + "\n")
     if new is None:
-        sys.exit(1)
+        sys.exit("FAILED; the report is %s" % args.report)
     with open(args.out, "wb") as f:
         f.write(new)
-    print("wrote %s and %s" % (args.out, args.report))
+    print("wrote %s\nthe report is %s" % (os.path.abspath(args.out), args.report))
 
 
 if __name__ == "__main__":
