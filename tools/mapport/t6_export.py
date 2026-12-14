@@ -411,26 +411,19 @@ def export_map(mem, pools, out, log=print):
                 nverts += len(local)
                 ntris += len(faces)
     write_mtl(os.path.join(out, stem + ".mtl"), sorted(mats.items()))
-    # static models
-    mbuf = mem.read_big(smodels_ptr, 156 * smodel_count) if smodel_count else b""
+    # static models (props). Their record layout is found from the data: the model pointer is the field that points
+    # at a model in the model pool in every record, and origin, axis and scale are the 13 floats just before it.
     ents = []
-    names = {}
-    for i in range(smodel_count):
-        rec = mbuf[156 * i:156 * i + 156]
-        origin = struct.unpack_from("<3f", rec, 4)
-        axis = struct.unpack_from("<9f", rec, 16)
-        scale = struct.unpack_from("<f", rec, 52)[0]
-        mp = struct.unpack_from("<I", rec, 56)[0]
-        if mp not in names:
-            names[mp] = mem.cstr(mem.u32(mp)) if mp else None
-        if names[mp]:
-            ents.append((names[mp], origin, angles_from_axis(axis), scale))
+    try:
+        ents = read_props(mem, pools, smodels_ptr, smodel_count, out, log, world=g)
+    except ReadError as e:
+        log("props skipped: %s (the rest of the export is fine)" % e)
     with open(os.path.join(out, stem + ".map"), "w", encoding="utf-8") as f:
         f.write('iwmap 4\n// entity 0\n{\n"classname" "worldspawn"\n}\n')
-        for i, (m, o, a, s) in enumerate(ents):
+        for i, (m, o, a, sc) in enumerate(ents):
             f.write('// entity %d\n{\n"classname" "misc_model"\n"model" "%s"\n"origin" "%.4f %.4f %.4f"\n'
                     '"angles" "%.4f %.4f %.4f"\n"modelscale" "%g"\n}\n' % (i + 1, m, o[0], o[1], o[2], a[0], a[1],
-                                                                          a[2], s))
+                                                                          a[2], sc))
     # images
     imgs = {}
     for _n, _maps, ilist in mcache.values():
@@ -449,6 +442,60 @@ def export_map(mem, pools, out, log=print):
     log("wrote %s: %d triangles (%d degenerate skipped), %d vertices, %d materials, %d props, %d images listed" % (
         obj_path, ntris, skipped, nverts, len(mats), len(ents), len(imgs)))
     return dict(obj=obj_path, tris=ntris, verts=nverts, materials=len(mats), props=len(ents), images=len(imgs))
+
+
+def read_props(mem, pools, ptr, count, out, log=print, world=None):
+    """[(model name, origin, angles, scale)] of the map's static models"""
+    if not count or not ptr:
+        return []
+    start = pools[T_XMODEL] + 4
+
+    def is_model(p):
+        return start <= p < start + XMODEL_SIZE * 20000 and (p - start) % XMODEL_SIZE == 0
+
+    probe = min(count, 64)
+    buf = mem.read_big(ptr, 400 * probe)
+    found = None
+    for stride in [156] + [x for x in range(64, 400, 4) if x != 156]:
+        for off in range(52, stride - 3, 4):
+            if all(is_model(struct.unpack_from("<I", buf, stride * i + off)[0]) for i in range(probe)):
+                found = (stride, off)
+                break
+        if found:
+            break
+    if not found:
+        with open(os.path.join(out, "props_debug.txt"), "w", encoding="utf-8") as f:
+            f.write("model pool entries start 0x%x, %d bytes each; %d props at 0x%x\n" % (start, XMODEL_SIZE, count, ptr))
+            if world:
+                f.write("map world +0x300..+0x3a0:\n")
+                wb = mem.read_big(world + 0x300, 0xA0)
+                for i in range(0, 0xA0, 16):
+                    f.write("+%03x  %s\n" % (0x300 + i, " ".join("%08x" % w for w in struct.unpack_from("<4I", wb, i))))
+            f.write("first prop records:\n")
+            for i in range(0, len(buf) - 15, 16):
+                f.write("+%03x  %s\n" % (i, " ".join("%08x" % w for w in struct.unpack_from("<4I", buf, i))))
+        log("props skipped: their layout wasn't recognised; props_debug.txt holds the numbers I need"
+            " to fix it: please send it")
+        return []
+    stride, off = found
+    if found != (156, 56):
+        log("props: records of %d bytes, model pointer at +%d" % found)
+    buf = mem.read_big(ptr, stride * count)
+    names, ents = {}, []
+    for i in range(count):
+        mp = struct.unpack_from("<I", buf, stride * i + off)[0]
+        if not is_model(mp):
+            continue
+        if mp not in names:
+            try:
+                names[mp] = mem.cstr(mem.u32(mp))
+            except ReadError:
+                names[mp] = None
+        if not names[mp]:
+            continue
+        v = struct.unpack_from("<13f", buf, stride * i + off - 52)
+        ents.append((names[mp], v[0:3], angles_from_axis(v[3:12]), v[12]))
+    return ents
 
 
 # ---------------------------------------------------------------- the models (guns)

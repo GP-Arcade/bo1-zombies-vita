@@ -166,8 +166,7 @@ def make_game():
         surfs += rec
     sp = heap.put(bytes(surfs))
     # one static model
-    prop = heap.put(bytes(XM))
-    mem.w(prop, "I", heap.s("p6_zm_tm_barrel"))
+    prop = xm_pool + 4 + 4 * XM  # props point into the model pool (named below)
     sm = bytearray(156)
     struct.pack_into("<3f", sm, 4, 50, 60, 0)
     struct.pack_into("<9f", sm, 16, 0, 1, 0, -1, 0, 0, 0, 0, 1)  # yaw 90
