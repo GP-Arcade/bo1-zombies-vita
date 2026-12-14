@@ -59,8 +59,8 @@ WALK_Z = 0.7          # a triangle facing up at least this much can be stood on
 WALL_T = 32.0         # the invisible walls round the area
 WALL_UP = 512.0       # how far they rise above the area's top
 
-SKIP_DRAW = r"caulk|shadowcaster|^shadow|decal|_dec$|_dec_|stain|glass|atmos_|glow|chainlink|treewall|curtain"
-SKIP_COLLIDE = r"caulk|shadowcaster|^shadow|decal|_dec$|_dec_|stain|atmos_|glow|curtain|__nocollide$"
+SKIP_DRAW = r"caulk|shadowcaster|^shadow|decal|_dec$|_dec_|stain(?!less)|glass|atmos_|glow|chainlink|treewall|curtain"
+SKIP_COLLIDE = r"caulk|shadowcaster|^shadow|decal|_dec$|_dec_|stain(?!less)|atmos_|glow|curtain|__nocollide$"
 STREET = r"asphalt|road|sidewalk|curb|gutter|concrete_tile"
 
 
@@ -93,6 +93,32 @@ def r5g6b5(rgb):
     g = (q[..., 1] * 63 + 0.5).astype(np.uint16)
     b = (q[..., 2] * 31 + 0.5).astype(np.uint16)
     return ((b << 11) | (g << 5) | r).astype("<u2").tobytes()
+
+
+DIGITS = ["111101101101111", "010110010010111", "111001111100111", "111001111001111", "101101111001001",
+          "111100111001111", "111100111101111", "111001001001001", "111101111101111", "111101111001111"]
+
+
+def number_texture(k, size=64):
+    """a size x size picture of the number k (black on a color of its own, white band) for --debug-materials"""
+    hue = (k * 0.6180339887) % 1.0
+    import colorsys
+    bg = np.array(colorsys.hsv_to_rgb(hue, 0.65, 0.95))
+    img = np.empty((size, size, 3))
+    img[:] = bg
+    txt = str(k)
+    sc = max(1, min(size // (4 * len(txt) + 2), size // 8))
+    x0 = (size - (4 * len(txt) - 1) * sc) // 2
+    y0 = (size - 5 * sc) // 2
+    img[y0 - sc:y0 + 6 * sc, :] = 1.0
+    for i, ch in enumerate(txt):
+        bits = DIGITS[int(ch)]
+        for r in range(5):
+            for c in range(3):
+                if bits[3 * r + c] == "1":
+                    x, y = x0 + (4 * i + c) * sc, y0 + r * sc
+                    img[y:y + sc, x:x + sc] = 0.0
+    return img
 
 
 def safe_name(name, used):
@@ -678,7 +704,7 @@ def clone_material(src, template, name, image, slot=None):
 
 # ------------------------------------------------------------------------------------------------ the build
 def build(data, name, obj, rep=print, tex=128, spawn=None, shade=True, skip_draw=SKIP_DRAW,
-          skip_collide=SKIP_COLLIDE, mesh=None, weld=WELD):
+          skip_collide=SKIP_COLLIDE, mesh=None, weld=WELD, debug_materials=False, double_turned=True):
     t0 = time.time()
     zone, assets, strings = zw.read_zone(data, name)
     src = zw.SrcSpace(zone, strings)
@@ -749,6 +775,9 @@ def build(data, name, obj, rep=print, tex=128, spawn=None, shade=True, skip_draw
     images = {}  # png path -> (image, bytes, size)
     mats = {}    # material index -> (material, slot)
     new_mats, used = [], set()
+    debug_no = {}
+    if debug_materials:
+        rep("DEBUG BUILD (--debug-materials): every drawn material shows its number (#N below) on a color of its own")
     rep("materials (triangles, drawn, collides, texture):")
     for mi, mname in sorted(enumerate(mesh.materials), key=lambda t: -counts[t[0]]):
         if not counts[mi]:
@@ -761,12 +790,18 @@ def build(data, name, obj, rep=print, tex=128, spawn=None, shade=True, skip_draw
                 if key in entry:
                     path = objmesh.resolve_path(mesh.mtl_dir, entry[key])
                     break
+            if debug_materials:
+                debug_no[mi] = len(debug_no) + 1
+                path = "debug:%d" % debug_no[mi]
             if path is None:
                 draw_m[mi] = False
                 note = "no texture file, not drawn"
             else:
                 if path not in images:
-                    rgb, clear_share, (w, h), (w2, h2) = load_texture(path, tex)
+                    if path.startswith("debug:"):
+                        rgb, clear_share, (w, h), (w2, h2) = number_texture(debug_no[mi]), 0.0, (64, 64), (64, 64)
+                    else:
+                        rgb, clear_share, (w, h), (w2, h2) = load_texture(path, tex)
                     pixels = r5g6b5(rgb)
                     nm = safe_name(os.path.splitext(os.path.basename(path))[0], used)
                     img = bt.make_image(src, lm_image, semantic, nm, pixels, w2, h2)
@@ -781,8 +816,9 @@ def build(data, name, obj, rep=print, tex=128, spawn=None, shade=True, skip_draw
                                                 if clear_share > 0.01 else "", "" if first else " (shared)")
         else:
             note = "not drawn"
-        rep("  %-44s %7d  %-3s %-3s %s" % (mname[:44], counts[mi], "yes" if draw_m[mi] else "no",
-                                            "yes" if coll_m[mi] else "no", note))
+        rep("  %s%-44s %7d  %-3s %-3s %s" % ("#%-4d" % debug_no[mi] if mi in debug_no else "     " if debug_materials
+                                              else "", mname[:44], counts[mi], "yes" if draw_m[mi] else "no",
+                                              "yes" if coll_m[mi] else "no", note))
     if not new_mats:
         raise zw.BuildError("no material of the area could be drawn")
     mm_count = src.rd(gw + 628, "i")
@@ -796,16 +832,29 @@ def build(data, name, obj, rep=print, tex=128, spawn=None, shade=True, skip_draw
         len(images), tex, len(new_mats), tmat_name))
 
     # ---- drawn surfaces: one per material per square, corners (position, uv, normal) shared inside a surface
-    drawn = np.nonzero(good & draw_m[mesh.tri_m])[0]
+    # a triangle turned round to match its normals is also drawn the other way round (its normals turned too): if
+    # its normals were the wrong ones, it would otherwise leave a hole seen from one side and a dark patch from the
+    # other
+    nrm_all = mesh.nrm / np.maximum(np.linalg.norm(mesh.nrm, axis=1), 1e-9)[:, None]
+    tri_m, dgood = mesh.tri_m, good
+    if double_turned:
+        dup = np.nonzero(flip & good & draw_m[mesh.tri_m])[0]
+        tv = np.concatenate([tv, tv[dup][:, [0, 2, 1]]])
+        tt = np.concatenate([tt, tt[dup][:, [0, 2, 1]]])
+        tn = np.concatenate([tn, tn[dup][:, [0, 2, 1]] + len(nrm_all)])
+        tri_m = np.concatenate([tri_m, tri_m[dup]])
+        dgood = np.concatenate([good, np.ones(len(dup), bool)])
+        nrm_all = np.concatenate([nrm_all, -nrm_all])
+        rep("drawing: the %d turned-round triangles are drawn both ways round" % len(dup))
+    drawn = np.nonzero(dgood & draw_m[tri_m])[0]
     cen = mesh.pos[tv[drawn]].mean(1)
     cell = np.floor((cen[:, :2] - lo[:2]) / CHUNK).astype(np.int64)
-    key = mesh.tri_m[drawn] * 1000000 + cell[:, 0] * 1000 + cell[:, 1]
+    key = tri_m[drawn] * 1000000 + cell[:, 0] * 1000 + cell[:, 1]
     srt = np.argsort(key, kind="stable")
     drawn, key = drawn[srt], key[srt]
     bounds_idx = np.nonzero(np.diff(key))[0] + 1
     groups = np.split(drawn, bounds_idx)
     order = (0, 1, 2) if sign > 0 else (0, 2, 1)  # (OBJ corners run counter-clockwise seen from the front)
-    nrm_all = mesh.nrm / np.maximum(np.linalg.norm(mesh.nrm, axis=1), 1e-9)[:, None]
     packed_all = pack_normals(nrm_all)
     base_rgb = np.frombuffer(color[:3], np.uint8).astype(np.float64)
     vchunks, ichunks, surf_specs = [], [], []
@@ -841,7 +890,7 @@ def build(data, name, obj, rep=print, tex=128, spawn=None, shade=True, skip_draw
             vchunks.append(rec.tobytes())
             ichunks.append(inv.astype("<u2").tobytes())
             pmin, pmax = p.min(0).astype(np.float64), p.max(0).astype(np.float64)
-            surf_specs.append((vtotal, len(n), itotal, len(take), mesh.tri_m[take[0]], pmin, pmax))
+            surf_specs.append((vtotal, len(n), itotal, len(take), tri_m[take[0]], pmin, pmax))
             vtotal += len(n)
             itotal += 3 * len(take)
     S = len(surf_specs)
@@ -1114,6 +1163,11 @@ def main():
                     help="collision corners closer than this (units) become one; a larger value gives fewer "
                          "collision vertices [%(default)s]")
     ap.add_argument("--no-shade", action="store_true", help="no shading by facing in the vertex colors")
+    ap.add_argument("--debug-materials", action="store_true",
+                    help="a test build: every drawn material shows its number (listed in the report) in place of "
+                         "its texture, so a screenshot tells which material a wrong patch is")
+    ap.add_argument("--one-sided-turned", action="store_true",
+                    help="draw triangles turned round to match their normals one way only (as before)")
     ap.add_argument("--skip-draw", default=SKIP_DRAW, help="materials (regular expression) not drawn [%(default)s]")
     ap.add_argument("--skip-collide", default=SKIP_COLLIDE,
                     help="materials (regular expression) that do not collide [%(default)s]")
@@ -1131,7 +1185,7 @@ def main():
     try:
         new = build(data, os.path.basename(args.zone), args.obj, rep, args.tex,
                     tuple(args.spawn) if args.spawn else None, not args.no_shade, args.skip_draw, args.skip_collide,
-                    weld=args.weld)
+                    weld=args.weld, debug_materials=args.debug_materials, double_turned=not args.one_sided_turned)
     except zw.BuildError as e:
         rep("FAILED: %s" % e)
         new = None

@@ -178,6 +178,7 @@ def test(compact, folder, count):
     lines = []
     new = ba.build(data, "fake.ff", os.path.join(folder, "area.obj"), rep=lambda s="": lines.append(s), tex=64)
     print("  " + "\n  ".join(lines))
+    build_lines = list(lines)
     z, assets, strings = zw.read_zone(new, "built.ff")
     check("the new zone reads back, every stream byte", True)
     gw, cm = ts.find(z, assets, zw.ASSET_GFXWORLD), ts.find(z, assets, zw.ASSET_CLIPMAP)
@@ -286,6 +287,16 @@ def test(compact, folder, count):
           src.rd(cms + 72 + 4, "f") <= -2000 and src.rd(cms + 72 + 16, "f") >= 2000)
     again = zw.write_zone(src, zw.LIST, strings)
     check("rewriting the new zone gives it back byte for byte", zw.zone_stream(again) == zw.zone_stream(new))
+    turned = [ln for ln in build_lines if "turned round to match" in ln]
+    both = [ln for ln in build_lines if "drawn both ways round" in ln]
+    check("turned-round triangles are drawn both ways (%s)" % (both[0].strip() if both else "no line"),
+          bool(both) and turned and both[0].split()[2] == turned[0].split()[0])
+    dl = []
+    dnew = ba.build(data, "fake.ff", os.path.join(folder, "area.obj"), rep=lambda s="": dl.append(s), tex=64,
+                    debug_materials=True)
+    zw.read_zone(dnew, "debug.ff")
+    check("--debug-materials builds, reads back and numbers the drawn materials in the report",
+          any("DEBUG BUILD" in ln for ln in dl) and any(ln.strip().startswith("#1 ") for ln in dl))
 
 
 def test_pack():
@@ -300,8 +311,20 @@ def test_pack():
                                                        np.linalg.norm(back, axis=1) > 0.99985).all())
 
 
+def test_numbers():
+    import re
+    img = ba.number_texture(107)
+    check("number picture: 64 x 64, black digits on a white band", img.shape == (64, 64, 3) and (img == 0).any()
+          and (img == 1).all(2).any())
+    check("number pictures differ in color", not np.allclose(ba.number_texture(1)[0, 0], ba.number_texture(2)[0, 0]))
+    check("stainless steel is drawn and collides; stains are not drawn",
+          not re.search(ba.SKIP_DRAW, "ch_kitchenstainlessteelpanels") and
+          not re.search(ba.SKIP_COLLIDE, "ch_trim_stainlessteel_1") and bool(re.search(ba.SKIP_DRAW, "com_stain_01")))
+
+
 def main():
     test_pack()
+    test_numbers()
     folder = tempfile.mkdtemp(prefix="gp_area_")
     try:
         count = write_area(folder)
