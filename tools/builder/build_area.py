@@ -283,6 +283,8 @@ WALK_RULES = {
     "neighbour walkable or open": lambda f: f["nb_w"] | ~f["has"],
 }
 
+BORDER_MIN_F1 = 0.5    # a learned border rule is used only if it matches the map's own borders at least this well
+
 BORDER_RULES = {
     "none": lambda f: np.zeros_like(f["has"]),
     "open edges": lambda f: ~f["has"],
@@ -1196,6 +1198,12 @@ def build(data, name, obj, rep=print, tex=128, spawn=None, shade=True, skip_draw
     c = cm
     old = read_collision(src, c)
     rules = learn(old, rep)
+    if rules.get("border_rule", "none") != "none" and rules.get("border_score", 1.0) < BORDER_MIN_F1:
+        # a rule that puts borders where the map has none (Nacht: F1 0.11, 16 times too many) left invisible slopes
+        # the player climbs (Gisel, 2026-12-15): borders only from a rule that matches the map well
+        rep("collision borders: none written (the best rule matches the map's own borders only %.2f, under %.2f)"
+            % (rules["border_score"], BORDER_MIN_F1))
+        rules["border_rule"] = "none"
     ctake = np.nonzero(good & coll_m[mesh.tri_m])[0]
     # weld the corners, drop what welding flattens
     q = np.round(mesh.pos / weld).astype(np.int64)
@@ -1213,6 +1221,12 @@ def build(data, name, obj, rep=print, tex=128, spawn=None, shade=True, skip_draw
     cpos, ctris = cpos_[used_v], remap[ctris]
     rep("collision: %d of the area's triangles collide; corners welded to %g units (%d vertices)" % (
         len(ctris), weld, len(cpos)))
+    # floors that face down but are seen from above are walked on from above: they collide facing up (as they're drawn
+    # both ways round); facing down, the player fell through them (Town's bank and bar, Gisel 2026-12-15)
+    up_c = opened[ctake]
+    ctris[up_c] = ctris[up_c][:, [0, 2, 1]]
+    if up_c.any():
+        rep("collision: %d floor triangles facing down but seen from above collide facing up" % up_c.sum())
     if rules["sign"] < 0:  # (the map's flat floors face up with their corners clockwise: turn ours round)
         ctris = ctris[:, [0, 2, 1]]
     cd = build_collision(cpos, ctris, rules, rep)
