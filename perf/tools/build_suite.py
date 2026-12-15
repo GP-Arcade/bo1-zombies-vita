@@ -60,7 +60,10 @@ SUITE_OPT = [
 def main():
     base, out = sys.argv[1], sys.argv[2]
     which = sys.argv[3] if len(sys.argv) > 3 else 'v1'
-    suite = {'opt': SUITE_OPT, 'v2': SUITE_V2, 'zl': SUITE_ZL, 'c3': SUITE_C3}.get(which, SUITE)
+    suites = {'v1': SUITE, 'opt': SUITE_OPT, 'v2': SUITE_V2, 'zl': SUITE_ZL, 'c3': SUITE_C3}
+    if which not in suites:
+        raise SystemExit('unknown suite %r; choose one of: %s' % (which, ', '.join(suites)))
+    suite = suites[which]
     os.makedirs(out, exist_ok=True)
     lines = ['BO1 Zombies BENCH test suite (built from %s, MD5 %s)' % (
         os.path.basename(base), hashlib.md5(open(base, 'rb').read()).hexdigest()), '',
