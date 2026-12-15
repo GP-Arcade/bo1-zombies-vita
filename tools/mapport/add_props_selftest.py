@@ -123,6 +123,14 @@ def main():
     ax = add_props.axis(30, 45, 10)
     back = t6_export.angles_from_axis(list(ax.reshape(-1)))
     check("angles round trip with t6_export", np.allclose(back, (30, 45, 10), atol=1e-3))
+    # the game's stand-in box for a model it holds no geometry for
+    sb = objmesh.Mesh()
+    sb.tri_v, sb.tri_m, sb.materials = np.zeros((12, 3), np.int32), np.zeros(12, np.int32), ["global_black"]
+    check("stand-in: one black box of 12 triangles is left out", add_props.is_stand_in([sb]))
+    sb2 = objmesh.Mesh()
+    sb2.tri_v, sb2.tri_m, sb2.materials = np.zeros((12, 3), np.int32), np.zeros(12, np.int32), ["crate_mtl"]
+    check("stand-in: a real 12-triangle crate is kept", not add_props.is_stand_in([sb2]))
+    check("stand-in: a model with several levels is kept", not add_props.is_stand_in([sb, sb]))
     print()
     print("%d checks failed" % len(FAILS) if FAILS else "all checks passed")
     return 1 if FAILS else 0

@@ -85,6 +85,43 @@ def main():
               and abs(float(turned[0][3]) - 200) < 20)
         check("the open edge of the ground is not called a hole",
               all(16 < float(s[2]) < 1000 and 16 < float(s[3]) < 1000 for s in holes))
+        # a decal lying over the hole is named on the hole's line
+        k = len(pos)
+        pos2 = pos + [(484, 484, 10.5), (524, 484, 10.5), (524, 524, 10.5)]
+        mesh.pos = np.array(pos2)
+        mesh.tri_v = np.array(tris + [(k, k + 1, k + 2)])
+        mesh.tri_m = np.array(mats + [2])
+        mesh.materials = ["concrete_grey", "window_back", "decal_crack"]
+        m2 = len(tris) + 1
+        lines = check_area.check(mesh, np.zeros(m2, bool), np.ones(m2, bool), np.array([True, True, False]),
+                                 {0: counts[0], 1: counts[1], 2: 1}, None, np.zeros(m2, bool))
+        check("a hole names the not-drawn material over it", any("hole" in l and "decal_crack" in l for l in lines))
+        lines = check_area.check(mesh, np.zeros(m2, bool), np.ones(m2, bool), np.array([True, True, True]),
+                                 {0: counts[0], 1: counts[1], 2: 1}, None, None, np.array([True, True, False]))
+        check("a material with no texture file is not counted as floor", any(" hole " in l for l in lines))
+
+        # floors facing down with nothing under them
+        P, T = [], []
+
+        def quad(x, y, z, s, down=False):
+            k = len(P)
+            P.extend([(x, y, z), (x + s, y, z), (x + s, y + s, z), (x, y + s, z)])
+            T.extend([(k, k + 2, k + 1), (k, k + 3, k + 2)] if down else [(k, k + 1, k + 2), (k, k + 2, k + 3)])
+        for i in range(8):
+            for j in range(8):
+                quad(i * 32.0, j * 32.0, 0.0, 32.0, down=(i, j) == (3, 3))
+        quad(64.0, 160.0, 200.0, 64.0, down=True)    # a ceiling over the ground
+        quad(160.0, 64.0, 0.5, 32.0, down=True)      # facing down on a floor facing up
+        quad(400.0, 400.0, 0.0, 32.0, down=True)     # alone with nothing round or under it
+        P, T = np.array(P), np.array(T)
+        e1, e2 = P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]
+        fz = np.cross(e1, e2)[:, 2] / np.linalg.norm(np.cross(e1, e2), axis=1)
+        od = check_area.open_down(P, T, fz, np.ones(len(T), bool))
+        check("open_down: the ground square wound downward is found", od[2 * (3 * 8 + 3)] and od[2 * (3 * 8 + 3) + 1])
+        check("open_down: the ceiling over the ground is not", not od[128] and not od[129])
+        check("open_down: a down-facing square on a floor facing up is not", not od[130] and not od[131])
+        check("open_down: the lone square with nothing under it is", od[132] and od[133])
+        check("open_down: nothing else", int(od.sum()) == 4)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print("\n%s" % ("ALL CHECKS PASSED" if not FAILS else "%d FAILED: %s" % (len(FAILS), "; ".join(FAILS))))

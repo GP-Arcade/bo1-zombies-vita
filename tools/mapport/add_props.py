@@ -115,6 +115,16 @@ def box_triangles(lo, hi, origin, ax, sc):
     return w, np.array(nrm), np.array(tv, np.int64), np.array(tn, np.int64)
 
 
+def is_stand_in(meshes):
+    """True for the game's stand-in for a model it holds no geometry for: one level of detail, one box of at most
+    12 triangles, every material global_black (seen in TranZit as black boxes floating at windows and edges)"""
+    if len(meshes) != 1:
+        return False
+    m = meshes[0]
+    used = {m.materials[i] for i in set(m.tri_m.tolist())} if m.ntris else set()
+    return m.ntris <= 12 and bool(used) and all("global_black" in u.lower() for u in used)
+
+
 def model_lods(props_dir, name):
     """[(lod number, path)] of a model's exported levels of detail"""
     mdir = os.path.join(props_dir, "models")
@@ -153,7 +163,7 @@ def add_props(area_obj, props_dir, out=None, models_txt=None, budget=BUDGET, ski
     places = read_placements(models_txt)
     counts = collections.Counter(p[0] for p in places)
     skip_re = re.compile(skip, re.I) if skip else None
-    skipped, missing, costs, meshes = [], [], {}, {}
+    skipped, missing, stand_ins, costs, meshes = [], [], [], {}, {}
     for name in counts:
         if skip_re and skip_re.search(name):
             skipped.append(name)
@@ -162,7 +172,11 @@ def add_props(area_obj, props_dir, out=None, models_txt=None, budget=BUDGET, ski
         if not lods:
             missing.append(name)
             continue
-        meshes[name] = [objmesh.read_obj(p) for _k, p in lods]
+        ms = [objmesh.read_obj(p) for _k, p in lods]
+        if is_stand_in(ms):
+            stand_ins.append(name)
+            continue
+        meshes[name] = ms
         costs[name] = [m.ntris for m in meshes[name]]
     pick, total = choose_lods(costs, counts, budget)
     # the combined mesh: the area first, then each placement
@@ -256,6 +270,10 @@ def add_props(area_obj, props_dir, out=None, models_txt=None, budget=BUDGET, ski
     if skipped:
         rep.append("left out by --skip (%d models, %d placements): %s" % (
             len(skipped), sum(counts[s] for s in skipped), ", ".join(sorted(skipped))))
+    if stand_ins:
+        rep.append("left out as the game's stand-in box (%d models, %d placements; one black box of 12 triangles, "
+                   "not the real model): %s" % (len(stand_ins), sum(counts[s] for s in stand_ins),
+                                                ", ".join(sorted(stand_ins))))
     if missing:
         rep.append("not exported (%d models, %d placements): %s" % (
             len(missing), sum(counts[s] for s in missing), ", ".join(sorted(missing))))
@@ -269,6 +287,7 @@ def add_props(area_obj, props_dir, out=None, models_txt=None, budget=BUDGET, ski
         log(ln)
     log("the report is %s" % os.path.join(folder, "props_report.txt"))
     return dict(out=out, tris=mesh.ntris, prop_tris=prop_tris, pick=pick, placed=placed, skipped=skipped,
+                stand_ins=stand_ins,
                 missing=missing, no_tex=no_tex, boxes=boxes)
 
 

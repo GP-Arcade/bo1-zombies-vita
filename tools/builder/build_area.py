@@ -706,7 +706,8 @@ def clone_material(src, template, name, image, slot=None):
 
 # ------------------------------------------------------------------------------------------------ the build
 def build(data, name, obj, rep=print, tex=128, spawn=None, shade=True, skip_draw=SKIP_DRAW,
-          skip_collide=SKIP_COLLIDE, mesh=None, weld=WELD, debug_materials=False, double_turned=True, check=None):
+          skip_collide=SKIP_COLLIDE, mesh=None, weld=WELD, debug_materials=False, double_turned=True, check=None,
+          open_floors=True):
     t0 = time.time()
     zone, assets, strings = zw.read_zone(data, name)
     src = zw.SrcSpace(zone, strings)
@@ -742,6 +743,19 @@ def build(data, name, obj, rep=print, tex=128, spawn=None, shade=True, skip_draw
         arr[flip] = arr[flip][:, [0, 2, 1]]
     good = farea > 1e-4
     rep("  %d triangles turned round to match their normals, %d too small left out" % (flip.sum(), (~good).sum()))
+    # floors facing down with nothing under them are seen only from above, where they showed the sky: turn them
+    # round (corners and normals) to face up
+    tex_ok = np.array([check_area.texture_path(mesh, n) is not None for n in mesh.materials], bool) \
+        if len(mesh.materials) else np.zeros(0, bool)
+    fz_eff = np.where(flip, -fn[:, 2], fn[:, 2])
+    opened = check_area.open_down(mesh.pos, tv, fz_eff, good & draw_m[mesh.tri_m] & tex_ok[mesh.tri_m]) \
+        if open_floors else np.zeros(len(tv), bool)
+    nN = len(mesh.nrm)
+    for arr in (tv, tt):
+        arr[opened] = arr[opened][:, [0, 2, 1]]
+    tn[opened] = tn[opened][:, [0, 2, 1]] + nN  # (normals nN.. are the turned-round ones, see below)
+    if opened.any():
+        rep("  %d floor triangles faced down with nothing under them: turned round to face up" % opened.sum())
     lo, hi = mesh.pos[tv[good]].reshape(-1, 3).min(0), mesh.pos[tv[good]].reshape(-1, 3).max(0)
     rep("  bounds %.0f %.0f %.0f to %.0f %.0f %.0f" % (tuple(lo) + tuple(hi)))
 
@@ -776,7 +790,7 @@ def build(data, name, obj, rep=print, tex=128, spawn=None, shade=True, skip_draw
     counts = collections.Counter(mesh.tri_m[good].tolist())
     if check is not None:
         t3 = time.time()
-        check += check_area.check(mesh, flip, good, draw_m.copy(), counts, tools_version.stamp())
+        check += check_area.check(mesh, flip, good, draw_m.copy(), counts, tools_version.stamp(), opened, tex_ok)
         rep("check: %s (%.0f s)" % (check[-1], time.time() - t3))
     images = {}  # png path -> (image, bytes, size)
     mats = {}    # material index -> (material, slot)
@@ -842,15 +856,15 @@ def build(data, name, obj, rep=print, tex=128, spawn=None, shade=True, skip_draw
     # its normals were the wrong ones, it would otherwise leave a hole seen from one side and a dark patch from the
     # other
     nrm_all = mesh.nrm / np.maximum(np.linalg.norm(mesh.nrm, axis=1), 1e-9)[:, None]
+    nrm_all = np.concatenate([nrm_all, -nrm_all])  # (index + nN: the same normal turned round)
     tri_m, dgood = mesh.tri_m, good
     if double_turned:
         dup = np.nonzero(flip & good & draw_m[mesh.tri_m])[0]
         tv = np.concatenate([tv, tv[dup][:, [0, 2, 1]]])
         tt = np.concatenate([tt, tt[dup][:, [0, 2, 1]]])
-        tn = np.concatenate([tn, tn[dup][:, [0, 2, 1]] + len(nrm_all)])
+        tn = np.concatenate([tn, (tn[dup][:, [0, 2, 1]] + nN) % (2 * nN)])
         tri_m = np.concatenate([tri_m, tri_m[dup]])
         dgood = np.concatenate([good, np.ones(len(dup), bool)])
-        nrm_all = np.concatenate([nrm_all, -nrm_all])
         rep("drawing: the %d turned-round triangles are drawn both ways round" % len(dup))
     drawn = np.nonzero(dgood & draw_m[tri_m])[0]
     cen = mesh.pos[tv[drawn]].mean(1)
@@ -1174,6 +1188,9 @@ def main():
                          "its texture, so a screenshot tells which material a wrong patch is")
     ap.add_argument("--check", help="also write the list of spots that may look wrong (holes in the ground, dark "
                     "materials, turned triangles) with their positions to this file")
+    ap.add_argument("--keep-down-floors", action="store_true",
+                    help="leave floor triangles that face down with nothing under them as they are (they show the sky "
+                         "from above); by default they are turned round to face up")
     ap.add_argument("--one-sided-turned", action="store_true",
                     help="draw triangles turned round to match their normals one way only (as before)")
     ap.add_argument("--skip-draw", default=SKIP_DRAW, help="materials (regular expression) not drawn [%(default)s]")
@@ -1195,7 +1212,8 @@ def main():
     try:
         new = build(data, os.path.basename(args.zone), args.obj, rep, args.tex,
                     tuple(args.spawn) if args.spawn else None, not args.no_shade, args.skip_draw, args.skip_collide,
-                    weld=args.weld, debug_materials=args.debug_materials, double_turned=not args.one_sided_turned, check=check)
+                    weld=args.weld, debug_materials=args.debug_materials, double_turned=not args.one_sided_turned, check=check,
+                    open_floors=not args.keep_down_floors)
     except zw.BuildError as e:
         rep("FAILED: %s" % e)
         new = None

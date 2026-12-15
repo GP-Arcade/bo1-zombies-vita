@@ -6,10 +6,16 @@ triangles, not at the game, so every spot is a suspect, not a verdict:
   hole    a small patch of ground with no drawn floor while the ground all round it has one (shows sky or fog)
   dark    a cluster of triangles whose texture is nearly black, or whose material is named black
   turned  a cluster of triangles whose corner order disagreed with their normals (now drawn both ways round)
+  down    a cluster of floor triangles that faced down with nothing under them, so from above they showed the sky
+          (build_area.py now turns them round to face up)
+
+A hole's line also names the materials that are not drawn but lie over it (a decal or a stain may be the only floor
+there), so a fix can be told from the report.
 
 Each spot has a number (S1, S2, ...), its kind, its middle (x y z, in the game's units) and what is there. Material
 numbers (#N) are the ones the material numbers test build shows on screen, so both builds point at the same names.
 """
+import collections
 import os
 import re
 
@@ -22,6 +28,9 @@ UP = 0.7              # a triangle facing up (or down) at least this much is flo
 SPOT = 256.0          # spots are gathered in boxes this wide (and this tall)
 DARK = 0.08           # a texture this dark on average (0 black, 1 white) counts as black
 PER_KIND = 8          # spots listed of each kind
+BELOW = 12.0          # geometry this far under a point counts as "something under it"
+COVER = 4.0           # a floor facing up this close to a down-facing one already covers it
+FINE = 4.0            # ...looked for in squares this wide
 
 
 def material_numbers(mesh, draw_m, counts):
@@ -76,11 +85,70 @@ def gather(points, weights, extra=None):
     return spots
 
 
+def sample(tri, step=HOLE_STEP, interior=False):
+    """points over triangles (n, 3, 3) at most step apart -> yields (points (m, 3), triangle row of each point);
+    interior: only points strictly inside (none on an edge), for a triangle with no point inside its middle one"""
+    if not len(tri):
+        return
+    a, b, c = tri[:, 0], tri[:, 1], tri[:, 2]
+    longest = np.maximum(np.maximum(np.linalg.norm(b - a, axis=1), np.linalg.norm(c - b, axis=1)),
+                         np.linalg.norm(a - c, axis=1))
+    n = np.clip(np.ceil(longest / step).astype(np.int64), 1, 400)
+    for k in np.unique(n):
+        rows = np.nonzero(n == k)[0]
+        i, j = np.meshgrid(np.arange(k + 1), np.arange(k + 1), indexing="ij")
+        m = ((i + j) < k) & (i > 0) & (j > 0) if interior else (i + j) <= k
+        u, v = (i[m] / k), (j[m] / k)
+        if not len(u):
+            u, v = np.array([1 / 3.0]), np.array([1 / 3.0])
+        for part in np.array_split(rows, max(1, len(rows) * len(u) // 2000000 + 1)):
+            pts = (a[part][:, None, :] * (1 - u - v)[None, :, None] + b[part][:, None, :] * u[None, :, None]
+                   + c[part][:, None, :] * v[None, :, None]).reshape(-1, 3)
+            yield pts, np.repeat(part, len(u))
+
+
+def open_down(pos, tv, fz, drawn):
+    """drawn floor triangles that face down (by corner order fz, the unit face normal's z) with nothing drawn under
+    them and no floor facing up right on them: seen only from above, where they show the sky -> bool per triangle"""
+    out = np.zeros(len(tv), bool)
+    cand = np.nonzero(drawn & (fz <= -UP))[0]
+    if not len(cand):
+        return out
+    dsel = np.nonzero(drawn)[0]
+    tri = pos[tv[dsel]]
+    lo = tri[:, :, :2].reshape(-1, 2).min(0) - HOLE_CELL
+    hi = tri[:, :, :2].reshape(-1, 2).max(0) + HOLE_CELL
+    w, h = (np.ceil((hi - lo) / HOLE_CELL).astype(np.int64) + 1)
+    zmin = np.full((w, h), np.inf)       # lowest drawn point in each square
+    for pts, _rows in sample(tri):
+        g = np.floor((pts[:, :2] - lo) / HOLE_CELL).astype(np.int64)
+        np.minimum.at(zmin, (g[:, 0], g[:, 1]), pts[:, 2])
+    # floors facing up, on a finer grid and from inside them only (their edges touch their neighbours' squares)
+    fw, fh = (np.ceil((hi - lo) / FINE).astype(np.int64) + 1)
+    zup = np.full((fw, fh), np.inf)      # lowest point of a floor facing up in each fine square
+    up = dsel[fz[dsel] >= UP]
+    for pts, _rows in sample(pos[tv[up]], interior=True):
+        g = np.floor((pts[:, :2] - lo) / FINE).astype(np.int64)
+        np.minimum.at(zup, (g[:, 0], g[:, 1]), pts[:, 2])
+    opened = np.zeros(len(cand))
+    total = np.zeros(len(cand))
+    covered = np.zeros(len(cand))
+    for pts, rows in sample(pos[tv[cand]], interior=True):
+        g = np.floor((pts[:, :2] - lo) / HOLE_CELL).astype(np.int64)
+        f = np.floor((pts[:, :2] - lo) / FINE).astype(np.int64)
+        z = pts[:, 2]
+        np.add.at(total, rows, 1)
+        np.add.at(opened, rows, zmin[g[:, 0], g[:, 1]] >= z - BELOW)
+        np.add.at(covered, rows, np.abs(zup[f[:, 0], f[:, 1]] - z) <= COVER)
+    out[cand] = (opened >= 0.6 * total) & (covered < 0.5 * total)
+    return out
+
+
 def floor_holes(pos, tv, sel):
     """uncovered ground squares closed in by covered ones -> (centres xyz (n, 3), squares per hole spot)"""
     tri = pos[tv[sel]]  # (n, 3, 3)
     if not len(tri):
-        return np.zeros((0, 3)), np.zeros(0)
+        return np.zeros((0, 3)), np.zeros(0), [], np.zeros(2)
     a, b, c = tri[:, 0], tri[:, 1], tri[:, 2]
     longest = np.maximum(np.maximum(np.linalg.norm(b - a, axis=1), np.linalg.norm(c - b, axis=1)),
                          np.linalg.norm(a - c, axis=1))
@@ -122,7 +190,7 @@ def floor_holes(pos, tv, sel):
                     label[nx, ny] = len(holes) + 1
                     stack.append((nx, ny))
         holes.append(None if open_edge or len(cells) > HOLE_MAX else cells)
-    pts, sizes = [], []
+    pts, sizes, cell_lists = [], [], []
     zs, zn = np.pad(zsum, 1), np.pad(znum, 1)
     for cells in holes:
         if not cells:
@@ -133,19 +201,23 @@ def floor_holes(pos, tv, sel):
         xy = lo + (c.mean(0) + 0.5) * HOLE_CELL
         pts.append((xy[0], xy[1], zsn / max(znn, 1)))
         sizes.append(len(cells))
+        cell_lists.append(c)
     if not pts:
-        return np.zeros((0, 3)), np.zeros(0)
-    return np.array(pts), np.array(sizes, np.float64)
+        return np.zeros((0, 3)), np.zeros(0), [], lo
+    return np.array(pts), np.array(sizes, np.float64), cell_lists, lo
 
 
-def check(mesh, flip, good, draw_m, counts, stamp=None):
-    """-> the check report's lines"""
+def check(mesh, flip, good, draw_m, counts, stamp=None, opened=None, tex_ok=None):
+    """-> the check report's lines (opened: the triangles build_area.py turned round to face up, see open_down;
+    tex_ok: per material, False where it has no texture file and so is not drawn)"""
     lines = []
     if stamp:
         lines.append(stamp)
     lines += ["check_area: spots that may look wrong in the game (suspects, not verdicts)",
               "a spot's middle is x y z in the game's units; #N is the material's number in the numbers test build",
               ""]
+    if tex_ok is not None:
+        draw_m = draw_m & tex_ok
     nums = material_numbers(mesh, draw_m, counts)
     tri_m = mesh.tri_m
     drawn = good & draw_m[tri_m]
@@ -173,10 +245,31 @@ def check(mesh, flip, good, draw_m, counts, stamp=None):
 
     spots = []
     # holes in the ground
-    hole_pts, hole_w = floor_holes(pos, tv, drawn & (nz >= UP))
-    for w, mid, idx in gather(hole_pts, hole_w)[:PER_KIND]:
-        spots.append(("hole", mid, "%d ground squares of %d units with no drawn floor (%d hole%s)" % (
-            w, HOLE_CELL, len(idx), "" if len(idx) == 1 else "s")))
+    hole_pts, hole_w, hole_cells, hlo = floor_holes(pos, tv, drawn & (nz >= UP))
+    hole_spots = gather(hole_pts, hole_w)[:PER_KIND]
+    # the materials that are not drawn but lie over each listed hole
+    over = [collections.Counter() for _ in hole_spots]
+    usel = np.nonzero(good & ~drawn & (nz >= UP))[0]
+    if hole_spots and len(usel):
+        keys = []
+        for _w, _mid, idx in hole_spots:
+            c = np.concatenate([hole_cells[i] for i in idx])
+            keys.append(set((c[:, 0] * 1000003 + c[:, 1]).tolist()))
+        allk = np.array(sorted(set().union(*keys)), np.int64)
+        for pts, rows in sample(pos[tv[usel]]):
+            g = np.floor((pts[:, :2] - hlo) / HOLE_CELL).astype(np.int64)
+            k = g[:, 0] * 1000003 + g[:, 1]
+            hit = np.isin(k, allk)
+            for kk, mi in zip(k[hit].tolist(), tri_m[usel[rows[hit]]].tolist()):
+                for si, ks in enumerate(keys):
+                    if kk in ks:
+                        over[si][mi] += 1
+    for si, (w, mid, idx) in enumerate(hole_spots):
+        what = "%d ground squares of %d units with no drawn floor (%d hole%s)" % (
+            w, HOLE_CELL, len(idx), "" if len(idx) == 1 else "s")
+        if over[si]:
+            what += "; not drawn there: " + ", ".join(mesh.materials[mi][:32] for mi, _n in over[si].most_common(2))
+        spots.append(("hole", mid, what))
     # dark clusters
     dsel = np.nonzero(drawn & np.isin(tri_m, list(dark)))[0] if dark else np.zeros(0, np.int64)
     for w, mid, idx in gather(cen[dsel], area[dsel])[:PER_KIND]:
@@ -192,12 +285,23 @@ def check(mesh, flip, good, draw_m, counts, stamp=None):
         spots.append(("turned", mid, "%d triangles, %.0f square units, mostly %s" % (len(idx), w, ", ".join(
             "#%d %s" % (nums[mi], mesh.materials[mi][:32]) for mi in top))))
 
-    lines.append("spots: %d (holes %d, dark %d, turned %d; at most %d of each, biggest first)" % (
+    # floors that faced down with nothing under them (turned round to face up)
+    if opened is not None:
+        osel = np.nonzero(drawn & opened)[0]
+        for w, mid, idx in gather(cen[osel], area[osel])[:PER_KIND]:
+            mats = np.bincount(tri_m[osel[idx]], weights=area[osel[idx]], minlength=len(mesh.materials))
+            top = [mi for mi in np.argsort(-mats)[:2] if mats[mi] > 0]
+            spots.append(("down", mid, "%d triangles, %.0f square units, mostly %s" % (len(idx), w, ", ".join(
+                "#%d %s" % (nums[mi], mesh.materials[mi][:32]) for mi in top))))
+
+    lines.append("spots: %d (holes %d, dark %d, turned %d, down %d; at most %d of each, biggest first)" % (
         len(spots), sum(s[0] == "hole" for s in spots), sum(s[0] == "dark" for s in spots),
-        sum(s[0] == "turned" for s in spots), PER_KIND))
+        sum(s[0] == "turned" for s in spots), sum(s[0] == "down" for s in spots), PER_KIND))
     for k, (kind, mid, what) in enumerate(spots, 1):
         lines.append("  S%-3d %-6s %8.0f %8.0f %7.0f   %s" % (k, kind, mid[0], mid[1], mid[2], what))
     lines.append("")
-    lines.append("totals: %d drawn triangles, %d turned round, %d holes in the ground (%d squares)" % (
-        int(drawn.sum()), int((drawn & flip).sum()), len(hole_pts), int(hole_w.sum())))
+    lines.append("totals: %d drawn triangles, %d turned round, %d floor triangles facing down over nothing (now face "
+                 "up), %d holes in the ground (%d squares)" % (
+                     int(drawn.sum()), int((drawn & flip).sum()),
+                     int((drawn & opened).sum()) if opened is not None else 0, len(hole_pts), int(hole_w.sum())))
     return lines
