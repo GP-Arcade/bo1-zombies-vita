@@ -10,6 +10,10 @@ for %%A in ("%NACHT_BACKUP%") do for %%B in ("%ZONE_DEST%\zombie_cod5_prototype.
   echo ZONE_DEST is the backup folder: not copied, so the original stays safe. Set ZONE_DEST in settings.bat.
   exit /b 1
 )
+for %%A in ("%~1") do for %%B in ("%ZONE_DEST%\zombie_cod5_prototype.ff") do if /i "%%~fA"=="%%~fB" (
+  echo ZONE_DEST is the build folder itself, not the game's zone folder: set ZONE_DEST in settings.bat to the folder where the game's own zombie_cod5_prototype.ff is.
+  exit /b 1
+)
 copy /y "%~1" "%ZONE_DEST%\zombie_cod5_prototype.ff" >nul || (
   echo Couldn't copy the zone into "%ZONE_DEST%": the file is in use. Close Vita3K, then double-click USE_NORMAL_TOWN.bat.
   exit /b 1
