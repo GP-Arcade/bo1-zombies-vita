@@ -56,6 +56,11 @@ exact patch syntax Radiant reads, which way a patch faces, the texture scale on 
 `syntax_test.py` writes a tiny map that uses exactly the same writers, so one compile shows whether they're right
 before you spend time on Town.
 
+**The quick way:** double-click `run_syntax_test.bat` (it finds your Black Ops folder on the usual Steam paths, or asks).
+It writes the test map, copies it into the game, runs the converter and compiles the BSP, writes `syntax_test_log.txt`
+and then offers to start the game on the map. Send me that log, then look at the ramps (step 6 below). If it can't
+start the map, build it in the Launcher as in step 5. The steps it does, by hand:
+
 1. `py -3 syntax_test.py C:\port\syntax`
 2. Copy the folders inside `C:\port\syntax` (`map_source`, `texture_assets`, `source_data`, `model_export`, `mods`)
    into your Black Ops folder, merging them with what's there.
