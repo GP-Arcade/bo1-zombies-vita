@@ -52,6 +52,7 @@ def main():
         with open(a.out, "wb") as f:
             f.write(new)
         rep("wrote %s" % os.path.abspath(a.out))
+        ba.write_edited(os.path.join(os.path.dirname(os.path.abspath(a.out)), "edited_scripts_patch.txt"))
         code = 0
     except zw.BuildError as e:
         rep("FAILED: %s" % e)

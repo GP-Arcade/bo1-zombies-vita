@@ -710,7 +710,9 @@ def clone_material(src, template, name, image, slot=None):
 KILL_LINE = re.compile(r'([ \t]*)([\w\[\]\.]+)\s+DoDamage\(\s*\2\.health\s*\+\s*\d+\s*,[^;\n]*"riflebullet"\s*\)\s*;',
                        re.I)
 
-KEEP_ALIVE = '/* Town: out-of-map kill taken out */ setsaveddvar("player_deathInvulnerableTime", level.startInvulnerableTime);'
+# the kill becomes a plain assignment: no comment or new call goes into the game's script (a /* */ comment there may be
+# what gave Gisel's 0418 build its "bad syntax" error)
+KEEP_ALIVE = "%s.town_kept_alive = 1;"
 
 
 def rawfile_text(src, hdr):
@@ -745,6 +747,19 @@ def set_rawfile_text(src, hdr, text, kind):
     src.wr(hdr + 4, "i", len(data))
 
 
+EDITED = []     # (name, old text, new text) of every script changed, for edited_scripts.txt
+
+
+def write_edited(path):
+    """only the lines this run changed in the game's scripts, 3 lines round each, so a script error in the game can
+    be traced to them (the scripts themselves stay on the PC)"""
+    import difflib
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        for name, old, new in EDITED:
+            f.writelines(difflib.unified_diff(old.splitlines(True), new.splitlines(True), name, name + " (Town)", n=3))
+            f.write("\n")
+
+
 def disarm_level_script(src, assets, rep):
     """the map's own level script kills a player above or below the map's heights ("riflebullet" damage of the
     player's health and more): Town's streets lie lower than Nacht's floor, so those lines are taken out"""
@@ -759,9 +774,10 @@ def disarm_level_script(src, assets, rep):
         if text is None:
             continue
         s = text.decode("latin-1")
-        s2, n = KILL_LINE.subn(lambda m: m.group(1) + KEEP_ALIVE, s)
+        s2, n = KILL_LINE.subn(lambda m: m.group(1) + KEEP_ALIVE % m.group(2), s)
         if n:
             set_rawfile_text(src, hdr, s2.encode("latin-1"), kind)
+            EDITED.append((name, s, s2))
             rep("level script: %s - %d out-of-map kill%s taken out (Town's streets lie outside Nacht's heights)"
                 % (name, n, "" if n == 1 else "s"))
             total += n
@@ -772,13 +788,12 @@ def disarm_level_script(src, assets, rep):
 
 CREATEFX = re.compile(r"(^|/)createfx/[^/]+\.(gsc|csc)$")
 FX_ENT = re.compile(r"create(OneshotEffect|LoopEffect|Exploder|LoopSound)\s*\(", re.I)
-NO_FX = "// Town: the map's own placed effects (fires, smoke, moon, lights) are taken out; they sat at its spots,\n" \
-        "// inside Town's walls\nmain()\n{\n}\n"
+MAIN_OPEN = re.compile(r"\bmain\s*\(\s*\)\s*\{")
 
 
 def clear_createfx(src, assets, rep):
     """the map's placed effects (createfx: fires, smoke, glows, the moon) stand at the map's own spots, which are
-    inside Town's walls and in front of its buildings: both createfx scripts (server and client) are emptied"""
+    inside Town's walls and in front of its buildings: both createfx scripts (server and client) return at once"""
     total = 0
     for t, hdr in assets:
         if t != zw.ASSET_RAWFILE or not hdr or not src.ptr(hdr):
@@ -790,7 +805,15 @@ def clear_createfx(src, assets, rep):
         if text is None:
             continue
         n = len(FX_ENT.findall(text.decode("latin-1")))
-        set_rawfile_text(src, hdr, NO_FX.encode("latin-1"), kind)
+        # the script stays as it was but returns at once: only "return;" is added, so its syntax stays the game's own
+        t = text.decode("latin-1")
+        m = MAIN_OPEN.search(t)
+        if not m:
+            rep("placed effects: %s - no main() found, left as it is" % name)
+            continue
+        t2 = t[:m.end()] + "\n\treturn;" + t[m.end():]
+        set_rawfile_text(src, hdr, t2.encode("latin-1"), kind)
+        EDITED.append((name, t, t2))
         rep("placed effects: %s - %d effect%s taken out" % (name, n, "" if n == 1 else "s"))
         total += 1
     if not total:
@@ -1352,6 +1375,8 @@ def main():
         sys.exit("FAILED; the report is %s" % args.report)
     with open(args.out, "wb") as f:
         f.write(new)
+    if not args.debug_materials:
+        write_edited(os.path.join(os.path.dirname(os.path.abspath(args.out)), "edited_scripts.txt"))
     print("wrote %s\nthe report is %s" % (os.path.abspath(args.out), args.report))
 
 
