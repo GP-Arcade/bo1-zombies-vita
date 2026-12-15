@@ -381,8 +381,8 @@ def test_createfx():
     lines = []
     n = ba.clear_createfx(src, [(zw.ASSET_RAWFILE, h) for h in hdrs], lines.append)
     texts = [ba.rawfile_text(src, h)[0] for h in hdrs]
-    check("placed effects: both createfx scripts return at once (2 effects each reported), other scripts kept",
-          n == 2 and all(b"main()\n{\n\treturn;\n\tent = " in t for t in texts[:2])
+    check("placed effects: both createfx scripts get an empty main(), the old one renamed (2 effects each reported), other scripts kept",
+          n == 2 and all(b"town_unused_main()\n{\n\tent = " in t and t.endswith(b"\nmain()\n{\n}\n") and b"return" not in t for t in texts[:2])
           and texts[2] == fx and all("2 effects" in ln for ln in lines))
 
 

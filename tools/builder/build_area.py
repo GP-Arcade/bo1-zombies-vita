@@ -793,7 +793,7 @@ MAIN_OPEN = re.compile(r"\bmain\s*\(\s*\)\s*\{")
 
 def clear_createfx(src, assets, rep):
     """the map's placed effects (createfx: fires, smoke, glows, the moon) stand at the map's own spots, which are
-    inside Town's walls and in front of its buildings: both createfx scripts (server and client) return at once"""
+    inside Town's walls and in front of its buildings: both createfx scripts (server and client) get an empty main()"""
     total = 0
     for t, hdr in assets:
         if t != zw.ASSET_RAWFILE or not hdr or not src.ptr(hdr):
@@ -805,13 +805,14 @@ def clear_createfx(src, assets, rep):
         if text is None:
             continue
         n = len(FX_ENT.findall(text.decode("latin-1")))
-        # the script stays as it was but returns at once: only "return;" is added, so its syntax stays the game's own
+        # the map's main() is renamed (never called) and an empty main() added after it: the game's compiler refuses
+        # code after a return ("unreachable code", Gisel's 0433 build), so nothing else is touched
         t = text.decode("latin-1")
         m = MAIN_OPEN.search(t)
         if not m:
             rep("placed effects: %s - no main() found, left as it is" % name)
             continue
-        t2 = t[:m.end()] + "\n\treturn;" + t[m.end():]
+        t2 = t[:m.start()] + "town_unused_" + t[m.start():].rstrip("\0") + "\nmain()\n{\n}\n"
         set_rawfile_text(src, hdr, t2.encode("latin-1"), kind)
         EDITED.append((name, t, t2))
         rep("placed effects: %s - %d effect%s taken out" % (name, n, "" if n == 1 else "s"))

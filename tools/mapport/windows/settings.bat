@@ -24,3 +24,5 @@ rem The folder with Vita3K.exe: COLLECT_FOR_CLAUDE.bat takes your new screenshot
 set "VITA3K_FOLDER="
 rem The game's log; left empty, it is looked for two folders above ZONE_DEST (ux0:data\bo1zombies)
 set "GAME_LOG="
+rem 1 also fixes Nacht's patch zone (zombie_cod5_prototype_patch.ff: the spawn hit and the map's effects); 0 puts the original back
+set "PATCH_ZONE=1"
