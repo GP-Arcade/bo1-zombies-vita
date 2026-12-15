@@ -35,13 +35,22 @@ def rawfiles(path):
             continue
         m, o = zone.region(buf_at)
         data = bytes(m[o:o + n])
-        if data[:1] == b"\x78":
-            try:
-                data = zlib.decompress(data)
-            except zlib.error:
-                pass
-        out.append((name, data.decode("latin-1", "replace")))
+        how = "plain"
+        for skip in (0, 4, 8):  # (zlib straight away, or after a length or two)
+            if data[skip:skip + 1] == b"\x78":
+                try:
+                    data, how = zlib.decompress(data[skip:]), "zlib after %d bytes" % skip
+                    break
+                except zlib.error:
+                    pass
+        text = data.decode("latin-1", "replace")
+        printable = sum(1 for ch in text[:4000] if ch.isprintable() or ch in "\r\n\t") / max(1, min(len(text), 4000))
+        out.append((name, text))
+        INFO.append((name, n, len(data), how, printable, data[:12].hex()))
     return out
+
+
+INFO = []  # (name, stored bytes, read bytes, how, share of text characters, first bytes) per raw file
 
 
 def find(files, patterns):
@@ -88,8 +97,10 @@ def main():
     head += ["script_find: %s, %d raw files, %d scripts; looked for: %s" % (
         os.path.basename(a.zone), len(files), len(scripts), ", ".join(pats)),
         "%d matching lines%s" % (hits, " (stopped at %d)" % MAX_HITS if hits >= MAX_HITS else ""), ""]
+    tail = ["raw files (name, bytes stored, bytes read, how, share that reads as text, first bytes):"]
+    tail += ["  %-48s %8d %8d  %-18s %4.0f%%  %s" % (nm[:48], n, r, how, 100 * pr, hx) for nm, n, r, how, pr, hx in INFO]
     with open(a.report, "w", encoding="utf-8") as f:
-        f.write("\n".join(head + lines) + "\n")
+        f.write("\n".join(head + lines + [""] + tail) + "\n")
     print("script_find: %d scripts, %d matching lines -> %s" % (len(scripts), hits, a.report))
 
 
