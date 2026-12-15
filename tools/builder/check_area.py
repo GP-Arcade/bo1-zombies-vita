@@ -6,8 +6,8 @@ triangles, not at the game, so every spot is a suspect, not a verdict:
   hole    a small patch of ground with no drawn floor while the ground all round it has one (shows sky or fog)
   dark    a cluster of triangles whose texture is nearly black, or whose material is named black
   turned  a cluster of triangles whose corner order disagreed with their normals (now drawn both ways round)
-  down    a cluster of floor triangles that faced down with nothing under them, so from above they showed the sky
-          (build_area.py now turns them round to face up)
+  down    a cluster of floor triangles that face down but are seen from above (nothing under them, or room for a
+          player on them), so from above they showed the sky (build_area.py now draws them both ways round)
 
 A hole's line also names the materials that are not drawn but lie over it (a decal or a stain may be the only floor
 there), so a fix can be told from the report.
@@ -31,6 +31,11 @@ PER_KIND = 8          # spots listed of each kind
 BELOW = 12.0          # geometry this far under a point counts as "something under it"
 COVER = 4.0           # a floor facing up this close to a down-facing one already covers it
 FINE = 4.0            # ...looked for in squares this wide
+LOOK = 8.0            # what is over and under a floor is looked for in squares this wide
+SELF = 10.0           # points this little higher may be the triangle itself (a slope across a square)
+HEADROOM = 60.0       # this much room over a floor and a player can stand on it, so it is seen from above...
+SHALLOW = 48.0        # ...when it lies on something at most this far under it (a ceiling has a room under it)
+ZOFF, ZSPAN = 50000.0, 100000.0   # (heights packed with their square into one sortable number)
 
 
 def material_numbers(mesh, draw_m, counts):
@@ -107,41 +112,59 @@ def sample(tri, step=HOLE_STEP, interior=False):
             yield pts, np.repeat(part, len(u))
 
 
-def open_down(pos, tv, fz, drawn):
-    """drawn floor triangles that face down (by corner order fz, the unit face normal's z) with nothing drawn under
-    them and no floor facing up right on them: seen only from above, where they show the sky -> bool per triangle"""
+def open_down(pos, tv, fz, drawn, both=False):
+    """drawn floor triangles that face down (by corner order fz, the unit face normal's z) but are seen from above:
+    nothing drawn under them, or lying on something (SHALLOW) with room for a player standing on them (HEADROOM), and
+    no floor facing up right on them
+    (then they showed the sky from above) -> bool per triangle; both=True -> (that, only those with nothing under)"""
     out = np.zeros(len(tv), bool)
+    nothing = np.zeros(len(tv), bool)
     cand = np.nonzero(drawn & (fz <= -UP))[0]
     if not len(cand):
-        return out
+        return (out, nothing) if both else out
     dsel = np.nonzero(drawn)[0]
     tri = pos[tv[dsel]]
     lo = tri[:, :, :2].reshape(-1, 2).min(0) - HOLE_CELL
     hi = tri[:, :, :2].reshape(-1, 2).max(0) + HOLE_CELL
-    w, h = (np.ceil((hi - lo) / HOLE_CELL).astype(np.int64) + 1)
-    zmin = np.full((w, h), np.inf)       # lowest drawn point in each square
+    fw, fh = (np.ceil((hi - lo) / LOOK).astype(np.int64) + 1)
+    # every drawn point, sorted by (square, height), so the next point above or below a spot is one search away
+    comp = []
     for pts, _rows in sample(tri):
-        g = np.floor((pts[:, :2] - lo) / HOLE_CELL).astype(np.int64)
-        np.minimum.at(zmin, (g[:, 0], g[:, 1]), pts[:, 2])
+        g = np.floor((pts[:, :2] - lo) / LOOK).astype(np.int64)
+        comp.append((g[:, 0] * fh + g[:, 1]) * ZSPAN + (pts[:, 2] + ZOFF))
+    comp = np.sort(np.concatenate(comp))
     # floors facing up, on a finer grid and from inside them only (their edges touch their neighbours' squares)
-    fw, fh = (np.ceil((hi - lo) / FINE).astype(np.int64) + 1)
-    zup = np.full((fw, fh), np.inf)      # lowest point of a floor facing up in each fine square
+    cw, ch = (np.ceil((hi - lo) / FINE).astype(np.int64) + 1)
+    zup = np.full((cw, ch), np.inf)      # lowest point of a floor facing up in each fine square
     up = dsel[fz[dsel] >= UP]
     for pts, _rows in sample(pos[tv[up]], interior=True):
         g = np.floor((pts[:, :2] - lo) / FINE).astype(np.int64)
         np.minimum.at(zup, (g[:, 0], g[:, 1]), pts[:, 2])
     opened = np.zeros(len(cand))
+    room = np.zeros(len(cand))
     total = np.zeros(len(cand))
     covered = np.zeros(len(cand))
     for pts, rows in sample(pos[tv[cand]], interior=True):
-        g = np.floor((pts[:, :2] - lo) / HOLE_CELL).astype(np.int64)
+        g = np.floor((pts[:, :2] - lo) / LOOK).astype(np.int64)
         f = np.floor((pts[:, :2] - lo) / FINE).astype(np.int64)
         z = pts[:, 2]
+        base = (g[:, 0] * fh + g[:, 1]) * ZSPAN
+        # the nearest drawn point under (more than BELOW lower) and over (more than SELF higher) in the square
+        i = np.searchsorted(comp, base + z + ZOFF - BELOW, "right") - 1
+        ii = np.maximum(i, 0)
+        below = (i >= 0) & (comp[ii] >= base)
+        drop = np.where(below, z - (comp[ii] - base - ZOFF), np.inf)
+        j = np.searchsorted(comp, base + z + ZOFF + SELF, "right")
+        jj = np.minimum(j, len(comp) - 1)
+        over = np.where((j < len(comp)) & (comp[jj] < base + ZSPAN), comp[jj] - base - ZOFF - z, np.inf)
         np.add.at(total, rows, 1)
-        np.add.at(opened, rows, zmin[g[:, 0], g[:, 1]] >= z - BELOW)
+        np.add.at(opened, rows, ~below)
+        np.add.at(room, rows, (over >= HEADROOM) & (drop <= SHALLOW))
         np.add.at(covered, rows, np.abs(zup[f[:, 0], f[:, 1]] - z) <= COVER)
-    out[cand] = (opened >= 0.6 * total) & (covered < 0.5 * total)
-    return out
+    free = covered < 0.5 * total
+    nothing[cand] = (opened >= 0.6 * total) & free
+    out[cand] = nothing[cand] | ((room >= 0.5 * total) & free)
+    return (out, nothing) if both else out
 
 
 def floor_holes(pos, tv, sel):
@@ -297,11 +320,64 @@ def check(mesh, flip, good, draw_m, counts, stamp=None, opened=None, tex_ok=None
     lines.append("spots: %d (holes %d, dark %d, turned %d, down %d; at most %d of each, biggest first)" % (
         len(spots), sum(s[0] == "hole" for s in spots), sum(s[0] == "dark" for s in spots),
         sum(s[0] == "turned" for s in spots), sum(s[0] == "down" for s in spots), PER_KIND))
+    check.last_spots = spots
     for k, (kind, mid, what) in enumerate(spots, 1):
         lines.append("  S%-3d %-6s %8.0f %8.0f %7.0f   %s" % (k, kind, mid[0], mid[1], mid[2], what))
     lines.append("")
-    lines.append("totals: %d drawn triangles, %d turned round, %d floor triangles facing down over nothing (now face "
-                 "up), %d holes in the ground (%d squares)" % (
+    lines.append("totals: %d drawn triangles, %d turned round, %d floor triangles facing down but seen from above "
+                 "(now drawn both ways), %d holes in the ground (%d squares)" % (
                      int(drawn.sum()), int((drawn & flip).sum()),
                      int((drawn & opened).sum()) if opened is not None else 0, len(hole_pts), int(hole_w.sum())))
     return lines
+
+
+TOP_PIXEL = 8.0       # game units per pixel of the top view
+
+
+def top_view(path, pos, tv, fz, good, drawn, opened, spots=()):
+    """a picture of the area seen from straight above: for each pixel the highest triangle there, white where there
+    is none (the sky shows), grey for floors and roofs (lighter is higher), red for a drawn triangle facing down
+    (it shows the sky from above), green for one facing down that is now drawn both ways, blue for a material that
+    is not drawn (decal, caulk, glass, prop box); grid lines every 1000 units with their x or y, spots as S numbers"""
+    from PIL import Image, ImageDraw
+    sel = np.nonzero(good)[0]
+    tri = pos[tv[sel]]
+    lo = tri[:, :, :2].reshape(-1, 2).min(0) - 2 * TOP_PIXEL
+    hi = tri[:, :, :2].reshape(-1, 2).max(0) + 2 * TOP_PIXEL
+    w, h = (np.ceil((hi - lo) / TOP_PIXEL).astype(np.int64) + 1)
+    zl, zh = float(tri[:, :, 2].min()), float(tri[:, :, 2].max())
+    cls = np.where(~drawn[sel], 3, np.where(fz[sel] <= -UP, np.where(opened[sel], 2, 1), 0)).astype(np.uint8)
+    pix_all, z_all, c_all = [], [], []
+    for pts, rows in sample(tri, step=TOP_PIXEL * 0.75):
+        g = np.floor((pts[:, :2] - lo) / TOP_PIXEL).astype(np.int64)
+        pix_all.append(g[:, 0] * h + (h - 1 - g[:, 1]))
+        z_all.append(pts[:, 2].astype(np.float32))
+        c_all.append(cls[rows])
+    pix, z, c = np.concatenate(pix_all), np.concatenate(z_all), np.concatenate(c_all)
+    order = np.argsort(z, kind="stable")
+    top_c = np.full(w * h, 255, np.uint8)
+    top_z = np.zeros(w * h, np.float32)
+    top_c[pix[order]] = c[order]
+    top_z[pix[order]] = z[order]
+    shade = (70 + 150 * (top_z - zl) / max(zh - zl, 1)).clip(40, 230).astype(np.uint8)
+    rgb = np.full((w * h, 3), 255, np.uint8)
+    rgb[top_c == 0] = np.stack([shade] * 3, 1)[top_c == 0]
+    rgb[top_c == 1] = (220, 30, 30)
+    rgb[top_c == 2] = (40, 170, 60)
+    rgb[top_c == 3] = (40, 90, 230)
+    im = Image.fromarray(rgb.reshape(w, h, 3).transpose(1, 0, 2).copy(), "RGB")
+    d = ImageDraw.Draw(im)
+    for gx in range(int(np.ceil(lo[0] / 1000)) * 1000, int(hi[0]) + 1, 1000):
+        x = (gx - lo[0]) / TOP_PIXEL
+        d.line([(x, 0), (x, h)], fill=(255, 200, 0))
+        d.text((x + 2, 2), "x %d" % gx, fill=(0, 0, 0))
+    for gy in range(int(np.ceil(lo[1] / 1000)) * 1000, int(hi[1]) + 1, 1000):
+        y = h - 1 - (gy - lo[1]) / TOP_PIXEL
+        d.line([(0, y), (w, y)], fill=(255, 200, 0))
+        d.text((2, y + 2), "y %d" % gy, fill=(0, 0, 0))
+    for k, (kind, mid, _what) in enumerate(spots, 1):
+        x, y = (mid[0] - lo[0]) / TOP_PIXEL, h - 1 - (mid[1] - lo[1]) / TOP_PIXEL
+        d.rectangle([x - 4, y - 4, x + 4, y + 4], outline=(255, 0, 255))
+        d.text((x + 6, y - 6), "S%d" % k, fill=(255, 0, 255))
+    im.save(path)
+    return w, h

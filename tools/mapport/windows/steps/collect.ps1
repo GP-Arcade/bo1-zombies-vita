@@ -26,7 +26,7 @@ if (Test-Path -LiteralPath $ver) { Add-One $ver "TOOLS_VERSION.txt" } else { $mi
 
 # reports anywhere under PORT (small text files with counts, names and positions only)
 $names = @("area_report.txt", "props_report.txt", "check_report.txt", "material_numbers.txt", "textures_report.txt",
-           "report.txt", "survey.txt", "props_list.txt", "props_debug.txt")
+           "report.txt", "survey.txt", "props_list.txt", "props_debug.txt", "top_view.png")
 $skip = [regex]::Escape($outDir)
 Get-ChildItem -LiteralPath $port -Recurse -File -ErrorAction SilentlyContinue |
     Where-Object { $names -contains $_.Name -and $_.FullName -notmatch "^$skip" } |

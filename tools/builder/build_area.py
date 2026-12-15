@@ -707,7 +707,7 @@ def clone_material(src, template, name, image, slot=None):
 # ------------------------------------------------------------------------------------------------ the build
 def build(data, name, obj, rep=print, tex=128, spawn=None, shade=True, skip_draw=SKIP_DRAW,
           skip_collide=SKIP_COLLIDE, mesh=None, weld=WELD, debug_materials=False, double_turned=True, check=None,
-          open_floors=True):
+          open_floors=True, top_view=None):
     t0 = time.time()
     zone, assets, strings = zw.read_zone(data, name)
     src = zw.SrcSpace(zone, strings)
@@ -743,19 +743,16 @@ def build(data, name, obj, rep=print, tex=128, spawn=None, shade=True, skip_draw
         arr[flip] = arr[flip][:, [0, 2, 1]]
     good = farea > 1e-4
     rep("  %d triangles turned round to match their normals, %d too small left out" % (flip.sum(), (~good).sum()))
-    # floors facing down with nothing under them are seen only from above, where they showed the sky: turn them
-    # round (corners and normals) to face up
+    # floors facing down but seen from above (nothing under them, or room for a player on them) showed the sky from
+    # above: they are drawn both ways round, as the turned-round triangles are
     tex_ok = np.array([check_area.texture_path(mesh, n) is not None for n in mesh.materials], bool) \
         if len(mesh.materials) else np.zeros(0, bool)
     fz_eff = np.where(flip, -fn[:, 2], fn[:, 2])
     opened = check_area.open_down(mesh.pos, tv, fz_eff, good & draw_m[mesh.tri_m] & tex_ok[mesh.tri_m]) \
         if open_floors else np.zeros(len(tv), bool)
     nN = len(mesh.nrm)
-    for arr in (tv, tt):
-        arr[opened] = arr[opened][:, [0, 2, 1]]
-    tn[opened] = tn[opened][:, [0, 2, 1]] + nN  # (normals nN.. are the turned-round ones, see below)
     if opened.any():
-        rep("  %d floor triangles faced down with nothing under them: turned round to face up" % opened.sum())
+        rep("  %d floor triangles face down but are seen from above: drawn both ways round" % opened.sum())
     lo, hi = mesh.pos[tv[good]].reshape(-1, 3).min(0), mesh.pos[tv[good]].reshape(-1, 3).max(0)
     rep("  bounds %.0f %.0f %.0f to %.0f %.0f %.0f" % (tuple(lo) + tuple(hi)))
 
@@ -792,6 +789,10 @@ def build(data, name, obj, rep=print, tex=128, spawn=None, shade=True, skip_draw
         t3 = time.time()
         check += check_area.check(mesh, flip, good, draw_m.copy(), counts, tools_version.stamp(), opened, tex_ok)
         rep("check: %s (%.0f s)" % (check[-1], time.time() - t3))
+        if top_view:
+            tw, th = check_area.top_view(top_view, mesh.pos, tv, fz_eff, good, (draw_m & tex_ok)[mesh.tri_m], opened,
+                                         getattr(check_area.check, "last_spots", ()))
+            rep("check: top view %s (%dx%d pixels of %g units)" % (top_view, tw, th, check_area.TOP_PIXEL))
     images = {}  # png path -> (image, bytes, size)
     mats = {}    # material index -> (material, slot)
     new_mats, used = [], set()
@@ -858,14 +859,15 @@ def build(data, name, obj, rep=print, tex=128, spawn=None, shade=True, skip_draw
     nrm_all = mesh.nrm / np.maximum(np.linalg.norm(mesh.nrm, axis=1), 1e-9)[:, None]
     nrm_all = np.concatenate([nrm_all, -nrm_all])  # (index + nN: the same normal turned round)
     tri_m, dgood = mesh.tri_m, good
-    if double_turned:
-        dup = np.nonzero(flip & good & draw_m[mesh.tri_m])[0]
+    if double_turned or opened.any():
+        dup = np.nonzero(((flip if double_turned else False) | opened) & good & draw_m[mesh.tri_m])[0]
         tv = np.concatenate([tv, tv[dup][:, [0, 2, 1]]])
         tt = np.concatenate([tt, tt[dup][:, [0, 2, 1]]])
         tn = np.concatenate([tn, (tn[dup][:, [0, 2, 1]] + nN) % (2 * nN)])
         tri_m = np.concatenate([tri_m, tri_m[dup]])
         dgood = np.concatenate([good, np.ones(len(dup), bool)])
-        rep("drawing: the %d turned-round triangles are drawn both ways round" % len(dup))
+        rep("drawing: the %d triangles turned round, or facing down but seen from above, are drawn both ways round"
+            % len(dup))
     drawn = np.nonzero(dgood & draw_m[tri_m])[0]
     cen = mesh.pos[tv[drawn]].mean(1)
     cell = np.floor((cen[:, :2] - lo[:2]) / CHUNK).astype(np.int64)
@@ -1213,7 +1215,9 @@ def main():
         new = build(data, os.path.basename(args.zone), args.obj, rep, args.tex,
                     tuple(args.spawn) if args.spawn else None, not args.no_shade, args.skip_draw, args.skip_collide,
                     weld=args.weld, debug_materials=args.debug_materials, double_turned=not args.one_sided_turned, check=check,
-                    open_floors=not args.keep_down_floors)
+                    open_floors=not args.keep_down_floors,
+                    top_view=os.path.join(os.path.dirname(os.path.abspath(args.check)), "top_view.png")
+                    if args.check else None)
     except zw.BuildError as e:
         rep("FAILED: %s" % e)
         new = None

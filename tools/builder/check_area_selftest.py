@@ -113,6 +113,8 @@ def main():
         quad(64.0, 160.0, 200.0, 64.0, down=True)    # a ceiling over the ground
         quad(160.0, 64.0, 0.5, 32.0, down=True)      # facing down on a floor facing up
         quad(400.0, 400.0, 0.0, 32.0, down=True)     # alone with nothing round or under it
+        quad(32.0, 32.0, 20.0, 32.0, down=True)      # a walkable slab facing down, 20 units over the ground
+        quad(160.0, 160.0, 120.0, 32.0, down=True)   # a ceiling with room over it but a room under it
         P, T = np.array(P), np.array(T)
         e1, e2 = P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]
         fz = np.cross(e1, e2)[:, 2] / np.linalg.norm(np.cross(e1, e2), axis=1)
@@ -121,7 +123,16 @@ def main():
         check("open_down: the ceiling over the ground is not", not od[128] and not od[129])
         check("open_down: a down-facing square on a floor facing up is not", not od[130] and not od[131])
         check("open_down: the lone square with nothing under it is", od[132] and od[133])
-        check("open_down: nothing else", int(od.sum()) == 4)
+        check("open_down: a walkable slab facing down just over the ground is", od[134] and od[135])
+        check("open_down: a ceiling with a room under it is not, even with room over it", not od[136] and not od[137])
+        check("open_down: nothing else", int(od.sum()) == 6)
+        tvp = os.path.join(tmp, "top_view.png")
+        check_area.top_view(tvp, P, T, fz, np.ones(len(T), bool), np.ones(len(T), bool), od,
+                            [("hole", np.array([100.0, 100.0, 0.0]), "x")])
+        im = Image.open(tvp).convert("RGB")
+        px = np.asarray(im)
+        check("top view: written, green for floors now drawn both ways, red for the ceiling left facing down",
+              (px == (40, 170, 60)).all(2).any() and (px == (220, 30, 30)).all(2).any())
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print("\n%s" % ("ALL CHECKS PASSED" if not FAILS else "%d FAILED: %s" % (len(FAILS), "; ".join(FAILS))))
