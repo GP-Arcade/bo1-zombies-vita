@@ -21,6 +21,19 @@ if "%BUILD_NUMBERS%"=="1" (
 )
 echo --- looking through Nacht's scripts for what can hurt the player at the start
 py -3 script_find.py "%NACHT_BACKUP%" "%PORT%\town\script_report.txt"
+echo --- the same script lines out of Nacht's patch zone (the game loads it after the zone, and its level script wins)
+for %%A in ("%NACHT_BACKUP%") do set "PATCH_SRC=%%~dpAzombie_cod5_prototype_patch.ff"
+if not exist "%PATCH_SRC%" if exist "%ZONE_DEST%\zombie_cod5_prototype_patch.ff" if not exist "%PORT%\town\original_patch\zombie_cod5_prototype_patch.ff" (
+  if not exist "%PORT%\town\original_patch\" mkdir "%PORT%\town\original_patch"
+  copy /y "%ZONE_DEST%\zombie_cod5_prototype_patch.ff" "%PORT%\town\original_patch\" >nul
+)
+if not exist "%PATCH_SRC%" set "PATCH_SRC=%PORT%\town\original_patch\zombie_cod5_prototype_patch.ff"
+if exist "%PATCH_SRC%" (
+  py -3 patch_scripts.py "%PATCH_SRC%" "%PORT%\town\zombie_cod5_prototype_patch.ff" --report "%PORT%\town\patch_report.txt" || goto fail
+  py -3 script_find.py "%PATCH_SRC%" "%PORT%\town\script_report_patch.txt"
+) else (
+  echo No zombie_cod5_prototype_patch.ff found beside the Nacht backup or in ZONE_DEST: skipped.
+)
 call "steps\copy_zone.bat" "%PORT%\town\zombie_cod5_prototype.ff" "normal Town" || goto fail
 echo.
 echo Step 3 done. Start Nacht with FREE ROAM on (froam_zombies 0).

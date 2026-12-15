@@ -135,13 +135,16 @@ them into Town as ordinary map geometry.
    It writes `C:\port\town\area_props.obj` and `props_report.txt`. The Vita can't draw every prop at full detail,
    so the props share 120,000 triangles: the ones that cost the most use a less detailed version. `--budget 200000`
    gives them more (Vita3K copes; a real Vita will want less). Grass, bushes, trees and glass are left out for now.
-   Each prop collides as a simple box round its lowest 96 units (PROP_COLLIDE in settings.bat), so you
-   bump into cars, fences and desks, and the game's collision stays small enough to load right.
+   Solid props (cars, fences, desks, shelves, crates) collide as a simple box round their lowest 96 units
+   (PROP_COLLIDE in settings.bat), so the game's collision stays small enough to load right. Open or thin props
+   (door frames, windows, lamps, signs, rocks, rebar) don't collide, since a box round them is an invisible wall.
 4. Build as in step 5, with `area_props.obj` in place of `area.obj`:
 
        py -3 build_area.py "C:\Codex\bo1zombies\zone\BACKUP  Common\zombie_cod5_prototype.ff" C:\port\town\area_props.obj --out C:\port\town\zombie_cod5_prototype.ff
 
-   and copy the new zone in as before.
+   and copy the new zone in as before. Step 3 also runs `patch_scripts.py` on Nacht's patch zone
+   (`zombie_cod5_prototype_patch.ff`, which the game loads after the zone): it takes the same out-of-map kills and
+   placed effects out of it and copies it in beside the zone.
 
 ## What to send me
 

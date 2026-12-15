@@ -18,5 +18,12 @@ copy /y "%~1" "%ZONE_DEST%\zombie_cod5_prototype.ff" >nul || (
   echo Couldn't copy the zone into "%ZONE_DEST%": the file is in use. Close Vita3K, then double-click USE_NORMAL_TOWN.bat.
   exit /b 1
 )
+if exist "%PORT%\town\zombie_cod5_prototype_patch.ff" (
+  copy /y "%PORT%\town\zombie_cod5_prototype_patch.ff" "%ZONE_DEST%\zombie_cod5_prototype_patch.ff" >nul || (
+    echo Couldn't copy the patch zone into "%ZONE_DEST%": the file is in use. Close Vita3K, then double-click USE_NORMAL_TOWN.bat.
+    exit /b 1
+  )
+  echo --- the game now has Town's patch zone too
+)
 echo --- the game now has the %~2 zone (%ZONE_DEST%\zombie_cod5_prototype.ff)
 exit /b 0

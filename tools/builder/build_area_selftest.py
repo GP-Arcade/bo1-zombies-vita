@@ -364,8 +364,42 @@ def test_level_script():
           "orders)", out["<"] and out[">"])
 
 
+def test_createfx():
+    import zlib
+    fx = (b'//_createfx generated\nmain()\n{\n\tent = maps\\_utility::createOneshotEffect( "fire" );\n'
+          b'\tent = maps\\_utility::createLoopEffect( "moon" );\n}\n')
+    src = zw.SrcSpace()
+    hdrs = []
+    for name in ("maps/createfx/zombie_fake_fx.gsc", "clientscripts/createfx/zombie_fake_fx.csc", "maps/zombie_fake.gsc"):
+        comp = zlib.compress(fx)
+        data = struct.pack("<2I", len(fx), len(comp)) + comp
+        hdr = src.alloc(12, 4)
+        src.set_ptr(hdr, src.cstr(name))
+        src.wr(hdr + 4, "i", len(data))
+        src.set_ptr(hdr + 8, src.put(data + b"\0", 4))
+        hdrs.append(hdr)
+    lines = []
+    n = ba.clear_createfx(src, [(zw.ASSET_RAWFILE, h) for h in hdrs], lines.append)
+    texts = [ba.rawfile_text(src, h)[0] for h in hdrs]
+    check("placed effects: both createfx scripts emptied (2 effects each reported), other scripts kept",
+          n == 2 and all(b"createOneshotEffect" not in t and b"main()" in t for t in texts[:2])
+          and texts[2] == fx and all("2 effects" in ln for ln in lines))
+
+
+def test_patch_zone():
+    import patch_scripts
+    data, _ = ts.made_up_map(True)
+    lines = []
+    new, kills, fx = patch_scripts.patch(data, "fake_patch.ff", lines.append)
+    zw.read_zone(new, "again")
+    check("patch_scripts: a zone goes through and reads back (no level script or createfx in it: %d, %d)" % (kills, fx),
+          kills == 0 and fx == 0 and len(new) > 0)
+
+
 def main():
     test_pack()
+    test_createfx()
+    test_patch_zone()
     test_numbers()
     test_level_script()
     folder = tempfile.mkdtemp(prefix="gp_area_")

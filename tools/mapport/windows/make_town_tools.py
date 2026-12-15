@@ -17,7 +17,7 @@ TOOLS = os.path.dirname(os.path.dirname(HERE))
 REPO = os.path.dirname(TOOLS)
 FILES = {
     "builder": ["build_area.py", "build_area_selftest.py", "build_testroom.py", "check_area.py",
-                "check_area_selftest.py", "coll_dump.py", "path_dump.py", "paths.py", "script_find.py", "testroom_selftest.py",
+                "check_area_selftest.py", "coll_dump.py", "path_dump.py", "paths.py", "patch_scripts.py", "script_find.py", "testroom_selftest.py",
                 "zw.py"],
     "mapport": ["add_props.py", "add_props_selftest.py", "cut_area.py", "lzo1x.py", "objmesh.py", "t6_export.py",
                 "t6_export_selftest.py", "t6_textures.py", "t6_textures_selftest.py", "tools_version.py"],

@@ -63,7 +63,8 @@ WALL_T = 32.0         # the invisible walls round the area
 WALL_UP = 512.0       # how far they rise above the area's top
 
 SKIP_DRAW = r"caulk|shadowcaster|^shadow|decal|_dec$|_dec_|stain(?!less)|glass|atmos_|glow|chainlink|treewall|curtain"
-SKIP_COLLIDE = r"caulk|shadowcaster|^shadow|decal|_dec$|_dec_|stain(?!less)|atmos_|glow|curtain|__nocollide$"
+SKIP_COLLIDE = r"caulk|shadowcaster|^shadow|decal|_dec$|_dec_|stain(?!less)|atmos_|glow|curtain|wire|cable|" \
+               r"light_fluor|_neon_|sign|poster|mural|trash|__nocollide$"
 STREET = r"asphalt|road|sidewalk|curb|gutter|concrete_tile"
 
 
@@ -769,10 +770,38 @@ def disarm_level_script(src, assets, rep):
     return total
 
 
+CREATEFX = re.compile(r"(^|/)createfx/[^/]+\.(gsc|csc)$")
+FX_ENT = re.compile(r"create(OneshotEffect|LoopEffect|Exploder|LoopSound)\s*\(", re.I)
+NO_FX = "// Town: the map's own placed effects (fires, smoke, moon, lights) are taken out; they sat at its spots,\n" \
+        "// inside Town's walls\nmain()\n{\n}\n"
+
+
+def clear_createfx(src, assets, rep):
+    """the map's placed effects (createfx: fires, smoke, glows, the moon) stand at the map's own spots, which are
+    inside Town's walls and in front of its buildings: both createfx scripts (server and client) are emptied"""
+    total = 0
+    for t, hdr in assets:
+        if t != zw.ASSET_RAWFILE or not hdr or not src.ptr(hdr):
+            continue
+        name = src.string(src.ptr(hdr)).decode("latin-1").rstrip("\0")
+        if not CREATEFX.search(name):
+            continue
+        text, kind = rawfile_text(src, hdr)
+        if text is None:
+            continue
+        n = len(FX_ENT.findall(text.decode("latin-1")))
+        set_rawfile_text(src, hdr, NO_FX.encode("latin-1"), kind)
+        rep("placed effects: %s - %d effect%s taken out" % (name, n, "" if n == 1 else "s"))
+        total += 1
+    if not total:
+        rep("placed effects: no createfx script found")
+    return total
+
+
 # ------------------------------------------------------------------------------------------------ the build
 def build(data, name, obj, rep=print, tex=128, spawn=None, shade=True, skip_draw=SKIP_DRAW,
           skip_collide=SKIP_COLLIDE, mesh=None, weld=WELD, debug_materials=False, double_turned=True, check=None,
-          open_floors=True, top_view=None, fill_gaps=True, disarm_script=True):
+          open_floors=True, top_view=None, fill_gaps=True, disarm_script=True, clear_fx=True):
     t0 = time.time()
     zone, assets, strings = zw.read_zone(data, name)
     src = zw.SrcSpace(zone, strings)
@@ -1228,6 +1257,8 @@ def build(data, name, obj, rep=print, tex=128, spawn=None, shade=True, skip_draw
             "out-of-area check downs the player" % (len(vols), " ".join("*%d" % m for m in sorted(set(vols))) or "-"))
     if disarm_script:
         disarm_level_script(src, assets, rep)
+    if clear_fx:
+        clear_createfx(src, assets, rep)
     rep("zombies: the map's spawners and paths are unchanged; play with FREE ROAM (zombies held back)")
 
     # ---- write and read back
@@ -1276,6 +1307,8 @@ def main():
                          "its texture, so a screenshot tells which material a wrong patch is")
     ap.add_argument("--check", help="also write the list of spots that may look wrong (holes in the ground, dark "
                     "materials, turned triangles) with their positions to this file")
+    ap.add_argument("--keep-fx", action="store_true",
+                    help="keep the map's own placed effects (fires, smoke, moon), which stand at its own spots")
     ap.add_argument("--no-decal-fill", action="store_true",
                     help="never draw decals and stains, even where they are the only surface (lane lines)")
     ap.add_argument("--keep-down-floors", action="store_true",
@@ -1303,7 +1336,7 @@ def main():
         new = build(data, os.path.basename(args.zone), args.obj, rep, args.tex,
                     tuple(args.spawn) if args.spawn else None, not args.no_shade, args.skip_draw, args.skip_collide,
                     weld=args.weld, debug_materials=args.debug_materials, double_turned=not args.one_sided_turned, check=check,
-                    open_floors=not args.keep_down_floors, fill_gaps=not args.no_decal_fill,
+                    open_floors=not args.keep_down_floors, fill_gaps=not args.no_decal_fill, clear_fx=not args.keep_fx,
                     top_view=os.path.join(os.path.dirname(os.path.abspath(args.check)), "top_view.png")
                     if args.check else None)
     except zw.BuildError as e:

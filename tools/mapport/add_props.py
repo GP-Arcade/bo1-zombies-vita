@@ -8,8 +8,9 @@ t6_export.py props wrote (<props>\\models\\<model>_lod<k>.obj, textures in <prop
 where the map has it (origin, angles, scale) and written, with the area, to area_props.obj + .mtl beside area.obj.
 build_area.py then builds that file like any area.
 
-Collision (--collide): by default each prop collides as one box round its lowest 96 units (box), so a lamp post
-blocks with its pole and not its arm, and small props (cans, bottles) don't block at all. The props' own triangles
+Collision (--collide): by default each solid prop (cars, tables, shelves, crates, fences: --box-only) collides as one
+box round its lowest 96 units (box); open or thin ones (door frames, windows, lamps, signs, rocks, rebar: --no-box)
+and small ones (cans, bottles) don't block at all, since a box round them is an invisible wall. The props' own triangles
 are drawn only. Every prop triangle colliding (mesh) makes too many collision corners for the game: Town with props
 that way started the player under the map. none: props don't collide.
 
@@ -44,6 +45,13 @@ CLIP = "clip_props_box"     # (no texture: build_area.py doesn't draw it, only c
 BOX_BAND = 96.0             # a prop's box covers its lowest 96 units, the height a player can walk into
 BOX_MIN = 24.0              # props smaller than this on their longest side get no box
 BOX_THICK = 4.0             # boxes are at least this thick
+# only solid, box-shaped props get a box: a box round a door frame, window, rock pile, rebar or lamp blocks where the
+# model is open or thin and leaves invisible walls the player gets stuck on (Town, 2026-12-15)
+BOX_ONLY = r"veh_|vehicle|movingtrk|microbus|_bus|dumpster|table|desk|counter|bench|couch|sofa|chair|stool|booth|" \
+           r"shel(f|ves)|cabinet|locker|crate|barrel|tank|trashcan|trash_bin|chest|washer|dry_machine|dryer|sink|" \
+           r"fence|ball_return|work_bench|rack|pilaster|column"
+NO_BOX = r"lamp|light|bulb|sconce|sign|poster|picture|frame|door|window|awning|vent|pipe|wire|rail|step|stair|" \
+         r"debris|rubble|rock|brick_clump|rebar|trash_pile|gutter|clamp|pole"
 
 
 def clean(name):
@@ -154,7 +162,15 @@ def choose_lods(costs, counts, budget):
     return pick, t
 
 
-def add_props(area_obj, props_dir, out=None, models_txt=None, budget=BUDGET, skip=SKIP, log=print, collide="box"):
+def boxed(name, box_only=BOX_ONLY, no_box=NO_BOX):
+    """True if a prop of this model gets a collision box (--collide box)"""
+    if no_box and re.search(no_box, name, re.I):
+        return False
+    return not box_only or bool(re.search(box_only, name, re.I))
+
+
+def add_props(area_obj, props_dir, out=None, models_txt=None, budget=BUDGET, skip=SKIP, log=print, collide="box",
+              box_only=BOX_ONLY, no_box=NO_BOX):
     folder = os.path.dirname(os.path.abspath(area_obj))
     models_txt = models_txt or os.path.join(folder, "area_models.txt")
     out = out or os.path.join(folder, "area_props.obj")
@@ -193,7 +209,7 @@ def add_props(area_obj, props_dir, out=None, models_txt=None, budget=BUDGET, ski
     tv, tt, tn, tm = [area.tri_v], [area.tri_t], [area.tri_n], [area.tri_m]
     npos, nuv, nnrm = len(area.pos), len(area.uv), len(area.nrm)
     no_tex = set()
-    placed, boxes = collections.Counter(), collections.Counter()
+    placed, boxes, unboxed = collections.Counter(), collections.Counter(), collections.Counter()
     for name, o, ang, sc in places:
         if name not in meshes:
             continue
@@ -228,7 +244,9 @@ def add_props(area_obj, props_dir, out=None, models_txt=None, budget=BUDGET, ski
         nuv += len(m.uv)
         nnrm += len(m.nrm)
         placed[name] += 1
-        if collide == "box" and len(m.pos):
+        if collide == "box" and len(m.pos) and not boxed(name, box_only, no_box):
+            unboxed[name] += 1
+        elif collide == "box" and len(m.pos):
             b = prop_box(m.pos, m.tri_v, o, ax, sc)
             if b is None:
                 continue
@@ -254,12 +272,15 @@ def add_props(area_obj, props_dir, out=None, models_txt=None, budget=BUDGET, ski
             "triangles: area %d + props %d = %d (budget for props %d)" % (area.ntris, prop_tris,
                                                                           area.ntris + prop_tris, budget),
             {"box": "collision: %d models collide as a box round their lowest %d units (%d boxes, %d corners); "
-                    "%d placements too small for one; the props' own triangles are only drawn" % (
+                    "%d placements too small for one, %d with an open or thin shape; the props' own triangles are only drawn" % (
                         len(boxes), BOX_BAND, sum(boxes.values()), 8 * sum(boxes.values()),
-                        sum(placed.values()) - sum(boxes.values())),
+                        sum(placed.values()) - sum(boxes.values()) - sum(unboxed.values()), sum(unboxed.values())),
              "mesh": "collision: WARNING every prop triangle collides (--collide mesh); with many props the game "
                      "can start you under the map",
              "none": "collision: props don't collide (--collide none)"}[collide]]
+    if collide == "box":
+        rep.append("collide as a box: %s" % ", ".join(sorted(boxes)))
+        rep.append("no box, walk-through (open or thin shapes; --box-only / --no-box): %s" % ", ".join(sorted(unboxed)))
     if total > budget:
         rep.append("WARNING: even the least detailed levels are over the budget")
     rep.append("models (placements, level used of those exported, triangles each, triangles in all):")
@@ -299,11 +320,15 @@ def main(argv=None):
     ap.add_argument("--models", help="the placements [area_models.txt beside area.obj]")
     ap.add_argument("--budget", type=int, default=BUDGET, help="triangles for all props together [%(default)s]")
     ap.add_argument("--skip", default=SKIP, help="models left out (regular expression; '' keeps all) [%(default)s]")
+    ap.add_argument("--box-only", default=BOX_ONLY, help="models that get a box (regular expression; '' gives every "
+                    "model one) [%(default)s]")
+    ap.add_argument("--no-box", default=NO_BOX, help="models that never get a box, even if --box-only matches "
+                    "[%(default)s]")
     ap.add_argument("--collide", choices=COLLIDE, default="box",
                     help="how props collide: a box round each one's lowest %d units, every triangle, or not at all "
                          "[%%(default)s]" % BOX_BAND)
     a = ap.parse_args(argv)
-    add_props(a.area, a.props, a.out, a.models, a.budget, a.skip, collide=a.collide)
+    add_props(a.area, a.props, a.out, a.models, a.budget, a.skip, collide=a.collide, box_only=a.box_only, no_box=a.no_box)
     return 0
 
 
