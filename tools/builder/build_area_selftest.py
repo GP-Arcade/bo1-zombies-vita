@@ -339,9 +339,35 @@ def test_numbers():
           not re.search(ba.SKIP_COLLIDE, "ch_trim_stainlessteel_1") and bool(re.search(ba.SKIP_DRAW, "com_stain_01")))
 
 
+def test_level_script():
+    import zlib
+    gsc = (b'main()\n{\n\tif (players[i].origin[2] < -11)\n\t{\n\t\tplayers[i] DoDamage( players[i].health + 1000, '
+           b'players[i].origin, undefined, undefined, "riflebullet" );\n\t}\n\tself DoDamage( self.health + 1000, '
+           b'self.origin, undefined, undefined, "riflebullet" );\n\tbarrel dodamage( 80, P );\n}\n')
+    out = {}
+    for bo in ("<", ">"):
+        src = zw.SrcSpace()
+        comp = zlib.compress(gsc)
+        data = struct.pack(bo + "2I", len(gsc), len(comp)) + comp
+        hdr = src.alloc(12, 4)
+        src.set_ptr(hdr, src.cstr("maps/zombie_fake.gsc"))
+        src.wr(hdr + 4, "i", len(data))
+        src.set_ptr(hdr + 8, src.put(data + b"\0", 4))
+        lines = []
+        n = ba.disarm_level_script(src, [(zw.ASSET_RAWFILE, hdr)], lines.append)
+        text, kind = ba.rawfile_text(src, hdr)
+        m, o = src.region(src.ptr(hdr + 8))
+        size = src.rd(hdr + 4, "i")
+        out[bo] = (n == 2 and b"riflebullet" not in text and b"barrel dodamage" in text and kind == (bo, True)
+                   and m[o + size] == 0 and struct.unpack(bo + "2I", bytes(m[o:o + 8])) == (len(text), size - 8))
+    check("level script: both out-of-map kills taken out, other damage kept, stored back compressed (both byte "
+          "orders)", out["<"] and out[">"])
+
+
 def main():
     test_pack()
     test_numbers()
+    test_level_script()
     folder = tempfile.mkdtemp(prefix="gp_area_")
     try:
         count = write_area(folder)

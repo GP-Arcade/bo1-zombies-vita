@@ -35,6 +35,7 @@ import re
 import struct
 import sys
 import time
+import zlib
 
 import numpy as np
 
@@ -704,10 +705,74 @@ def clone_material(src, template, name, image, slot=None):
     return mat, slot
 
 
+# ------------------------------------------------------------------------------------------------ the level script
+KILL_LINE = re.compile(r'([ \t]*)([\w\[\]\.]+)\s+DoDamage\(\s*\2\.health\s*\+\s*\d+\s*,[^;\n]*"riflebullet"\s*\)\s*;',
+                       re.I)
+
+KEEP_ALIVE = '/* Town: out-of-map kill taken out */ setsaveddvar("player_deathInvulnerableTime", level.startInvulnerableTime);'
+
+
+def rawfile_text(src, hdr):
+    """a raw file's text and how it was stored: (text bytes, header kind) - kind None: plain, else the 8-byte
+    header's byte order ('<' or '>') before zlib data"""
+    n, at = src.rd(hdr + 4, "i"), src.ptr(hdr + 8)
+    if not at or n <= 0:
+        return None, None
+    m, o = src.region(at)
+    data = bytes(m[o:o + n])
+    if len(data) > 8 and data[8:9] == b"\x78":
+        try:
+            text = zlib.decompress(data[8:])
+        except zlib.error:
+            return data, None
+        for bo in ("<", ">"):
+            a, b = struct.unpack(bo + "2I", data[:8])
+            if (a, b) in ((len(text), n - 8), (n - 8, len(text))):
+                return text, (bo, a == len(text))
+        return text, ("<", True)
+    return data, None
+
+
+def set_rawfile_text(src, hdr, text, kind):
+    if kind is None:
+        data = text
+    else:
+        bo, usize_first = kind
+        comp = zlib.compress(text, 9)
+        data = struct.pack(bo + "2I", *((len(text), len(comp)) if usize_first else (len(comp), len(text)))) + comp
+    src.set_ptr(hdr + 8, src.put(data + b"\0", 4), K_INLINE)
+    src.wr(hdr + 4, "i", len(data))
+
+
+def disarm_level_script(src, assets, rep):
+    """the map's own level script kills a player above or below the map's heights ("riflebullet" damage of the
+    player's health and more): Town's streets lie lower than Nacht's floor, so those lines are taken out"""
+    total = 0
+    for t, hdr in assets:
+        if t != zw.ASSET_RAWFILE or not hdr or not src.ptr(hdr):
+            continue
+        name = src.string(src.ptr(hdr)).decode("latin-1").rstrip("\0")
+        if not re.match(r"maps/[^/]+\.gsc$", name) or name.startswith("maps/_"):
+            continue
+        text, kind = rawfile_text(src, hdr)
+        if text is None:
+            continue
+        s = text.decode("latin-1")
+        s2, n = KILL_LINE.subn(lambda m: m.group(1) + KEEP_ALIVE, s)
+        if n:
+            set_rawfile_text(src, hdr, s2.encode("latin-1"), kind)
+            rep("level script: %s - %d out-of-map kill%s taken out (Town's streets lie outside Nacht's heights)"
+                % (name, n, "" if n == 1 else "s"))
+            total += n
+    if not total:
+        rep("level script: no out-of-map kill found")
+    return total
+
+
 # ------------------------------------------------------------------------------------------------ the build
 def build(data, name, obj, rep=print, tex=128, spawn=None, shade=True, skip_draw=SKIP_DRAW,
           skip_collide=SKIP_COLLIDE, mesh=None, weld=WELD, debug_materials=False, double_turned=True, check=None,
-          open_floors=True, top_view=None, fill_gaps=True):
+          open_floors=True, top_view=None, fill_gaps=True, disarm_script=True):
     t0 = time.time()
     zone, assets, strings = zw.read_zone(data, name)
     src = zw.SrcSpace(zone, strings)
@@ -1161,6 +1226,8 @@ def build(data, name, obj, rep=print, tex=128, spawn=None, shade=True, skip_draw
         rep("start points: %d moved (%s)" % (moved, "; ".join("%.0f %.0f %.0f" % s for s in spots)))
         rep("zone volumes: %d made as big as the area (brush models %s), so the whole area is playable and no "
             "out-of-area check downs the player" % (len(vols), " ".join("*%d" % m for m in sorted(set(vols))) or "-"))
+    if disarm_script:
+        disarm_level_script(src, assets, rep)
     rep("zombies: the map's spawners and paths are unchanged; play with FREE ROAM (zombies held back)")
 
     # ---- write and read back
