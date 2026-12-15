@@ -9,6 +9,9 @@ triangles, not at the game, so every spot is a suspect, not a verdict:
   down    a cluster of floor triangles that face down but are seen from above (nothing under them, or room for a
           player on them), so from above they showed the sky (build_area.py now draws them both ways round)
 
+Decals and stains with no drawn surface right behind them (a lane line over a gap the map left in a road) are drawn
+by build_area.py (decal_gaps); the totals line counts them.
+
 A hole's line also names the materials that are not drawn but lie over it (a decal or a stain may be the only floor
 there), so a fix can be told from the report.
 
@@ -167,6 +170,67 @@ def open_down(pos, tv, fz, drawn, both=False):
     return (out, nothing) if both else out
 
 
+GAP_CELL = 4.0        # a decal is looked under in squares this wide...
+GAP_DEPTH = 4.0       # ...for a drawn surface at most this far behind or in front of it
+GAP_SHARE = 0.5       # a decal with no drawn surface under this share of it is the only surface there
+FILL = r"decal|_dec$|_dec_|stain(?!less)"   # materials not drawn that may be the only surface somewhere
+
+
+def decal_gaps(pos, tv, fn, good, drawn, cand):
+    """decal and stain triangles (cand) with no drawn surface right behind them: the map left a gap in the floor or
+    wall under them (a lane line, a stain), so without them the gap shows the sky -> bool per triangle.
+    fn: unit face normals (as drawn); a surface counts if it faces the same way (its main axis) within GAP_DEPTH"""
+    out = np.zeros(len(tv), bool)
+    cand = np.nonzero(cand & good)[0]
+    if not len(cand):
+        return out
+    axis_all = np.argmax(np.abs(fn), 1)
+    dsel = np.nonzero(drawn & good)[0]
+    for ax in range(3):
+        cs = cand[axis_all[cand] == ax]
+        if not len(cs):
+            continue
+        uv = [k for k in range(3) if k != ax]
+        ctri = pos[tv[cs]]
+        lo = ctri[:, :, uv].reshape(-1, 2).min(0) - 2 * GAP_CELL
+        hi = ctri[:, :, uv].reshape(-1, 2).max(0) + 2 * GAP_CELL
+        fh = int(np.ceil((hi[1] - lo[1]) / GAP_CELL)) + 1
+        # the drawn surfaces facing along this axis near the decals, sampled finer than a square
+        ds = dsel[axis_all[dsel] == ax]
+        dtri = pos[tv[ds]]
+        near = ((dtri[:, :, uv[0]].max(1) >= lo[0]) & (dtri[:, :, uv[0]].min(1) <= hi[0])
+                & (dtri[:, :, uv[1]].max(1) >= lo[1]) & (dtri[:, :, uv[1]].min(1) <= hi[1]))
+        dtri = dtri[near]
+        # only drawn triangles whose box meets a decal's square matter
+        cells = set()
+        for pts, _r in sample(ctri, GAP_CELL):
+            g = np.floor((pts[:, uv] - lo) / GAP_CELL).astype(np.int64)
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    cells.update(((g[:, 0] + dx) * fh + g[:, 1] + dy).tolist())
+        cells = np.array(sorted(cells), np.int64)
+        comp = [np.zeros(0)]
+        for pts, _r in sample(dtri, GAP_CELL / 2):
+            g = np.floor((pts[:, uv] - lo) / GAP_CELL).astype(np.int64)
+            inb = (g[:, 0] >= 0) & (g[:, 1] >= 0) & (g[:, 1] < fh)
+            k = g[:, 0] * fh + g[:, 1]
+            keep = inb & np.isin(k, cells)
+            comp.append(k[keep] * ZSPAN + pts[keep, ax] + ZOFF)
+        comp = np.sort(np.concatenate(comp))
+        total = np.zeros(len(cs))
+        bare = np.zeros(len(cs))
+        for pts, rows in sample(ctri, GAP_CELL, interior=True):
+            g = np.floor((pts[:, uv] - lo) / GAP_CELL).astype(np.int64)
+            key = (g[:, 0] * fh + g[:, 1]) * ZSPAN + pts[:, ax] + ZOFF
+            i = np.searchsorted(comp, key - GAP_DEPTH, "left")
+            ii = np.minimum(i, max(len(comp) - 1, 0))
+            hit = (i < len(comp)) & (comp[ii] <= key + GAP_DEPTH) if len(comp) else np.zeros(len(key), bool)
+            np.add.at(total, rows, 1)
+            np.add.at(bare, rows, ~hit)
+        out[cs] = bare >= GAP_SHARE * np.maximum(total, 1)
+    return out
+
+
 def floor_holes(pos, tv, sel):
     """uncovered ground squares closed in by covered ones -> (centres xyz (n, 3), squares per hole spot)"""
     tri = pos[tv[sel]]  # (n, 3, 3)
@@ -230,7 +294,7 @@ def floor_holes(pos, tv, sel):
     return np.array(pts), np.array(sizes, np.float64), cell_lists, lo
 
 
-def check(mesh, flip, good, draw_m, counts, stamp=None, opened=None, tex_ok=None):
+def check(mesh, flip, good, draw_m, counts, stamp=None, opened=None, tex_ok=None, fill=None):
     """-> the check report's lines (opened: the triangles build_area.py turned round to face up, see open_down;
     tex_ok: per material, False where it has no texture file and so is not drawn)"""
     lines = []
@@ -241,9 +305,14 @@ def check(mesh, flip, good, draw_m, counts, stamp=None, opened=None, tex_ok=None
               ""]
     if tex_ok is not None:
         draw_m = draw_m & tex_ok
-    nums = material_numbers(mesh, draw_m, counts)
     tri_m = mesh.tri_m
+    num_m = draw_m.copy()
+    if fill is not None and (good & fill).any():
+        num_m[np.unique(tri_m[good & fill])] = True
+    nums = material_numbers(mesh, num_m, counts)
     drawn = good & draw_m[tri_m]
+    if fill is not None:
+        drawn |= good & fill
     tv = mesh.tri_v
     pos = mesh.pos
     cen = pos[tv].mean(1)
@@ -325,9 +394,11 @@ def check(mesh, flip, good, draw_m, counts, stamp=None, opened=None, tex_ok=None
         lines.append("  S%-3d %-6s %8.0f %8.0f %7.0f   %s" % (k, kind, mid[0], mid[1], mid[2], what))
     lines.append("")
     lines.append("totals: %d drawn triangles, %d turned round, %d floor triangles facing down but seen from above "
-                 "(now drawn both ways), %d holes in the ground (%d squares)" % (
+                 "(now drawn both ways), %d decal or stain triangles drawn as the only surface there, %d holes in the "
+                 "ground (%d squares)" % (
                      int(drawn.sum()), int((drawn & flip).sum()),
-                     int((drawn & opened).sum()) if opened is not None else 0, len(hole_pts), int(hole_w.sum())))
+                     int((drawn & opened).sum()) if opened is not None else 0,
+                     int((good & fill).sum()) if fill is not None else 0, len(hole_pts), int(hole_w.sum())))
     return lines
 
 
@@ -337,8 +408,8 @@ TOP_PIXEL = 8.0       # game units per pixel of the top view
 def top_view(path, pos, tv, fz, good, drawn, opened, spots=()):
     """a picture of the area seen from straight above: for each pixel the highest triangle there, white where there
     is none (the sky shows), grey for floors and roofs (lighter is higher), red for a drawn triangle facing down
-    (it shows the sky from above), green for one facing down that is now drawn both ways, blue for a material that
-    is not drawn (decal, caulk, glass, prop box); grid lines every 1000 units with their x or y, spots as S numbers"""
+    (it shows the sky from above), green for one facing down that is now drawn both ways, blue where only a material
+    that is not drawn is there (decal, caulk, glass, prop box); grid lines every 1000 units with their x or y, spots as S numbers"""
     from PIL import Image, ImageDraw
     sel = np.nonzero(good)[0]
     tri = pos[tv[sel]]
@@ -354,7 +425,8 @@ def top_view(path, pos, tv, fz, good, drawn, opened, spots=()):
         z_all.append(pts[:, 2].astype(np.float32))
         c_all.append(cls[rows])
     pix, z, c = np.concatenate(pix_all), np.concatenate(z_all), np.concatenate(c_all)
-    order = np.argsort(z, kind="stable")
+    # what is not drawn (prop boxes, glass, decals) shows only where nothing drawn is under it, so it hides nothing
+    order = np.lexsort((z, c != 3))
     top_c = np.full(w * h, 255, np.uint8)
     top_z = np.zeros(w * h, np.float32)
     top_c[pix[order]] = c[order]

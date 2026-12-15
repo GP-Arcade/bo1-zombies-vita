@@ -19,6 +19,8 @@ if "%BUILD_NUMBERS%"=="1" (
   if not exist "%PORT%\town\numbers\" mkdir "%PORT%\town\numbers"
   py -3 build_area.py "%NACHT_BACKUP%" "%PORT%\town\area_props.obj" --debug-materials --out "%PORT%\town\numbers\zombie_cod5_prototype.ff" --report "%PORT%\town\numbers\material_numbers.txt" || goto fail
 )
+echo --- looking through Nacht's scripts for what can hurt the player at the start
+py -3 script_find.py "%NACHT_BACKUP%" "%PORT%\town\script_report.txt"
 call "steps\copy_zone.bat" "%PORT%\town\zombie_cod5_prototype.ff" "normal Town" || goto fail
 echo.
 echo Step 3 done. Start Nacht with FREE ROAM on (froam_zombies 0).

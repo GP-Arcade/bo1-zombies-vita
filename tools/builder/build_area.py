@@ -707,7 +707,7 @@ def clone_material(src, template, name, image, slot=None):
 # ------------------------------------------------------------------------------------------------ the build
 def build(data, name, obj, rep=print, tex=128, spawn=None, shade=True, skip_draw=SKIP_DRAW,
           skip_collide=SKIP_COLLIDE, mesh=None, weld=WELD, debug_materials=False, double_turned=True, check=None,
-          open_floors=True, top_view=None):
+          open_floors=True, top_view=None, fill_gaps=True):
     t0 = time.time()
     zone, assets, strings = zw.read_zone(data, name)
     src = zw.SrcSpace(zone, strings)
@@ -750,6 +750,17 @@ def build(data, name, obj, rep=print, tex=128, spawn=None, shade=True, skip_draw
     fz_eff = np.where(flip, -fn[:, 2], fn[:, 2])
     opened = check_area.open_down(mesh.pos, tv, fz_eff, good & draw_m[mesh.tri_m] & tex_ok[mesh.tri_m]) \
         if open_floors else np.zeros(len(tv), bool)
+    # decals and stains with no drawn surface behind them are the only floor or wall there (a lane line on a road
+    # left as a gap in the asphalt): those triangles are drawn, the rest of the decals are not
+    fill_m = np.array([bool(re.search(check_area.FILL, n.lower())) for n in mesh.materials], bool) & ~draw_m & tex_ok \
+        if len(mesh.materials) else np.zeros(0, bool)
+    fn_eff = np.where(flip[:, None], -fn, fn)
+    fill = check_area.decal_gaps(mesh.pos, tv, fn_eff, good, draw_m[mesh.tri_m] & tex_ok[mesh.tri_m],
+                                 fill_m[mesh.tri_m]) if fill_gaps and fill_m.any() else np.zeros(len(tv), bool)
+    if fill.any():
+        rep("  %d decal or stain triangles are the only surface where they lie: drawn" % fill.sum())
+    part_m = np.zeros(len(mesh.materials), bool)
+    part_m[np.unique(mesh.tri_m[fill])] = True
     nN = len(mesh.nrm)
     if opened.any():
         rep("  %d floor triangles face down but are seen from above: drawn both ways round" % opened.sum())
@@ -787,11 +798,12 @@ def build(data, name, obj, rep=print, tex=128, spawn=None, shade=True, skip_draw
     counts = collections.Counter(mesh.tri_m[good].tolist())
     if check is not None:
         t3 = time.time()
-        check += check_area.check(mesh, flip, good, draw_m.copy(), counts, tools_version.stamp(), opened, tex_ok)
+        check += check_area.check(mesh, flip, good, draw_m.copy(), counts, tools_version.stamp(), opened, tex_ok,
+                                  fill)
         rep("check: %s (%.0f s)" % (check[-1], time.time() - t3))
         if top_view:
-            tw, th = check_area.top_view(top_view, mesh.pos, tv, fz_eff, good, (draw_m & tex_ok)[mesh.tri_m], opened,
-                                         getattr(check_area.check, "last_spots", ()))
+            tw, th = check_area.top_view(top_view, mesh.pos, tv, fz_eff, good, (draw_m & tex_ok)[mesh.tri_m] | fill,
+                                         opened, getattr(check_area.check, "last_spots", ()))
             rep("check: top view %s (%dx%d pixels of %g units)" % (top_view, tw, th, check_area.TOP_PIXEL))
     images = {}  # png path -> (image, bytes, size)
     mats = {}    # material index -> (material, slot)
@@ -804,14 +816,15 @@ def build(data, name, obj, rep=print, tex=128, spawn=None, shade=True, skip_draw
         if not counts[mi]:
             continue
         note = ""
-        if draw_m[mi]:
+        if draw_m[mi] or part_m[mi]:
             entry = mesh.mtl.get(mname, {})
             path = None
             for key in ("map_kd", "map_ka"):
                 if key in entry:
                     path = objmesh.resolve_path(mesh.mtl_dir, entry[key])
                     break
-            if debug_materials:
+            if debug_materials and path is not None:
+                # (only what the normal build draws gets a number, so both builds and the check agree on them)
                 debug_no[mi] = len(debug_no) + 1
                 path = "debug:%d" % debug_no[mi]
             if path is None:
@@ -835,10 +848,14 @@ def build(data, name, obj, rep=print, tex=128, spawn=None, shade=True, skip_draw
                 mats[mi] = (mat, "mat/" + mn)
                 note = "%dx%d -> %dx%d%s%s" % (w, h, w2, h2, ", %.0f%% see-through" % (100 * clear_share)
                                                 if clear_share > 0.01 else "", "" if first else " (shared)")
+                if part_m[mi] and not draw_m[mi]:
+                    note += ", drawn only where it is the only surface (%d triangles)" % (
+                        fill & (mesh.tri_m == mi)).sum()
         else:
             note = "not drawn"
         rep("  %s%-44s %7d  %-3s %-3s %s" % ("#%-4d" % debug_no[mi] if mi in debug_no else "     " if debug_materials
-                                              else "", mname[:44], counts[mi], "yes" if draw_m[mi] else "no",
+                                              else "", mname[:44], counts[mi],
+                                              "yes" if draw_m[mi] else "part" if part_m[mi] else "no",
                                               "yes" if coll_m[mi] else "no", note))
     if not new_mats:
         raise zw.BuildError("no material of the area could be drawn")
@@ -859,16 +876,18 @@ def build(data, name, obj, rep=print, tex=128, spawn=None, shade=True, skip_draw
     nrm_all = mesh.nrm / np.maximum(np.linalg.norm(mesh.nrm, axis=1), 1e-9)[:, None]
     nrm_all = np.concatenate([nrm_all, -nrm_all])  # (index + nN: the same normal turned round)
     tri_m, dgood = mesh.tri_m, good
+    tri_draw = draw_m[mesh.tri_m] | fill
     if double_turned or opened.any():
-        dup = np.nonzero(((flip if double_turned else False) | opened) & good & draw_m[mesh.tri_m])[0]
+        dup = np.nonzero(((flip if double_turned else False) | opened) & good & tri_draw)[0]
         tv = np.concatenate([tv, tv[dup][:, [0, 2, 1]]])
         tt = np.concatenate([tt, tt[dup][:, [0, 2, 1]]])
         tn = np.concatenate([tn, (tn[dup][:, [0, 2, 1]] + nN) % (2 * nN)])
         tri_m = np.concatenate([tri_m, tri_m[dup]])
         dgood = np.concatenate([good, np.ones(len(dup), bool)])
+        tri_draw = np.concatenate([tri_draw, np.ones(len(dup), bool)])
         rep("drawing: the %d triangles turned round, or facing down but seen from above, are drawn both ways round"
             % len(dup))
-    drawn = np.nonzero(dgood & draw_m[tri_m])[0]
+    drawn = np.nonzero(dgood & tri_draw)[0]
     cen = mesh.pos[tv[drawn]].mean(1)
     cell = np.floor((cen[:, :2] - lo[:2]) / CHUNK).astype(np.int64)
     key = tri_m[drawn] * 1000000 + cell[:, 0] * 1000 + cell[:, 1]
@@ -1190,6 +1209,8 @@ def main():
                          "its texture, so a screenshot tells which material a wrong patch is")
     ap.add_argument("--check", help="also write the list of spots that may look wrong (holes in the ground, dark "
                     "materials, turned triangles) with their positions to this file")
+    ap.add_argument("--no-decal-fill", action="store_true",
+                    help="never draw decals and stains, even where they are the only surface (lane lines)")
     ap.add_argument("--keep-down-floors", action="store_true",
                     help="leave floor triangles that face down with nothing under them as they are (they show the sky "
                          "from above); by default they are turned round to face up")
@@ -1215,7 +1236,7 @@ def main():
         new = build(data, os.path.basename(args.zone), args.obj, rep, args.tex,
                     tuple(args.spawn) if args.spawn else None, not args.no_shade, args.skip_draw, args.skip_collide,
                     weld=args.weld, debug_materials=args.debug_materials, double_turned=not args.one_sided_turned, check=check,
-                    open_floors=not args.keep_down_floors,
+                    open_floors=not args.keep_down_floors, fill_gaps=not args.no_decal_fill,
                     top_view=os.path.join(os.path.dirname(os.path.abspath(args.check)), "top_view.png")
                     if args.check else None)
     except zw.BuildError as e:

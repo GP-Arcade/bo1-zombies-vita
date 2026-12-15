@@ -133,6 +133,39 @@ def main():
         px = np.asarray(im)
         check("top view: written, green for floors now drawn both ways, red for the ceiling left facing down",
               (px == (40, 170, 60)).all(2).any() and (px == (220, 30, 30)).all(2).any())
+        # decals: a road of 16-unit squares with a strip left out, a lane line over the strip and a stain on the road;
+        # a wall with a gap under one decal and none under another
+        P, T, M = [], [], []
+
+        def tri_quad(a, b, c, d, m):
+            k = len(P)
+            P.extend([a, b, c, d])
+            T.extend([(k, k + 1, k + 2), (k, k + 2, k + 3)])
+            M.extend([m, m])
+        for i in range(10):
+            for j in range(4):
+                if j == 2 and i >= 2:
+                    continue  # the strip under the lane line
+                x, y = i * 16.0, j * 16.0
+                tri_quad((x, y, 0), (x + 16, y, 0), (x + 16, y + 16, 0), (x, y + 16, 0), 0)
+        tri_quad((32, 34, 0.3), (160, 34, 0.3), (160, 46, 0.3), (32, 46, 0.3), 1)  # the lane line over the strip
+        tri_quad((20, 4, 0.3), (60, 4, 0.3), (60, 12, 0.3), (20, 12, 0.3), 1)      # a stain on the road
+        for i in range(4):
+            if i == 2:
+                continue  # a gap in the wall
+            tri_quad((300.0, i * 32.0, 0), (300.0, i * 32.0 + 32, 0), (300.0, i * 32.0 + 32, 64), (300.0, i * 32.0, 64), 0)
+        tri_quad((299.5, 66, 8), (299.5, 94, 8), (299.5, 94, 56), (299.5, 66, 56), 1)  # over the wall's gap
+        tri_quad((299.5, 4, 8), (299.5, 28, 8), (299.5, 28, 56), (299.5, 4, 56), 1)    # on the wall
+        P, T, M = np.array(P, float), np.array(T), np.array(M)
+        cr = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
+        fn = cr / np.linalg.norm(cr, axis=1)[:, None]
+        g = check_area.decal_gaps(P, T, fn, np.ones(len(T), bool), M == 0, M == 1)
+        nroad = int(np.argmax(M == 1))
+        check("decal gaps: the lane line over the gap in the road is drawn", g[nroad] and g[nroad + 1])
+        check("decal gaps: the stain on the road is not", not g[nroad + 2] and not g[nroad + 3])
+        check("decal gaps: the decal over the wall's gap is drawn, the one on the wall is not",
+              g[-4] and g[-3] and not g[-2] and not g[-1])
+        check("decal gaps: nothing else", int(g.sum()) == 4)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print("\n%s" % ("ALL CHECKS PASSED" if not FAILS else "%d FAILED: %s" % (len(FAILS), "; ".join(FAILS))))
