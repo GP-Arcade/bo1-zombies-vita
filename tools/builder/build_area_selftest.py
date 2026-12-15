@@ -367,7 +367,7 @@ def test_level_script():
 def test_createfx():
     import zlib
     fx = (b'//_createfx generated\nmain()\n{\n\tent = maps\\_utility::createOneshotEffect( "fire" );\n'
-          b'\tent = maps\\_utility::createLoopEffect( "moon" );\n}\n')
+          b'\tent = maps\\_utility::createLoopEffect( "moon" );\n}\n \0')
     src = zw.SrcSpace()
     hdrs = []
     for name in ("maps/createfx/zombie_fake_fx.gsc", "clientscripts/createfx/zombie_fake_fx.csc", "maps/zombie_fake.gsc"):
@@ -382,7 +382,7 @@ def test_createfx():
     n = ba.clear_createfx(src, [(zw.ASSET_RAWFILE, h) for h in hdrs], lines.append)
     texts = [ba.rawfile_text(src, h)[0] for h in hdrs]
     check("placed effects: both createfx scripts get an empty main(), the old one renamed (2 effects each reported), other scripts kept",
-          n == 2 and all(b"town_unused_main()\n{\n\tent = " in t and t.endswith(b"\nmain()\n{\n}\n") and b"return" not in t for t in texts[:2])
+          n == 2 and all(b"town_unused_main()\n{\n\tent = " in t and t.endswith(b"\nmain()\n{\n}\n\0") and t.count(b"\0") == 1 and b"return" not in t for t in texts[:2])
           and texts[2] == fx and all("2 effects" in ln for ln in lines))
 
 
@@ -396,8 +396,19 @@ def test_patch_zone():
           kills == 0 and fx == 0 and len(new) > 0)
 
 
+def test_script_check():
+    p = ba.script_edit_problem
+    old = 'main()\n{\n\tif (a) { x DoDamage( 1, "riflebullet" ); }\n}\n\0'
+    check("script check: a good edit passes; a lost 0 byte, a broken bracket, a return or a /* */ is refused",
+          p(old, old.replace('x DoDamage( 1, "riflebullet" );', "x.k = 1;")) is None
+          and p(old, old.rstrip("\0") + "main()\n{\n}\n") and p(old, old.replace("{ x", "x"))
+          and p(old, old.replace("{\n\tif", "{\n\treturn;\n\tif")) and p(old, old.replace("x Do", "/* c */ x Do"))
+          and p('a("{")\0', 'a("{")\0') is None)
+
+
 def main():
     test_pack()
+    test_script_check()
     test_createfx()
     test_patch_zone()
     test_numbers()

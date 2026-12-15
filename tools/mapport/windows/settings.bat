@@ -26,3 +26,5 @@ rem The game's log; left empty, it is looked for two folders above ZONE_DEST (ux
 set "GAME_LOG="
 rem 1 also fixes Nacht's patch zone (zombie_cod5_prototype_patch.ff: the spawn hit and the map's effects); 0 puts the original back
 set "PATCH_ZONE=1"
+rem 0 takes Nacht's own placed effects (fires, smoke, moon) out of Town; 1 keeps them
+set "KEEP_FX=0"

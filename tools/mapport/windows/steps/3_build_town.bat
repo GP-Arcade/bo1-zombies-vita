@@ -7,6 +7,8 @@ call settings.bat
 if not defined PROP_COLLIDE set "PROP_COLLIDE=box"
 if not defined BUILD_NUMBERS set "BUILD_NUMBERS=1"
 if not defined PATCH_ZONE set "PATCH_ZONE=1"
+set "FXARG="
+if "%KEEP_FX%"=="1" set "FXARG=--keep-fx"
 echo.
 echo === Step 3: build Town ===
 if exist TOOLS_VERSION.txt (for /f "usebackq delims=" %%V in ("TOOLS_VERSION.txt") do echo Tools version: %%V)
@@ -14,11 +16,11 @@ if not exist "%NACHT_BACKUP%" (echo Can't find the Nacht backup "%NACHT_BACKUP%"
 echo --- props into the area
 py -3 add_props.py "%PORT%\town\area.obj" "%PORT%\props" --budget %PROP_BUDGET% --collide %PROP_COLLIDE% || goto fail
 echo --- building the zone
-py -3 build_area.py "%NACHT_BACKUP%" "%PORT%\town\area_props.obj" --out "%PORT%\town\zombie_cod5_prototype.ff" --check "%PORT%\town\check_report.txt" || goto fail
+py -3 build_area.py "%NACHT_BACKUP%" "%PORT%\town\area_props.obj" --out "%PORT%\town\zombie_cod5_prototype.ff" --check "%PORT%\town\check_report.txt" %FXARG% || goto fail
 if "%BUILD_NUMBERS%"=="1" (
   echo --- building the material numbers test zone
   if not exist "%PORT%\town\numbers\" mkdir "%PORT%\town\numbers"
-  py -3 build_area.py "%NACHT_BACKUP%" "%PORT%\town\area_props.obj" --debug-materials --out "%PORT%\town\numbers\zombie_cod5_prototype.ff" --report "%PORT%\town\numbers\material_numbers.txt" || goto fail
+  py -3 build_area.py "%NACHT_BACKUP%" "%PORT%\town\area_props.obj" --debug-materials --out "%PORT%\town\numbers\zombie_cod5_prototype.ff" --report "%PORT%\town\numbers\material_numbers.txt" %FXARG% || goto fail
 )
 echo --- looking through Nacht's scripts for what can hurt the player at the start
 py -3 script_find.py "%NACHT_BACKUP%" "%PORT%\town\script_report.txt"
@@ -35,7 +37,7 @@ if exist "%PATCH_SRC%" if not "%PATCH_ZONE%"=="1" (
   set "PATCH_SRC=-"
 )
 if exist "%PATCH_SRC%" (
-  py -3 patch_scripts.py "%PATCH_SRC%" "%PORT%\town\zombie_cod5_prototype_patch.ff" --report "%PORT%\town\patch_report.txt" || goto fail
+  py -3 patch_scripts.py "%PATCH_SRC%" "%PORT%\town\zombie_cod5_prototype_patch.ff" --report "%PORT%\town\patch_report.txt" %FXARG% || goto fail
   py -3 script_find.py "%PATCH_SRC%" "%PORT%\town\script_report_patch.txt"
 ) else if not "%PATCH_SRC%"=="-" (
   echo No zombie_cod5_prototype_patch.ff found beside the Nacht backup or in ZONE_DEST: skipped.

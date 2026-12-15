@@ -747,6 +747,51 @@ def set_rawfile_text(src, hdr, text, kind):
     src.wr(hdr + 4, "i", len(data))
 
 
+def _shape(t):
+    """the brackets of a script, outside strings and comments, and whether it ends in a 0 byte"""
+    out, i, n = [], 0, len(t)
+    while i < n:
+        c = t[i]
+        if t.startswith("//", i):
+            j = t.find("\n", i)
+            i = n if j < 0 else j
+        elif t.startswith("/*", i):
+            j = t.find("*/", i + 2)
+            i = n if j < 0 else j + 2
+        elif c == '"':
+            i += 1
+            while i < n and t[i] != '"':
+                i += 2 if t[i] == "\\" else 1
+            i += 1
+        else:
+            if c in "{}()[]":
+                out.append(c)
+            i += 1
+    return out, t.endswith("\0")
+
+
+def script_edit_problem(old, new):
+    """None if an edited script still has the old one's shape: brackets that pair up wherever the old ones did, the
+    same ending 0 byte, no comment or return added; else what is wrong (the edit is then left out)"""
+    (bo, zo), (bn, zn) = _shape(old), _shape(new)
+    if zo != zn:
+        return "its ending 0 byte would change"
+    depth, pairs = [], {"}": "{", ")": "(", "]": "["}
+    for c in bn:
+        if c in "{([":
+            depth.append(c)
+        elif not depth or depth.pop() != pairs[c]:
+            return "brackets would not pair up"
+    if depth:
+        return "brackets would not pair up"
+    for tok in ("/*", "return"):
+        if new.count(tok) != old.count(tok):
+            return "it would add %r" % tok
+    if "\0" in new.rstrip("\0"):
+        return "a 0 byte would sit inside it"
+    return None
+
+
 EDITED = []     # (name, old text, new text) of every script changed, for edited_scripts.txt
 
 
@@ -775,6 +820,10 @@ def disarm_level_script(src, assets, rep):
             continue
         s = text.decode("latin-1")
         s2, n = KILL_LINE.subn(lambda m: m.group(1) + KEEP_ALIVE % m.group(2), s)
+        why = script_edit_problem(s, s2) if n else None
+        if why:
+            rep("level script: %s - left as it is (%s)" % (name, why))
+            continue
         if n:
             set_rawfile_text(src, hdr, s2.encode("latin-1"), kind)
             EDITED.append((name, s, s2))
@@ -812,7 +861,13 @@ def clear_createfx(src, assets, rep):
         if not m:
             rep("placed effects: %s - no main() found, left as it is" % name)
             continue
-        t2 = t[:m.start()] + "town_unused_" + t[m.start():].rstrip("\0") + "\nmain()\n{\n}\n"
+        body = t[m.start():]
+        end = len(body.rstrip("\0"))     # the game's text ends in a 0 byte, which must stay last (Gisel's 0443 build)
+        t2 = t[:m.start()] + "town_unused_" + body[:end] + "\nmain()\n{\n}\n" + body[end:]
+        why = script_edit_problem(t, t2)
+        if why:
+            rep("placed effects: %s - left as it is (%s)" % (name, why))
+            continue
         set_rawfile_text(src, hdr, t2.encode("latin-1"), kind)
         EDITED.append((name, t, t2))
         rep("placed effects: %s - %d effect%s taken out" % (name, n, "" if n == 1 else "s"))

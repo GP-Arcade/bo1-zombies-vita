@@ -18,12 +18,12 @@ import build_area as ba  # noqa: E402
 import tools_version  # noqa: E402
 
 
-def patch(data, name, rep=print):
+def patch(data, name, rep=print, clear_fx=True):
     zone, assets, strings = zw.read_zone(data, name)
     src = zw.SrcSpace(zone, strings)
     rep("read %s: %d assets" % (name, len(assets)))
     kills = ba.disarm_level_script(src, assets, rep)
-    fx = ba.clear_createfx(src, assets, rep)
+    fx = ba.clear_createfx(src, assets, rep) if clear_fx else 0
     t = time.time()
     new = zw.write_zone(src, zw.LIST, strings)
     rep("wrote %d bytes in %.0f s" % (len(new), time.time() - t))
@@ -36,6 +36,7 @@ def main():
     ap.add_argument("zone", help="the map's untouched patch zone (only read)")
     ap.add_argument("out", help="the patched zone")
     ap.add_argument("--report", help="also write the report to this file")
+    ap.add_argument("--keep-fx", action="store_true", help="keep the map's own placed effects")
     a = ap.parse_args()
     if os.path.abspath(a.out) == os.path.abspath(a.zone):
         sys.exit("the out file must be another file: the source zone is only read")
@@ -48,7 +49,7 @@ def main():
     print(lines[1])
     try:
         with open(a.zone, "rb") as f:
-            new, _k, _f = patch(f.read(), os.path.basename(a.zone), rep)
+            new, _k, _f = patch(f.read(), os.path.basename(a.zone), rep, not a.keep_fx)
         with open(a.out, "wb") as f:
             f.write(new)
         rep("wrote %s" % os.path.abspath(a.out))
