@@ -1,0 +1,26 @@
+// ALL-IN-ONE MODIFIER - not part of the original game. Runs, from one modifier folder, what these modifiers run (their
+// scripts are copied unchanged next to this file): ZOMBIE HITS 4 (4 hits, 7 with Juggernog), DOUBLE TAP 2.0, HARMLESS
+// ROMERO (Call of the Dead only), HARMLESS ASTRONAUT (Moon only) and the EFFECTS thinning's log (the thinning itself is
+// client side: clientscripts/fxthin, started by the vita_mod.txt args).
+
+register()
+{
+	maps\_modstack::add( "_zombiemode_ffotd::main_end", ::start );
+}
+
+
+start()
+{
+	level thread maps\zombiehits\_zombiehits::start( 4 );
+	level thread maps\doubletap2\_doubletap2::start();
+	map = ToLower( GetDvar( #"mapname" ) );
+	if ( map == "zombie_coast" )
+	{
+		level thread maps\harmless\_harmless::start( "romero" );
+	}
+	else if ( map == "zombie_moon" )
+	{
+		level thread maps\harmless\_harmless::start( "astro" );
+	}
+	level thread maps\perflock\_perflock::start();
+}
