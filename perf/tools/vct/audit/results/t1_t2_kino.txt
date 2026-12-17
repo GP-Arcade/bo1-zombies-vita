@@ -1,0 +1,15 @@
+== T1 no-op round trip
+page 0 secondary mismatching words 0 of 1048576 | secondaryb mismatching words 0 of 1048576 | max brightness error 0.0
+   encode_top round trip on 524288 texels: mean rel colour error 0.0000, p99 0.0000, p99.9 0.0000
+page 1 secondary mismatching words 0 of 524288 | secondaryb mismatching words 0 of 524288 | max brightness error 0.0
+   encode_top round trip on 262144 texels: mean rel colour error 0.0000, p99 0.0000, p99.9 0.0000
+== T2 spot cone vs primary mask
+spot triangles 52083
+  outside the cone (cone factor 0): 51584 triangles, mask > 0 on 42.9% of them, mean mask 0.250
+  fully inside the cone: 217 triangles, mask > 0 on 6.0%, mean mask 0.037
+  in the soft edge band: 282 triangles, mean mask 0.052, mean cone 0.567
+  corr(mask, cone) inside edge band -0.467
+  mean mask by distance/radius quartile: [0.589, 0.601, 0.631, 0.529] | beyond radius with mask>0: 27.2%
+omni triangles 23046
+  mean mask by distance/radius quartile: [0.368, 0.547, 0.589, 0.547] | beyond radius with mask>0: 15.9%
+sun triangles 19603

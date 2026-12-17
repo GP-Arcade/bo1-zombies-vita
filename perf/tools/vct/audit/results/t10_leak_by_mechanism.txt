@@ -1,0 +1,268 @@
+## VCT_DIROPAC=0
+single wall half-size 300, cone tan 0.58 | b:   40   60  100  160  240  320  400
+  front reading : 4.98 3.49 2.30 1.67 0.71 0.48 0.43
+  away leak %    :  1.2  0.7  0.0  0.0  0.0  0.0  0.0
+  toward-back % :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+single wall half-size 100, cone tan 0.58 | b:   40   60  100  160  240  320  400
+  front reading : 5.15 3.38 2.19 1.53 0.45 0.15 0.08
+  away leak %    :  1.1  0.6  0.0  0.0  0.0  0.0  0.0
+  toward-back % :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+single wall half-size 300, cone tan 0.20 | b:   40   60  100  160  240  320  400
+  front reading : 8.10 7.52 4.13 2.85 2.51 2.06 1.33
+  away leak %    :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+  toward-back % :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+single wall half-size 100, cone tan 0.20 | b:   40   60  100  160  240  320  400
+  front reading : 9.01 8.12 4.14 2.79 2.46 2.01 1.26
+  away leak %    :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+  toward-back % :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+wall pair separation sweep (400x400 walls, probe at midpoint looking +x at the -x-emitting wall, cone tan 0.577); ideal: independent of separation
+  sep  40: reading 5.30
+  sep  80: reading 2.53
+  sep 120: reading 2.48
+  sep 200: reading 1.64
+  sep 400: reading 0.93
+  sep 600: reading 0.39
+LEAK b= 60: mean 2.4% max 6.1% (wall at x=100) over 8 wall positions
+LEAK b=100: mean 1.1% max 3.6% (wall at x=100) over 8 wall positions
+LEAK b=160: mean 0.1% max 0.5% (wall at x=0) over 8 wall positions
+## VCT_DIROPAC=1 VCT_INJFRONT=1
+single wall half-size 300, cone tan 0.58 | b:   40   60  100  160  240  320  400
+  front reading : 8.21 8.48 8.98 8.82 7.50 7.38 7.08
+  away leak %    :  6.0  2.3  0.0  0.0  0.0  0.0  0.0
+  toward-back % :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+single wall half-size 100, cone tan 0.58 | b:   40   60  100  160  240  320  400
+  front reading : 7.98 8.09 8.61 8.10 4.06 2.05 1.58
+  away leak %    :  5.7  2.2  0.0  0.0  0.0  0.0  0.0
+  toward-back % :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+single wall half-size 300, cone tan 0.20 | b:   40   60  100  160  240  320  400
+  front reading : 8.10 7.81 7.07 7.33 8.71 8.77 8.49
+  away leak %    :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+  toward-back % :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+single wall half-size 100, cone tan 0.20 | b:   40   60  100  160  240  320  400
+  front reading : 9.01 8.37 7.02 7.19 8.61 8.63 8.14
+  away leak %    :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+  toward-back % :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+wall pair separation sweep (400x400 walls, probe at midpoint looking +x at the -x-emitting wall, cone tan 0.577); ideal: independent of separation
+  sep  40: reading 7.98
+  sep  80: reading 6.52
+  sep 120: reading 6.49
+  sep 200: reading 8.63
+  sep 400: reading 7.81
+  sep 600: reading 6.05
+LEAK b= 60: mean 7.3% max 17.0% (wall at x=100) over 8 wall positions
+LEAK b=100: mean 2.7% max 5.9% (wall at x=0) over 8 wall positions
+LEAK b=160: mean 0.3% max 0.9% (wall at x=0) over 8 wall positions
+## VCT_DIROPAC=1 VCT_INJFRONT=1 VCT_DBG_NOLERP=1
+single wall half-size 300, cone tan 0.58 | b:   40   60  100  160  240  320  400
+  front reading : 7.38 7.98 9.13 8.72 6.80 7.64 7.86
+  away leak %    :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+  toward-back % :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+single wall half-size 100, cone tan 0.58 | b:   40   60  100  160  240  320  400
+  front reading : 7.34 7.71 8.91 8.24 3.29 1.82 1.99
+  away leak %    :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+  toward-back % :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+single wall half-size 300, cone tan 0.20 | b:   40   60  100  160  240  320  400
+  front reading : 8.09 7.80 7.44 6.16 8.82 9.37 8.62
+  away leak %    :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+  toward-back % :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+single wall half-size 100, cone tan 0.20 | b:   40   60  100  160  240  320  400
+  front reading : 9.01 8.46 7.20 6.04 8.72 9.24 8.39
+  away leak %    :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+  toward-back % :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+wall pair separation sweep (400x400 walls, probe at midpoint looking +x at the -x-emitting wall, cone tan 0.577); ideal: independent of separation
+  sep  40: reading 8.55
+  sep  80: reading 7.06
+  sep 120: reading 7.06
+  sep 200: reading 8.72
+  sep 400: reading 7.53
+  sep 600: reading 7.31
+LEAK b= 60: mean 5.5% max 13.5% (wall at x=0) over 8 wall positions
+LEAK b=100: mean 2.1% max 7.0% (wall at x=0) over 8 wall positions
+LEAK b=160: mean 0.1% max 0.6% (wall at x=0) over 8 wall positions
+## VCT_DIROPAC=1 VCT_INJFRONT=1 VCT_DBG_PERP=1
+single wall half-size 300, cone tan 0.58 | b:   40   60  100  160  240  320  400
+  front reading : 8.65 8.95 9.29 9.26 8.92 9.25 9.27
+  away leak %    :  6.0  2.4  0.0  0.0  0.0  0.0  0.0
+  toward-back % :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+single wall half-size 100, cone tan 0.58 | b:   40   60  100  160  240  320  400
+  front reading : 8.66 8.87 9.23 9.19 8.54 8.78 8.56
+  away leak %    :  6.0  2.4  0.0  0.0  0.0  0.0  0.0
+  toward-back % :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+single wall half-size 300, cone tan 0.20 | b:   40   60  100  160  240  320  400
+  front reading : 8.10 7.87 7.60 7.75 8.90 8.96 8.82
+  away leak %    :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+  toward-back % :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+single wall half-size 100, cone tan 0.20 | b:   40   60  100  160  240  320  400
+  front reading : 9.02 8.44 7.68 7.75 8.90 8.96 8.82
+  away leak %    :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+  toward-back % :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+wall pair separation sweep (400x400 walls, probe at midpoint looking +x at the -x-emitting wall, cone tan 0.577); ideal: independent of separation
+  sep  40: reading 8.24
+  sep  80: reading 6.91
+  sep 120: reading 6.88
+  sep 200: reading 8.95
+  sep 400: reading 8.27
+  sep 600: reading 8.56
+LEAK b= 60: mean 10.3% max 18.9% (wall at x=0) over 8 wall positions
+LEAK b=100: mean 4.0% max 9.8% (wall at x=0) over 8 wall positions
+LEAK b=160: mean 0.4% max 1.5% (wall at x=0) over 8 wall positions
+## VCT_DIROPAC=1 VCT_INJFRONT=1 VCT_DBG_STEPF=0.25
+single wall half-size 300, cone tan 0.58 | b:   40   60  100  160  240  320  400
+  front reading : 7.48 8.29 8.71 8.64 7.04 6.80 6.63
+  away leak %    :  7.2  3.6  0.0  0.0  0.0  0.0  0.0
+  toward-back % :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+single wall half-size 100, cone tan 0.58 | b:   40   60  100  160  240  320  400
+  front reading : 7.25 7.92 8.29 7.57 3.85 1.91 1.42
+  away leak %    :  4.3  1.4  0.0  0.0  0.0  0.0  0.0
+  toward-back % :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+single wall half-size 300, cone tan 0.20 | b:   40   60  100  160  240  320  400
+  front reading : 7.82 8.08 6.95 7.47 8.68 8.75 8.39
+  away leak %    :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+  toward-back % :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+single wall half-size 100, cone tan 0.20 | b:   40   60  100  160  240  320  400
+  front reading : 9.42 9.49 6.91 7.34 8.57 8.60 7.96
+  away leak %    :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+  toward-back % :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+wall pair separation sweep (400x400 walls, probe at midpoint looking +x at the -x-emitting wall, cone tan 0.577); ideal: independent of separation
+  sep  40: reading 7.64
+  sep  80: reading 6.46
+  sep 120: reading 6.45
+  sep 200: reading 8.41
+  sep 400: reading 7.38
+  sep 600: reading 3.88
+LEAK b= 60: mean 8.0% max 15.7% (wall at x=0) over 8 wall positions
+LEAK b=100: mean 3.3% max 7.4% (wall at x=0) over 8 wall positions
+LEAK b=160: mean 0.7% max 2.4% (wall at x=0) over 8 wall positions
+## VCT_DIROPAC=1 VCT_INJFRONT=1 VCT_DBG_LODBIAS=-0.5
+single wall half-size 300, cone tan 0.58 | b:   40   60  100  160  240  320  400
+  front reading : 8.62 7.90 7.97 8.64 9.01 7.34 6.92
+  away leak %    :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+  toward-back % :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+single wall half-size 100, cone tan 0.58 | b:   40   60  100  160  240  320  400
+  front reading : 8.87 7.75 7.74 8.28 7.62 4.19 1.83
+  away leak %    :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+  toward-back % :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+single wall half-size 300, cone tan 0.20 | b:   40   60  100  160  240  320  400
+  front reading : 8.09 7.79 7.81 8.34 7.52 8.48 9.02
+  away leak %    :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+  toward-back % :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+single wall half-size 100, cone tan 0.20 | b:   40   60  100  160  240  320  400
+  front reading : 9.01 8.45 8.09 8.16 7.38 8.39 8.93
+  away leak %    :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+  toward-back % :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+wall pair separation sweep (400x400 walls, probe at midpoint looking +x at the -x-emitting wall, cone tan 0.577); ideal: independent of separation
+  sep  40: reading 8.88
+  sep  80: reading 8.30
+  sep 120: reading 8.14
+  sep 200: reading 8.83
+  sep 400: reading 6.91
+  sep 600: reading 7.95
+LEAK b= 60: mean 2.6% max 5.8% (wall at x=0) over 8 wall positions
+LEAK b=100: mean 1.0% max 3.3% (wall at x=0) over 8 wall positions
+LEAK b=160: mean 0.0% max 0.3% (wall at x=0) over 8 wall positions
+## VCT_DIROPAC=1 VCT_INJFRONT=1 VCT_LODBIAS=-1
+single wall half-size 300, cone tan 0.58 | b:   40   60  100  160  240  320  400
+  front reading : 8.73 6.78 8.67 8.81 9.07 8.23 8.99
+  away leak %    :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+  toward-back % :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+single wall half-size 100, cone tan 0.58 | b:   40   60  100  160  240  320  400
+  front reading : 9.27 6.99 8.55 8.70 8.74 6.97 6.76
+  away leak %    :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+  toward-back % :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+single wall half-size 300, cone tan 0.20 | b:   40   60  100  160  240  320  400
+  front reading : 8.09 7.78 7.75 7.05 8.33 6.74 7.93
+  away leak %    :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+  toward-back % :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+single wall half-size 100, cone tan 0.20 | b:   40   60  100  160  240  320  400
+  front reading : 9.01 8.44 8.28 7.20 8.17 6.64 7.83
+  away leak %    :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+  toward-back % :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+wall pair separation sweep (400x400 walls, probe at midpoint looking +x at the -x-emitting wall, cone tan 0.577); ideal: independent of separation
+  sep  40: reading 8.94
+  sep  80: reading 8.44
+  sep 120: reading 6.93
+  sep 200: reading 9.56
+  sep 400: reading 6.79
+  sep 600: reading 8.90
+LEAK b= 60: mean 0.1% max 0.6% (wall at x=100) over 8 wall positions
+LEAK b=100: mean 0.0% max 0.0% (wall at x=0) over 8 wall positions
+LEAK b=160: mean 0.0% max 0.0% (wall at x=0) over 8 wall positions
+## VCT_DIROPAC=1 VCT_INJFRONT=1 VCT_DBG_FWD=0.5
+single wall half-size 300, cone tan 0.58 | b:   40   60  100  160  240  320  400
+  front reading : 8.03 7.16 6.89 8.74 7.98 6.40 5.98
+  away leak %    :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+  toward-back % :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+single wall half-size 100, cone tan 0.58 | b:   40   60  100  160  240  320  400
+  front reading : 8.73 7.01 6.66 8.35 6.93 3.71 1.63
+  away leak %    :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+  toward-back % :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+single wall half-size 300, cone tan 0.20 | b:   40   60  100  160  240  320  400
+  front reading : 7.93 7.90 7.06 7.74 7.64 8.81 8.26
+  away leak %    :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+  toward-back % :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+single wall half-size 100, cone tan 0.20 | b:   40   60  100  160  240  320  400
+  front reading : 9.79 8.63 7.18 7.56 7.52 8.71 8.08
+  away leak %    :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+  toward-back % :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+wall pair separation sweep (400x400 walls, probe at midpoint looking +x at the -x-emitting wall, cone tan 0.577); ideal: independent of separation
+  sep  40: reading 8.14
+  sep  80: reading 5.42
+  sep 120: reading 5.18
+  sep 200: reading 8.69
+  sep 400: reading 5.68
+  sep 600: reading 5.44
+LEAK b= 60: mean 1.4% max 5.5% (wall at x=100) over 8 wall positions
+LEAK b=100: mean 0.2% max 0.4% (wall at x=0) over 8 wall positions
+LEAK b=160: mean 0.0% max 0.1% (wall at x=0) over 8 wall positions
+## VCT_DIROPAC=1 VCT_INJFRONT=1 VCT_DBG_FWD=1
+single wall half-size 300, cone tan 0.58 | b:   40   60  100  160  240  320  400
+  front reading : 4.02 6.73 4.86 5.81 6.80 7.69 6.21
+  away leak %    :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+  toward-back % :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+single wall half-size 100, cone tan 0.58 | b:   40   60  100  160  240  320  400
+  front reading : 4.25 6.84 4.75 5.67 6.40 6.58 3.67
+  away leak %    :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+  toward-back % :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+single wall half-size 300, cone tan 0.20 | b:   40   60  100  160  240  320  400
+  front reading : 2.82 8.10 7.39 5.23 6.92 8.16 8.69
+  away leak %    :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+  toward-back % :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+single wall half-size 100, cone tan 0.20 | b:   40   60  100  160  240  320  400
+  front reading : 3.17 9.01 7.67 5.11 6.77 8.04 8.58
+  away leak %    :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+  toward-back % :  0.0  0.0  0.0  0.0  0.0  0.0  0.0
+wall pair separation sweep (400x400 walls, probe at midpoint looking +x at the -x-emitting wall, cone tan 0.577); ideal: independent of separation
+  sep  40: reading 4.30
+  sep  80: reading 7.02
+  sep 120: reading 5.46
+  sep 200: reading 6.81
+  sep 400: reading 5.83
+  sep 600: reading 8.12
+LEAK b= 60: mean 0.0% max 0.2% (wall at x=0) over 8 wall positions
+LEAK b=100: mean 0.0% max 0.0% (wall at x=0) over 8 wall positions
+LEAK b=160: mean 0.0% max 0.0% (wall at x=0) over 8 wall positions
+## forced single mip level (leak % of the front reading)
+## VCT_DIROPAC=1 VCT_INJFRONT=1 VCT_DBG_LEVEL=0
+LEAK b= 60: mean 0.0% max 0.0% (wall at x=0) over 8 wall positions
+LEAK b=100: mean 0.0% max 0.0% (wall at x=0) over 8 wall positions
+LEAK b=160: mean 0.0% max 0.0% (wall at x=0) over 8 wall positions
+## VCT_DIROPAC=1 VCT_INJFRONT=1 VCT_DBG_LEVEL=1
+LEAK b= 60: mean 0.0% max 0.0% (wall at x=0) over 8 wall positions
+LEAK b=100: mean 0.0% max 0.0% (wall at x=0) over 8 wall positions
+LEAK b=160: mean 0.0% max 0.0% (wall at x=0) over 8 wall positions
+## VCT_DIROPAC=1 VCT_INJFRONT=1 VCT_DBG_LEVEL=2
+LEAK b= 60: mean 6.8% max 24.5% (wall at x=0) over 8 wall positions
+LEAK b=100: mean 0.0% max 0.0% (wall at x=0) over 8 wall positions
+LEAK b=160: mean 0.0% max 0.0% (wall at x=0) over 8 wall positions
+## VCT_DIROPAC=1 VCT_INJFRONT=1 VCT_DBG_LEVEL=3
+LEAK b= 60: mean 21.8% max 63.4% (wall at x=100) over 8 wall positions
+LEAK b=100: mean 7.7% max 33.5% (wall at x=100) over 8 wall positions
+LEAK b=160: mean 0.8% max 5.7% (wall at x=100) over 8 wall positions
+## VCT_DIROPAC=1 VCT_INJFRONT=1 VCT_DBG_LEVEL=4
+LEAK b= 60: mean 52.9% max 68.7% (wall at x=0) over 8 wall positions
+LEAK b=100: mean 34.4% max 52.8% (wall at x=0) over 8 wall positions
+LEAK b=160: mean 16.9% max 30.5% (wall at x=0) over 8 wall positions
+## VCT_DIROPAC=1 VCT_INJFRONT=1 VCT_DBG_LEVEL=5
+LEAK b= 60: mean 55.2% max 66.6% (wall at x=100) over 8 wall positions
+LEAK b=100: mean 37.1% max 45.2% (wall at x=0) over 8 wall positions
+LEAK b=160: mean 19.1% max 32.3% (wall at x=0) over 8 wall positions

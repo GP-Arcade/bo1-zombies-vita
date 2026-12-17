@@ -1,0 +1,51 @@
+BO1 Zombies - VCT LIGHTING HARDWARE TEST (evaluation candidates, NOT production)
+Prepared 2026-12-11. Verified in Vita3K only (installs, loads Kino with each zone, reaches gameplay, 0 engine errors).
+NOT yet run on a physical Vita. Nothing here is a hardware performance or stability result.
+
+WHAT IS IN THIS FOLDER
+  bo1zombies-VCTLIGHT-TEST.vpk   test app, bubble "BO1Z VCT LIGHT TEST", TitleID BOZV00001
+  zones/A_original/               your original Kino zone (identical to the one the baker started from)
+  zones/B_direct_only/            corrected direct light only
+  zones/C_bounce_only/            bounce only (AO off)
+  zones/D_ao_only/                AO only (contact shadows / dark corners)
+  zones/E_combined/               direct + bounce + AO
+  MD5SUMS.txt / SHA256SUMS.txt    checksums of the VPK and all five zones
+  BAKE_FLAGS.txt, SETTINGS.txt    the exact experimental settings
+
+WHAT THE APP IS
+The test app is the hardware-verified Sprint-on-Circle build (same eboot code) repackaged with its own TitleID
+BOZV00001 (the same method as the BENCH apps). It has a built-in command line that starts Kino directly, solo, with
+HD MODE forced off. It does not touch your normal BO1 Zombies install (BOZM00001) or its eboot. Its log is
+ux0:data/bo1zombies/vctlight.log.
+The data folder ux0:data/bo1zombies is shared with your normal install (the game cannot use a second data folder),
+so the lighting variants are tested by swapping ONE file. Back it up first.
+
+STEP 1 - CHECK AND BACK UP YOUR ORIGINAL (do this once)
+  In VitaShell: ux0:data/bo1zombies/zone/Common/zombie_theater.ff
+  Its size must be 32,596,539 bytes (MD5 99560995789dc9f5b199d10cc54e321b). If it is different, STOP and tell me:
+  your device data is a different conversion and these variants were baked from another one.
+  Create the folder ux0:data/bo1zombies/backup and COPY zombie_theater.ff into it (copy, not move).
+
+STEP 2 - INSTALL THE TEST APP
+  Copy bo1zombies-VCTLIGHT-TEST.vpk to the Vita (e.g. ux0:/), install it with VitaShell. A second bubble
+  "BO1Z VCT LIGHT TEST" appears. Your normal BO1 Zombies bubble is unchanged.
+
+STEP 3 - SWITCH A LIGHTING VARIANT
+  Copy zones/<variant>/zombie_theater.ff over ux0:data/bo1zombies/zone/Common/zombie_theater.ff (overwrite).
+  Start "BO1Z VCT LIGHT TEST". It loads Kino straight away (no menu). First load of a changed zone bakes the lightmaps
+  (about 1 s extra, as normal). Play/look around; quit with the pause menu.
+  Suggested order: A original, B direct only, C bounce only, D AO only, E combined. Repeat step 3 for each.
+  Look at: overall brightness, dark corners, contact shadows where walls meet floors, light spill into rooms.
+  Compare the same spots/spawn room in each variant. (Standing still in solo mode ends the game after about 75 s;
+  just keep moving, or restart.)
+
+STEP 4 - RESTORE (when finished)
+  Copy ux0:data/bo1zombies/backup/zombie_theater.ff (or zones/A_original/zombie_theater.ff) over
+  ux0:data/bo1zombies/zone/Common/zombie_theater.ff. Check size 32,596,539 bytes. Optionally uninstall the test
+  bubble. Do this BEFORE playing normal BO1 Zombies: the variants B and E carry direct light that would double up with
+  HD MODE, and the normal install is meant to use the original zone.
+
+IMPORTANT
+  - Keep HD MODE off. The test app forces it off for itself; do not enable it in the normal game while a variant is installed.
+  - If something crashes, send ux0:data/bo1zombies/vctlight.log and say which variant (A to E).
+  - Settings page values are your normal shared settings.txt (resolution, draw distance, etc.).

@@ -1,0 +1,11 @@
+Experimental settings baked into zones B to E (evaluation candidates, not production defaults). Offline bake on a PC,
+nothing runs on the Vita except the normal lightmap load.
+Bake command flags (BAKE_FLAGS.txt): VCT_SPOT=1 VCT_SINGLE=1 VCT_DIROPAC=1 VCT_INJFRONT=1 VCT_AOSELF=1 VCT_LODBIAS=-1
+  VCT_AONOFF=0.5 VCT_AOT0=0.25 VCT_AOGAMMA=2 VCT_TYPE_SCALE=0.078,0.25,0.15 ; voxel size 20, albedo 0.4, bounce max distance 1500, AO range 160
+- Directional opacity (VCT_DIROPAC) with front-facing injection (VCT_INJFRONT)
+- Corrected spot-light injection (VCT_SPOT=1: redundant cone term removed); per-light-type scales sun 0.078, spot 0.25, omni 0.15 from the earlier HD regression
+- Mip bias -1 (VCT_LODBIAS), bounce probe 0.9 / 1.0 voxels (original), AO probe 0.5 / 0.25 with AOSELF
+- Applied by patch_zone.py: direct scale 1.0 (B, E), bounce scale 1.75 (C, E), AO strength 0.6 with AO exponent 2 (D, E)
+Variants: A original | B direct only (scale_d 1, scale_b 0, no AO) | C bounce only (0, 1.75, no AO) | D AO only (0, 0, ao 0.6) | E combined (1, 1.75, ao 0.6)
+Source: branch claude/project-thread-q774ir of GP-Arcade/bo1-zombies-vita; baker/zone tools at commit f52d462, test-app preset at commit 0902d52 (see perf/VCT_FIXES.md).
+Measured in the lightmaps (decoded, exact): mean light vs original B +19/+18 %, C +10/+6 %, D -16/-11 %, E +8/+10 % (pages 0/1).

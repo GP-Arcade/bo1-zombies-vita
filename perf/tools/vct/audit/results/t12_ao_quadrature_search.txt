@@ -1,0 +1,11 @@
+original set (5,60,.577,.577,.25): rmse {'open': 0.07, 'wall': 0.091, 'corner': 0.137} bias {'open': 0.07, 'wall': -0.022, 'corner': -0.132}
+score 0.257  m=5 tilt=65 tanRing=0.577 tanCentre=0.577 wc=0.2 | rmse {'open': 0.057, 'wall': 0.084, 'corner': 0.116} | bias {'open': 0.057, 'wall': -0.016, 'corner': -0.112}
+score 0.261  m=8 tilt=65 tanRing=0.577 tanCentre=0.577 wc=0.2 | rmse {'open': 0.057, 'wall': 0.088, 'corner': 0.117} | bias {'open': 0.057, 'wall': -0.022, 'corner': -0.112}
+score 0.262  m=5 tilt=65 tanRing=0.45 tanCentre=0.577 wc=0.2 | rmse {'open': 0.057, 'wall': 0.092, 'corner': 0.114} | bias {'open': 0.057, 'wall': -0.014, 'corner': -0.108}
+score 0.263  m=6 tilt=65 tanRing=0.577 tanCentre=0.577 wc=0.2 | rmse {'open': 0.057, 'wall': 0.092, 'corner': 0.114} | bias {'open': 0.057, 'wall': -0.024, 'corner': -0.11}
+score 0.266  m=8 tilt=65 tanRing=0.45 tanCentre=0.577 wc=0.2 | rmse {'open': 0.057, 'wall': 0.094, 'corner': 0.116} | bias {'open': 0.057, 'wall': -0.016, 'corner': -0.108}
+score 0.271  m=5 tilt=60 tanRing=0.577 tanCentre=0.577 wc=0.2 | rmse {'open': 0.057, 'wall': 0.086, 'corner': 0.127} | bias {'open': 0.057, 'wall': -0.026, 'corner': -0.124}
+score 0.272  m=8 tilt=60 tanRing=0.577 tanCentre=0.577 wc=0.2 | rmse {'open': 0.057, 'wall': 0.089, 'corner': 0.126} | bias {'open': 0.057, 'wall': -0.028, 'corner': -0.122}
+score 0.273  m=6 tilt=65 tanRing=0.45 tanCentre=0.577 wc=0.2 | rmse {'open': 0.057, 'wall': 0.103, 'corner': 0.113} | bias {'open': 0.057, 'wall': -0.022, 'corner': -0.108}
+
+[exited with code 0]

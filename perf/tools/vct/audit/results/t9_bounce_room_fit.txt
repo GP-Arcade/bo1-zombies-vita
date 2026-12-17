@@ -1,0 +1,124 @@
+## A=0 (VCT_DIROPAC=1 VCT_INJFRONT=1)
+ H=80: FIT over 90 probes: best scale_b (MC = scale * B) = 1.923  [B/MC slope 0.520], correlation 0.760
+ H=150: FIT over 90 probes: best scale_b (MC = scale * B) = 3.089  [B/MC slope 0.324], correlation 0.959
+ H=225: FIT over 90 probes: best scale_b (MC = scale * B) = 3.388  [B/MC slope 0.295], correlation 0.911
+ H=300: FIT over 90 probes: best scale_b (MC = scale * B) = 3.247  [B/MC slope 0.308], correlation 0.796
+## VCT_LODBIAS=-1 (VCT_DIROPAC=1 VCT_INJFRONT=1)
+ H=80: FIT over 90 probes: best scale_b (MC = scale * B) = 1.645  [B/MC slope 0.608], correlation 0.883
+ H=150: FIT over 90 probes: best scale_b (MC = scale * B) = 1.735  [B/MC slope 0.576], correlation 0.940
+ H=225: FIT over 90 probes: best scale_b (MC = scale * B) = 1.974  [B/MC slope 0.507], correlation 0.821
+ H=300: FIT over 90 probes: best scale_b (MC = scale * B) = 1.866  [B/MC slope 0.536], correlation 0.937
+## VCT_LODBIAS=-1.5 (VCT_DIROPAC=1 VCT_INJFRONT=1)
+ H=80: FIT over 90 probes: best scale_b (MC = scale * B) = 1.742  [B/MC slope 0.574], correlation 0.960
+ H=150: FIT over 90 probes: best scale_b (MC = scale * B) = 1.571  [B/MC slope 0.636], correlation 0.813
+ H=225: FIT over 90 probes: best scale_b (MC = scale * B) = 1.862  [B/MC slope 0.537], correlation 0.716
+ H=300: FIT over 90 probes: best scale_b (MC = scale * B) = 1.846  [B/MC slope 0.542], correlation 0.903
+## VCT_DBG_NOLERP=1 (VCT_DIROPAC=1 VCT_INJFRONT=1)
+ H=80: FIT over 90 probes: best scale_b (MC = scale * B) = 1.850  [B/MC slope 0.541], correlation 0.710
+ H=150: FIT over 90 probes: best scale_b (MC = scale * B) = 2.847  [B/MC slope 0.351], correlation 0.951
+ H=225: FIT over 90 probes: best scale_b (MC = scale * B) = 3.111  [B/MC slope 0.321], correlation 0.951
+ H=300: FIT over 90 probes: best scale_b (MC = scale * B) = 3.399  [B/MC slope 0.294], correlation 0.788
+## VCT_DBG_FWD=0.5 (VCT_DIROPAC=1 VCT_INJFRONT=1)
+ H=80: FIT over 90 probes: best scale_b (MC = scale * B) = 2.237  [B/MC slope 0.447], correlation 0.874
+ H=150: FIT over 90 probes: best scale_b (MC = scale * B) = 2.829  [B/MC slope 0.353], correlation 0.959
+ H=225: FIT over 90 probes: best scale_b (MC = scale * B) = 3.009  [B/MC slope 0.332], correlation 0.951
+ H=300: FIT over 90 probes: best scale_b (MC = scale * B) = 2.785  [B/MC slope 0.359], correlation 0.909
+## original scalar baker (no flags)
+ H=80: FIT over 90 probes: best scale_b (MC = scale * B) = 6.156  [B/MC slope 0.162], correlation 0.948
+ H=150: FIT over 90 probes: best scale_b (MC = scale * B) = 16.888  [B/MC slope 0.059], correlation 0.865
+ H=225: FIT over 90 probes: best scale_b (MC = scale * B) = 21.645  [B/MC slope 0.046], correlation 0.880
+ H=300: FIT over 90 probes: best scale_b (MC = scale * B) = 38.739  [B/MC slope 0.026], correlation 0.957
+
+## full per-probe listing, DIROPAC+INJFRONT+LODBIAS=-1
+room (half-size 80, lit wall 0):
+  wall 0: MC ref 0.000 0.000 0.000 0.000 0.000 | baker B 0.048 0.038 0.034 0.033 0.024
+  wall 1: MC ref 0.956 0.837 0.831 0.830 0.842 | baker B 0.683 0.819 0.671 0.687 0.673
+  wall 2: MC ref 0.760 0.424 0.418 1.161 1.163 | baker B 0.447 0.278 0.293 0.535 0.589
+  wall 3: MC ref 0.759 0.419 0.430 1.164 1.160 | baker B 0.524 0.387 0.319 0.737 0.510
+  wall 4: MC ref 0.771 0.424 1.164 0.422 1.146 | baker B 0.424 0.333 0.567 0.289 0.496
+  wall 5: MC ref 0.750 0.419 1.146 0.418 1.155 | baker B 0.479 0.342 0.661 0.332 0.691
+room (half-size 80, lit wall 2):
+  wall 0: MC ref 0.755 0.425 1.174 0.417 1.161 | baker B 0.386 0.333 0.606 0.288 0.496
+  wall 1: MC ref 0.756 0.426 1.152 0.431 1.161 | baker B 0.525 0.343 0.662 0.316 0.679
+  wall 2: MC ref 0.000 0.000 0.000 0.000 0.000 | baker B 0.046 0.038 0.030 0.030 0.026
+  wall 3: MC ref 0.974 0.837 0.825 0.816 0.836 | baker B 0.671 0.844 0.680 0.689 0.660
+  wall 4: MC ref 0.758 0.427 0.422 1.159 1.163 | baker B 0.570 0.257 0.256 0.524 0.554
+  wall 5: MC ref 0.757 0.430 0.422 1.164 1.165 | baker B 0.398 0.410 0.329 0.658 0.624
+room (half-size 80, lit wall 4):
+  wall 0: MC ref 0.764 0.419 0.422 1.169 1.160 | baker B 0.552 0.256 0.254 0.590 0.553
+  wall 1: MC ref 0.765 0.426 0.425 1.149 1.159 | baker B 0.424 0.409 0.332 0.664 0.558
+  wall 2: MC ref 0.751 0.430 1.176 0.424 1.165 | baker B 0.339 0.348 0.471 0.310 0.514
+  wall 3: MC ref 0.759 0.418 1.170 0.424 1.171 | baker B 0.661 0.296 0.723 0.289 0.622
+  wall 4: MC ref 0.000 0.000 0.000 0.000 0.000 | baker B 0.048 0.038 0.034 0.033 0.024
+  wall 5: MC ref 0.972 0.829 0.839 0.823 0.829 | baker B 0.683 0.819 0.671 0.687 0.673
+room (half-size 150, lit wall 0):
+  wall 0: MC ref 0.000 0.000 0.000 0.000 0.000 | baker B 0.019 0.001 0.010 0.010 0.017
+  wall 1: MC ref 0.956 0.837 0.831 0.830 0.842 | baker B 0.746 0.617 0.569 0.563 0.533
+  wall 2: MC ref 0.760 0.424 0.418 1.161 1.163 | baker B 0.473 0.311 0.208 0.523 0.652
+  wall 3: MC ref 0.759 0.419 0.430 1.164 1.160 | baker B 0.484 0.219 0.306 0.661 0.546
+  wall 4: MC ref 0.771 0.424 1.164 0.422 1.146 | baker B 0.482 0.236 0.650 0.316 0.535
+  wall 5: MC ref 0.750 0.419 1.146 0.418 1.155 | baker B 0.478 0.301 0.521 0.210 0.673
+room (half-size 150, lit wall 2):
+  wall 0: MC ref 0.755 0.425 1.174 0.417 1.161 | baker B 0.486 0.233 0.657 0.316 0.539
+  wall 1: MC ref 0.756 0.426 1.152 0.431 1.161 | baker B 0.479 0.302 0.543 0.198 0.669
+  wall 2: MC ref 0.000 0.000 0.000 0.000 0.000 | baker B 0.019 0.002 0.008 0.009 0.017
+  wall 3: MC ref 0.974 0.837 0.825 0.816 0.836 | baker B 0.746 0.623 0.559 0.578 0.527
+  wall 4: MC ref 0.758 0.427 0.422 1.159 1.163 | baker B 0.530 0.229 0.244 0.675 0.670
+  wall 5: MC ref 0.757 0.430 0.422 1.164 1.165 | baker B 0.434 0.303 0.291 0.500 0.510
+room (half-size 150, lit wall 4):
+  wall 0: MC ref 0.764 0.419 0.422 1.169 1.160 | baker B 0.529 0.225 0.241 0.681 0.683
+  wall 1: MC ref 0.765 0.426 0.425 1.149 1.159 | baker B 0.437 0.302 0.284 0.513 0.511
+  wall 2: MC ref 0.751 0.430 1.176 0.424 1.165 | baker B 0.426 0.316 0.490 0.299 0.492
+  wall 3: MC ref 0.759 0.418 1.170 0.424 1.171 | baker B 0.535 0.217 0.684 0.227 0.711
+  wall 4: MC ref 0.000 0.000 0.000 0.000 0.000 | baker B 0.019 0.001 0.010 0.010 0.017
+  wall 5: MC ref 0.972 0.829 0.839 0.823 0.829 | baker B 0.746 0.617 0.569 0.563 0.533
+room (half-size 225, lit wall 0):
+  wall 0: MC ref 0.000 0.000 0.000 0.000 0.000 | baker B 0.007 0.003 0.009 0.008 0.012
+  wall 1: MC ref 0.956 0.837 0.831 0.830 0.842 | baker B 0.681 0.728 0.695 0.641 0.628
+  wall 2: MC ref 0.760 0.424 0.418 1.161 1.163 | baker B 0.329 0.269 0.225 0.430 0.502
+  wall 3: MC ref 0.759 0.419 0.430 1.164 1.160 | baker B 0.357 0.255 0.270 0.523 0.432
+  wall 4: MC ref 0.771 0.424 1.164 0.422 1.146 | baker B 0.339 0.263 0.450 0.256 0.406
+  wall 5: MC ref 0.750 0.419 1.146 0.418 1.155 | baker B 0.351 0.276 0.418 0.261 0.537
+room (half-size 225, lit wall 2):
+  wall 0: MC ref 0.755 0.425 1.174 0.417 1.161 | baker B 0.347 0.255 0.511 0.263 0.410
+  wall 1: MC ref 0.756 0.426 1.152 0.431 1.161 | baker B 0.347 0.277 0.437 0.223 0.524
+  wall 2: MC ref 0.000 0.000 0.000 0.000 0.000 | baker B 0.006 0.004 0.007 0.009 0.012
+  wall 3: MC ref 0.974 0.837 0.825 0.816 0.836 | baker B 0.681 0.732 0.639 0.701 0.624
+  wall 4: MC ref 0.758 0.427 0.422 1.159 1.163 | baker B 0.423 0.249 0.265 0.463 0.520
+  wall 5: MC ref 0.757 0.430 0.422 1.164 1.165 | baker B 0.318 0.310 0.288 0.411 0.444
+room (half-size 225, lit wall 4):
+  wall 0: MC ref 0.764 0.419 0.422 1.169 1.160 | baker B 0.421 0.240 0.265 0.551 0.518
+  wall 1: MC ref 0.765 0.426 0.425 1.149 1.159 | baker B 0.333 0.307 0.256 0.421 0.438
+  wall 2: MC ref 0.751 0.430 1.176 0.424 1.165 | baker B 0.282 0.294 0.363 0.275 0.408
+  wall 3: MC ref 0.759 0.418 1.170 0.424 1.171 | baker B 0.449 0.258 0.541 0.274 0.582
+  wall 4: MC ref 0.000 0.000 0.000 0.000 0.000 | baker B 0.007 0.003 0.009 0.008 0.012
+  wall 5: MC ref 0.972 0.829 0.839 0.823 0.829 | baker B 0.681 0.728 0.695 0.641 0.628
+room (half-size 300, lit wall 0):
+  wall 0: MC ref 0.000 0.000 0.000 0.000 0.000 | baker B 0.007 0.006 0.013 0.012 0.017
+  wall 1: MC ref 0.956 0.837 0.831 0.830 0.842 | baker B 0.677 0.607 0.571 0.570 0.544
+  wall 2: MC ref 0.760 0.424 0.418 1.161 1.163 | baker B 0.385 0.266 0.235 0.475 0.614
+  wall 3: MC ref 0.759 0.419 0.430 1.164 1.160 | baker B 0.447 0.240 0.283 0.653 0.495
+  wall 4: MC ref 0.771 0.424 1.164 0.422 1.146 | baker B 0.403 0.219 0.605 0.260 0.471
+  wall 5: MC ref 0.750 0.419 1.146 0.418 1.155 | baker B 0.420 0.293 0.510 0.261 0.652
+room (half-size 300, lit wall 2):
+  wall 0: MC ref 0.755 0.425 1.174 0.417 1.161 | baker B 0.404 0.219 0.612 0.260 0.474
+  wall 1: MC ref 0.756 0.426 1.152 0.431 1.161 | baker B 0.419 0.293 0.510 0.259 0.653
+  wall 2: MC ref 0.000 0.000 0.000 0.000 0.000 | baker B 0.005 0.007 0.014 0.012 0.020
+  wall 3: MC ref 0.974 0.837 0.825 0.816 0.836 | baker B 0.677 0.609 0.566 0.572 0.539
+  wall 4: MC ref 0.758 0.427 0.422 1.159 1.163 | baker B 0.376 0.212 0.231 0.542 0.541
+  wall 5: MC ref 0.757 0.430 0.422 1.164 1.165 | baker B 0.418 0.306 0.288 0.539 0.523
+room (half-size 300, lit wall 4):
+  wall 0: MC ref 0.764 0.419 0.422 1.169 1.160 | baker B 0.375 0.212 0.232 0.557 0.547
+  wall 1: MC ref 0.765 0.426 0.425 1.149 1.159 | baker B 0.419 0.306 0.286 0.539 0.523
+  wall 2: MC ref 0.751 0.430 1.176 0.424 1.165 | baker B 0.382 0.278 0.493 0.264 0.493
+  wall 3: MC ref 0.759 0.418 1.170 0.424 1.171 | baker B 0.421 0.233 0.593 0.256 0.573
+  wall 4: MC ref 0.000 0.000 0.000 0.000 0.000 | baker B 0.007 0.006 0.013 0.012 0.017
+  wall 5: MC ref 0.972 0.829 0.839 0.823 0.829 | baker B 0.677 0.607 0.571 0.570 0.544
+light OFF room (half-size 300, lit wall -1):
+  wall 0: MC ref 0.000 0.000 0.000 0.000 0.000 | baker B 0.000 0.000 0.000 0.000 0.000
+  wall 1: MC ref 0.000 0.000 0.000 0.000 0.000 | baker B 0.000 0.000 0.000 0.000 0.000
+  wall 2: MC ref 0.000 0.000 0.000 0.000 0.000 | baker B 0.000 0.000 0.000 0.000 0.000
+  wall 3: MC ref 0.000 0.000 0.000 0.000 0.000 | baker B 0.000 0.000 0.000 0.000 0.000
+  wall 4: MC ref 0.000 0.000 0.000 0.000 0.000 | baker B 0.000 0.000 0.000 0.000 0.000
+  wall 5: MC ref 0.000 0.000 0.000 0.000 0.000 | baker B 0.000 0.000 0.000 0.000 0.000
+FIT over 390 probes: best scale_b (MC = scale * B) = 1.796  [B/MC slope 0.557], correlation 0.908
