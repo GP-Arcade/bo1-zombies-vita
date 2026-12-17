@@ -1,0 +1,5 @@
+type mod
+name PERMANENT PERKS
+author Claude (perk scripts); effects, icons and sounds from your Nuketown Zombies custom map (Shippuden1592)
+description Widow's Wine, Vulture Aid and Electric Cherry are on for every player from the start, on every map, and are never lost. No machines, no perk slots used.
+maps original
