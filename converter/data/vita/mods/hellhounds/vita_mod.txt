@@ -1,0 +1,6 @@
+type modifier
+name HELLHOUNDS
+description Ascension: hellhound rounds instead of space monkey rounds. No monkeys; from round 5 to 7, then every 4 or 5 rounds, a dog round as on Kino, with the max ammo after the last dog. Needs the patched app (bo1zombies-hellhounds.vpk).
+maps zombie_cosmodrome
+order 70
+args +set bo1_mod_zones zombie_theater

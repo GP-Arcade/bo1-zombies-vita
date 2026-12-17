@@ -52,7 +52,10 @@ To add maps or mods later, convert again and copy the new folders over (the conv
   No Perks, Sandbox, Zinfo, Zombie Hits 2 to 5; they can be combined). A mod made for some maps only greys the others
   out. **Zombie Hits N**: ordinary zombies down you on their Nth hit (N + 2 with Juggernog); the count starts again once
   your health is back to full or you are revived. Dogs, special enemies, fire and explosions are unchanged. With two
-  Zombie Hits presets ticked, the higher one wins.
+  Zombie Hits presets ticked, the higher one wins. **Hellhounds** (Ascension): dog rounds instead of space monkey
+  rounds (first dog round 5 to 7, then every 4 or 5 rounds, max ammo after the last dog). It loads Kino der Toten's zone
+  for the hellhound (`+set bo1_mod_zones zombie_theater`), which needs the eboot.bin patch of
+  `tools/eboot/patch_mod_zones_pool.py` (without it the app stops at start with "needed an additional -544.00 MB").
 - **Settings**: five pages, switched with L / R.
 - **HD MODE**: lit world, lit models and shadows, as on the PC - nicer, slower; the game restarts to switch it.
 

@@ -1,0 +1,12 @@
+{
+"classname" "actor_zombie_dog"
+"model" "zombie_wolf"
+"targetname" "zombie_spawner_dog_init"
+"script_noteworthy" "zombie_dog_spawner"
+"spawnflags" "3"
+"count" "9999"
+"script_forcespawn" "1"
+"script_disable_bleeder" "1"
+"origin" "-224.1 751.7 -458"
+"angles" "0 270 0"
+}
