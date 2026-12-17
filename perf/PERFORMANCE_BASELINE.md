@@ -7,7 +7,9 @@ before the figures count as a baseline; cycles 1 to 3 inside run 1 already agree
 
 Conditions read from the log: clocks set by the game at start-up are CPU 444 MHz, bus 222 MHz, GPU 111 -> 222 MHz,
 crossbar 111 -> 166 MHz. 227 MB free user memory, 201 MB zone pool. Settings (from `settings.txt`, echoed in the log):
-`bo1_vita_res 640` (640x368), HD MODE features on (`r_vita_hdmodels 1`, `r_vita_worldlight 1`, `r_vita_shadows 1`),
+`bo1_vita_res 640` (640x368), **HD MODE off** (the HD page's sub-options `r_vita_hdmodels 1`, `r_vita_worldlight 1`,
+`r_vita_shadows 1` are in settings.txt, but HD MODE itself is `r_vita_quality`, which only a relaunch sets and the BENCH
+command line does not; corrected 2026-12-09, perf/LIGHTING.md),
 `r_vita_film 2` (the vision's film colour pass always drawn), `r_vita_clouds 1`, `com_maxfps 60`.
 
 ## Frame pacing per scene (3 cycles, warm-up windows dropped)
