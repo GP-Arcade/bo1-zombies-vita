@@ -1,0 +1,6 @@
+type modifier
+name FREE ROAM
+description No zombies and no rounds: walk the map in god mode with 500,000 points to open doors, turn on the power and use the box. D-pad up flies, D-pad down holds you in the air. Made for comparing a map's lighting. Settings are on the args line of this file.
+maps original
+order 14
+args +set froam_points 500000 +set froam_open_doors 0 +set froam_power 0 +set froam_god 1 +set froam_zombies 0 +set froam_fly 1 +set froam_fly_speed 400 +set froam_fly_button 1 +set froam_hover_button 2
