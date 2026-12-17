@@ -1,0 +1,5 @@
+type modifier
+name JUGGERNOG 7 HITS
+description With Juggernog, ordinary zombies down you on their 7th hit in a row instead of the 5th; the count starts again once your health is back to full. Without Juggernog nothing changes, unless a Zombie Hits mod is ticked too: it sets that count. Dogs, special enemies, fire and explosions are unchanged.
+maps original
+order 55

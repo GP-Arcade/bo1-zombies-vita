@@ -49,10 +49,12 @@ To add maps or mods later, convert again and copy the new folders over (the conv
 ## The main menu
 
 - **Play**: pick a map (original maps and your custom maps), a mod for the original maps, and modifiers (Horde,
-  No Perks, Sandbox, Zinfo, Zombie Hits 2 to 5; they can be combined). A mod made for some maps only greys the others
-  out. **Zombie Hits N**: ordinary zombies down you on their Nth hit (N + 2 with Juggernog); the count starts again once
-  your health is back to full or you are revived. Dogs, special enemies, fire and explosions are unchanged. With two
-  Zombie Hits presets ticked, the higher one wins.
+  No Perks, Sandbox, Zinfo, Zombie Hits 2 to 5, Juggernog 7 Hits; they can be combined). A mod made for some maps
+  only greys the others out. **Zombie Hits N**: ordinary zombies down you on their Nth hit (N + 3 with Juggernog; the
+  original game is 2, or 5 with Juggernog); the count starts again once your health is back to full or you are revived.
+  With two Zombie Hits presets ticked, the higher one wins. **Juggernog 7 Hits**: with Juggernog, the 7th hit downs you
+  instead of the 5th; without Juggernog it changes nothing, unless a Zombie Hits preset is ticked too (Zombie Hits 4 +
+  Juggernog 7 Hits = 4 hits, 7 with Juggernog). Dogs, special enemies, fire and explosions are unchanged by both.
 - **Settings**: five pages, switched with L / R.
 - **HD MODE**: lit world, lit models and shadows, as on the PC - nicer, slower; the game restarts to switch it.
 
