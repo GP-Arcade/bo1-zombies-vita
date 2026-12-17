@@ -49,10 +49,12 @@ To add maps or mods later, convert again and copy the new folders over (the conv
 ## The main menu
 
 - **Play**: pick a map (original maps and your custom maps), a mod for the original maps, and modifiers (Horde,
-  No Perks, Sandbox, Zinfo, Zombie Hits 2 to 5; they can be combined). A mod made for some maps only greys the others
+  No Perks, Sandbox, Zinfo, Zombie Hits 2 to 5, Double Tap 2.0; they can be combined). A mod made for some maps only greys the others
   out. **Zombie Hits N**: ordinary zombies down you on their Nth hit (N + 2 with Juggernog); the count starts again once
   your health is back to full or you are revived. Dogs, special enemies, fire and explosions are unchanged. With two
-  Zombie Hits presets ticked, the higher one wins.
+  Zombie Hits presets ticked, the higher one wins. **Double Tap 2.0**: Double Tap Root Beer works as in the later
+  games: it still fires faster, and every bullet now counts twice (as if a second bullet came out with each shot, for no
+  extra ammo). Explosives, the Ray Gun, wonder weapons and the knife are unchanged.
 - **Settings**: five pages, switched with L / R.
 - **HD MODE**: lit world, lit models and shadows, as on the PC - nicer, slower; the game restarts to switch it.
 

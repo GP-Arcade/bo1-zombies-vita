@@ -1,0 +1,5 @@
+type modifier
+name DOUBLE TAP 2.0
+description Double Tap Root Beer works like Double Tap 2.0 from later games: besides firing faster (unchanged), every bullet you fire counts twice, as if a second bullet came out with it, at no extra ammo. Only bullets: explosives, the Ray Gun, wonder weapons and the knife are unchanged.
+maps original
+order 56

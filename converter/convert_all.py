@@ -138,7 +138,8 @@ BIG_MAP_NOMIP_MAX = 512
 # its zones' blocks in the zone pool (zone_pool_mb: all but the GPU ones, and those of a zone with moved vertices):
 # Der Berg's 94.8 MB left 0.15 MB of the pool after the map loaded - this keeps ~4 MB
 BIG_MAP_POOL = 91.0
-MODIFIERS = {"_stack", "zinfo", "noperks", "horde", "sandbox", "zombiehits2", "zombiehits3", "zombiehits4", "zombiehits5", "maxzombies12", "maxzombies16", "smartdist", "fxmoderate", "fxaggressive"}
+MODIFIERS = {"_stack", "zinfo", "noperks", "horde", "sandbox", "zombiehits2", "zombiehits3", "zombiehits4", "zombiehits5", "maxzombies12", "maxzombies16", "smartdist", "fxmoderate", "fxaggressive",
+             "doubletap2"}
 # models nothing can show any more when a mod runs are left without geometry in the mod's own copies of the zones it
 # loads with (the shared common_zombie, and an original map's main zone for a mod): a PC run of each of its maps lists
 # what the game can still show (bo1_livemodels) - WDS on Kino: common_zombie's stock weapons 13.6 MB, Kino's zombies
