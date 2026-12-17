@@ -1,0 +1,5 @@
+type modifier
+name HARMLESS ROMERO
+description Call of the Dead: George A. Romero stays calm. Shooting him does nothing, he never gets angry, never swings at you, never shocks or hurts you. His zombie buffs are unchanged. Combines with HARMLESS ASTRONAUT.
+maps zombie_coast
+order 60

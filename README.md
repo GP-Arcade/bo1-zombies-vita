@@ -52,7 +52,10 @@ To add maps or mods later, convert again and copy the new folders over (the conv
   No Perks, Sandbox, Zinfo, Zombie Hits 2 to 5; they can be combined). A mod made for some maps only greys the others
   out. **Zombie Hits N**: ordinary zombies down you on their Nth hit (N + 2 with Juggernog); the count starts again once
   your health is back to full or you are revived. Dogs, special enemies, fire and explosions are unchanged. With two
-  Zombie Hits presets ticked, the higher one wins.
+  Zombie Hits presets ticked, the higher one wins. **Harmless Romero** (Call of the Dead) and **Harmless Astronaut**
+  (Moon): the boss zombie ignores gunfire (no damage, never angry) and never hurts the player (no hits, no shock, no
+  headbutt, no perk taken, no teleport); it still walks after you. `+set vita_harmless_shootable 1` lets them take
+  damage as in the original game (still without anger or harm).
 - **Settings**: five pages, switched with L / R.
 - **HD MODE**: lit world, lit models and shadows, as on the PC - nicer, slower; the game restarts to switch it.
 
