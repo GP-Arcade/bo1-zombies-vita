@@ -1,0 +1,5 @@
+type mod
+name RANDOM CAMO (PROTOTYPE)
+author Claude (stand-in textures; the weapon camo images are replaceable PNGs)
+description Experimental: every new game draws a random weapon camo from a pool of 13 and puts it on all your guns (bought, boxed and starting guns). Pack-a-Punched guns keep their look. Textures are stand-ins until real camo images are added.
+maps original

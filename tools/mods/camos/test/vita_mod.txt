@@ -1,0 +1,5 @@
+type modifier
+name CAMO TEST GUNS
+description Developer test: invulnerable, gives the guns of dvar camo_gun_list one after the other.
+maps original
+order 91
