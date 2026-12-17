@@ -1,0 +1,275 @@
+/* vct_bake.c - offline voxel cone tracing bake of a map's static light into lightmap-texel light (research tool, 2026-12-10).
+ * Follows the LUMEN CYCLE write-up (Crassin et al. 2011 + "VCT+" corrections), run on the PC instead of a Vita core:
+ *   1. rasterise every lightmap texel's world position and normal from the zone's triangles,
+ *   2. direct light per texel  D = 2 * primaryMask * lightColour * spotCone   (the HD MODE world shader's own term),
+ *   3. voxelise the world (coverage-weighted opacity) and inject the texels' reflected light, albedo * D, into six
+ *      anisotropic radiance faces per voxel; build mips (plain 2x2x2 average, premultiplied),
+ *   4. per texel, 6 cones over the cosine hemisphere (1 + 5 at 60 degrees, aperture 60) march the mips front to back with
+ *      the VCT+ per-step opacity correction  a' = 1 - (1-a)^(step/voxel)  -> bounce light B.
+ * Output (vct_out.bin): per page  w h  float D[w*h*3]  float B[w*h*3]  u8 covered[w*h].
+ * Usage: vct_bake scene.bin out.bin [voxel=20] [albedo=0.4] [maxdist=1500] */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
+#include <stdint.h>
+#ifdef _OPENMP
+#include <omp.h>
+#endif
+
+typedef struct { float p[3][3], uv[3][2], n[3][3]; int16_t page, light; } Tri;
+typedef struct { int32_t type; float col[3], dir[3], org[3], radius, cosout, cosin; } Light;
+typedef struct { int w, h; float *D, *B; uint8_t *cov; float *pos, *nrm, *area, *score; int16_t *light; uint8_t *mask; int mw, mh; } Page;
+
+static Page pg[2];
+static float bb[6];
+static int ntri, nlight;
+static Tri *tris; static Light *lights;
+
+typedef struct { int nx, ny, nz; float *a; float *r; } Level;   /* a: opacity, r: 18 premultiplied radiance floats */
+static Level lv[12]; static int nlv; static float vox = 20.0f;
+
+static inline float sat(float x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+
+static void raster(void) {
+    for (int k = 0; k < 2; k++) {
+        size_t n = (size_t)pg[k].w * pg[k].h;
+        pg[k].pos = calloc(n * 3, 4); pg[k].nrm = calloc(n * 3, 4); pg[k].area = calloc(n, 4);
+        pg[k].light = calloc(n, 2); pg[k].score = calloc(n, 4); pg[k].cov = calloc(n, 1);
+        pg[k].D = calloc(n * 3, 4); pg[k].B = calloc(n * 3, 4);
+    }
+    long tot = 0;
+    for (int t = 0; t < ntri; t++) {
+        Tri *T = &tris[t]; if (T->page < 0) continue; Page *P = &pg[T->page];
+        float x[3], y[3];
+        for (int i = 0; i < 3; i++) { x[i] = T->uv[i][0] * P->w; y[i] = T->uv[i][1] * P->h; }
+        float det = (y[1] - y[2]) * (x[0] - x[2]) + (x[2] - x[1]) * (y[0] - y[2]);
+        if (fabsf(det) < 1e-6f) continue;
+        float ew[3] = {T->p[1][0] - T->p[0][0], T->p[1][1] - T->p[0][1], T->p[1][2] - T->p[0][2]};
+        float fw[3] = {T->p[2][0] - T->p[0][0], T->p[2][1] - T->p[0][1], T->p[2][2] - T->p[0][2]};
+        float cx = ew[1] * fw[2] - ew[2] * fw[1], cy = ew[2] * fw[0] - ew[0] * fw[2], cz = ew[0] * fw[1] - ew[1] * fw[0];
+        float worldA = 0.5f * sqrtf(cx * cx + cy * cy + cz * cz), uvA = 0.5f * fabsf(det);
+        float texA = worldA / uvA;                       /* world area per texel */
+        int x0 = (int)floorf(fminf(x[0], fminf(x[1], x[2])) - 0.5f), x1 = (int)ceilf(fmaxf(x[0], fmaxf(x[1], x[2])) + 0.5f);
+        int y0 = (int)floorf(fminf(y[0], fminf(y[1], y[2])) - 0.5f), y1 = (int)ceilf(fmaxf(y[0], fmaxf(y[1], y[2])) + 0.5f);
+        if (x0 < 0) x0 = 0; if (y0 < 0) y0 = 0; if (x1 > P->w) x1 = P->w; if (y1 > P->h) y1 = P->h;
+        for (int yy = y0; yy < y1; yy++) for (int xx = x0; xx < x1; xx++) {
+            float px = xx + 0.5f, py = yy + 0.5f;
+            float l0 = ((y[1] - y[2]) * (px - x[2]) + (x[2] - x[1]) * (py - y[2])) / det;
+            float l1 = ((y[2] - y[0]) * (px - x[2]) + (x[0] - x[2]) * (py - y[2])) / det;
+            float l2 = 1 - l0 - l1;
+            /* nearest point of the triangle to the texel centre (clamp the barycentrics): triangles are often smaller than a texel */
+            if (l0 < 0 || l1 < 0 || l2 < 0) {
+                l0 = l0 < 0 ? 0 : l0; l1 = l1 < 0 ? 0 : l1; l2 = l2 < 0 ? 0 : l2; float sm = l0 + l1 + l2; if (sm < 1e-6f) continue; l0 /= sm; l1 /= sm; l2 /= sm;
+            }
+            float qx = l0 * x[0] + l1 * x[1] + l2 * x[2], qy = l0 * y[0] + l1 * y[1] + l2 * y[2];
+            float dist = sqrtf((qx - px) * (qx - px) + (qy - py) * (qy - py));
+            if (dist > 0.8f) continue;
+            size_t o = (size_t)yy * P->w + xx;
+            float score = dist * 1000.0f - fminf(worldA, 500.0f) * 0.001f;          /* nearest first, then the larger triangle */
+            if (P->cov[o] && P->score[o] <= score) continue;
+            float n[3], q[3];
+            for (int c = 0; c < 3; c++) { q[c] = l0 * T->p[0][c] + l1 * T->p[1][c] + l2 * T->p[2][c]; n[c] = l0 * T->n[0][c] + l1 * T->n[1][c] + l2 * T->n[2][c]; }
+            float nl = sqrtf(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]); if (nl < 1e-4f) continue;
+            for (int c = 0; c < 3; c++) { P->pos[o * 3 + c] = q[c]; P->nrm[o * 3 + c] = n[c] / nl; }
+            P->area[o] = texA; P->light[o] = T->light; P->cov[o] = 1; P->score[o] = score; tot++;
+        }
+    }
+    for (int k = 0; k < 2; k++) { long c = 0; for (size_t i = 0; i < (size_t)pg[k].w * pg[k].h; i++) c += pg[k].cov[i] != 0; fprintf(stderr, "page %d: %dx%d texels, %ld covered\n", k, pg[k].w, pg[k].h, c); }
+}
+
+static void direct(void) {
+    long lit = 0;
+    for (int k = 0; k < 2; k++) {
+        Page *P = &pg[k];
+        for (int yy = 0; yy < P->h; yy++) for (int xx = 0; xx < P->w; xx++) {
+            size_t o = (size_t)yy * P->w + xx; if (!P->cov[o]) continue;
+            int li = P->light[o]; if (li <= 0 || li >= nlight) continue;
+            Light *L = &lights[li]; if (L->type < 1) continue;
+            /* mask sample at the texel centre (bilinear) */
+            float u = (xx + 0.5f) / P->w * P->mw - 0.5f, v = (yy + 0.5f) / P->h * P->mh - 0.5f;
+            int u0 = (int)floorf(u), v0 = (int)floorf(v); float fu = u - u0, fv = v - v0; float g = 0;
+            for (int j = 0; j < 4; j++) {
+                int ux = u0 + (j & 1), vy = v0 + (j >> 1); if (ux < 0) ux = 0; if (vy < 0) vy = 0; if (ux >= P->mw) ux = P->mw - 1; if (vy >= P->mh) vy = P->mh - 1;
+                float w = ((j & 1) ? fu : 1 - fu) * ((j >> 1) ? fv : 1 - fv); g += w * P->mask[(size_t)vy * P->mw + ux];
+            }
+            g = g / 255.0f * 2.0f;
+            { static float ts[4] = {0, -1, 1, 1}; if (ts[0] == 0) { const char *e = getenv("VCT_TYPE_SCALE"); ts[0] = 1; ts[1] = 1; if (e) sscanf(e, "%f,%f,%f", &ts[1], &ts[2], &ts[3]); }
+              g *= ts[L->type < 4 ? L->type : 2]; }   /* per-type calibration vs HD (sun, spot, omni) */
+            float cone = 1.0f;
+            if (L->type == 2) {
+                float d[3] = {P->pos[o * 3] - L->org[0], P->pos[o * 3 + 1] - L->org[1], P->pos[o * 3 + 2] - L->org[2]};
+                float dl = sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]); if (dl < 1e-3f) dl = 1;
+                float cs = (d[0] * L->dir[0] + d[1] * L->dir[1] + d[2] * L->dir[2]) / dl;
+                float lo = L->cosout < L->cosin ? L->cosout : L->cosin, hi = L->cosout < L->cosin ? L->cosin : L->cosout;
+                cone = hi > lo ? sat((cs - lo) / (hi - lo)) : (cs >= lo);
+            }
+            for (int c = 0; c < 3; c++) P->D[o * 3 + c] = g * cone * L->col[c];
+            if (g * cone > 0) lit++;
+        }
+    }
+    fprintf(stderr, "direct: %ld texels lit\n", lit);
+}
+
+static inline size_t vidx(const Level *l, int x, int y, int z) { return ((size_t)z * l->ny + y) * l->nx + x; }
+
+static void voxelise(float albedo) {
+    int nx = (int)ceilf((bb[3] - bb[0]) / vox), ny = (int)ceilf((bb[4] - bb[1]) / vox), nz = (int)ceilf((bb[5] - bb[2]) / vox);
+    fprintf(stderr, "voxel grid %d x %d x %d at %.0f = %.1f M voxels\n", nx, ny, nz, vox, (double)nx * ny * nz / 1e6);
+    lv[0].nx = nx; lv[0].ny = ny; lv[0].nz = nz;
+    size_t n = (size_t)nx * ny * nz;
+    lv[0].a = calloc(n, 4); lv[0].r = calloc(n * 18, 4);
+    float *areaT = calloc(n, 4);
+    /* occupancy: area-sampled triangles */
+    for (int t = 0; t < ntri; t++) {
+        Tri *T = &tris[t];
+        float ew[3], fw[3]; for (int c = 0; c < 3; c++) { ew[c] = T->p[1][c] - T->p[0][c]; fw[c] = T->p[2][c] - T->p[0][c]; }
+        float cx = ew[1] * fw[2] - ew[2] * fw[1], cy = ew[2] * fw[0] - ew[0] * fw[2], cz = ew[0] * fw[1] - ew[1] * fw[0];
+        float A = 0.5f * sqrtf(cx * cx + cy * cy + cz * cz); if (A < 1e-3f) continue;
+        float le = fmaxf(sqrtf(ew[0] * ew[0] + ew[1] * ew[1] + ew[2] * ew[2]), sqrtf(fw[0] * fw[0] + fw[1] * fw[1] + fw[2] * fw[2]));
+        int m = (int)ceilf(le / (vox * 0.5f)); if (m < 1) m = 1; if (m > 400) m = 400;
+        float wA = A / ((float)m * m);
+        for (int i = 0; i < m; i++) for (int j = 0; j < m - i; j++) {
+            for (int up = 0; up < (j < m - i - 1 ? 2 : 1); up++) {
+                float s = (i + (up ? 2.0f / 3 : 1.0f / 3)) / m, u = (j + (up ? 2.0f / 3 : 1.0f / 3)) / m;
+                float w = up ? 1 : 1; (void)w;
+                float q[3]; for (int c = 0; c < 3; c++) q[c] = T->p[0][c] + s * ew[c] + u * fw[c];
+                int ix = (int)floorf((q[0] - bb[0]) / vox), iy = (int)floorf((q[1] - bb[1]) / vox), iz = (int)floorf((q[2] - bb[2]) / vox);
+                if (ix < 0 || iy < 0 || iz < 0 || ix >= nx || iy >= ny || iz >= nz) continue;
+                size_t vi = vidx(&lv[0], ix, iy, iz);
+                lv[0].a[vi] += wA;
+                if (T->page >= 0) {            /* inject: the surface point's reflected light (nearest texel's direct term) */
+                    Page *P = &pg[T->page]; float b0 = 1 - s - u;
+                    float uu = b0 * T->uv[0][0] + s * T->uv[1][0] + u * T->uv[2][0], vv = b0 * T->uv[0][1] + s * T->uv[1][1] + u * T->uv[2][1];
+                    int tx = (int)floorf(uu * P->w), ty = (int)floorf(vv * P->h);
+                    if (tx >= 0 && ty >= 0 && tx < P->w && ty < P->h) {
+                        size_t o = (size_t)ty * P->w + tx;
+                        float nn[3]; for (int c = 0; c < 3; c++) nn[c] = b0 * T->n[0][c] + s * T->n[1][c] + u * T->n[2][c];
+                        float nl = sqrtf(nn[0] * nn[0] + nn[1] * nn[1] + nn[2] * nn[2]); if (nl > 1e-4f) for (int c = 0; c < 3; c++) nn[c] /= nl;
+                        areaT[vi] += wA;
+                        for (int ax = 0; ax < 3; ax++) {
+                            float w = nn[ax] * nn[ax]; int face = ax * 2 + (nn[ax] < 0 ? 1 : 0);
+                            for (int c = 0; c < 3; c++) lv[0].r[vi * 18 + face * 3 + c] += w * albedo * P->D[o * 3 + c] * wA;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    for (size_t i = 0; i < n; i++) { float a = lv[0].a[i] / (vox * vox); lv[0].a[i] = a > 1 ? 1 : a; }
+    for (size_t i = 0; i < n; i++) if (areaT[i] > 0) { float s = lv[0].a[i] / areaT[i]; for (int j = 0; j < 18; j++) lv[0].r[i * 18 + j] *= s; }
+    free(areaT);
+    /* mips */
+    nlv = 1;
+    while (nlv < 10 && (lv[nlv - 1].nx > 2 || lv[nlv - 1].ny > 2 || lv[nlv - 1].nz > 2)) {
+        Level *s = &lv[nlv - 1], *d = &lv[nlv];
+        d->nx = (s->nx + 1) / 2; d->ny = (s->ny + 1) / 2; d->nz = (s->nz + 1) / 2;
+        size_t dn = (size_t)d->nx * d->ny * d->nz; d->a = calloc(dn, 4); d->r = calloc(dn * 18, 4);
+        for (int z = 0; z < d->nz; z++) for (int y = 0; y < d->ny; y++) for (int x = 0; x < d->nx; x++) {
+            size_t di = vidx(d, x, y, z); float acc[19] = {0};
+            for (int c = 0; c < 8; c++) {
+                int sx = 2 * x + (c & 1), sy = 2 * y + ((c >> 1) & 1), sz = 2 * z + (c >> 2);
+                if (sx >= s->nx || sy >= s->ny || sz >= s->nz) continue;
+                size_t si = vidx(s, sx, sy, sz); acc[18] += s->a[si]; for (int j = 0; j < 18; j++) acc[j] += s->r[si * 18 + j];
+            }
+            d->a[di] = acc[18] / 8; for (int j = 0; j < 18; j++) d->r[di * 18 + j] = acc[j] / 8;
+        }
+        nlv++;
+    }
+    fprintf(stderr, "mips: %d levels, top %d x %d x %d\n", nlv, lv[nlv - 1].nx, lv[nlv - 1].ny, lv[nlv - 1].nz);
+    size_t mem = 0; for (int i = 0; i < nlv; i++) mem += (size_t)lv[i].nx * lv[i].ny * lv[i].nz * 19 * 4;
+    fprintf(stderr, "volume memory %.0f MB (float, 6 anisotropic faces)\n", mem / 1048576.0);
+}
+
+/* trilinear sample of one level at world position; returns opacity, premultiplied radiance for the faces looking toward the cone origin */
+static void sample_level(int l, const float *q, const float *dd, float *a, float *rgb) {
+    Level *L = &lv[l]; float cs = vox * (float)(1 << l);
+    float fx = (q[0] - bb[0]) / cs - 0.5f, fy = (q[1] - bb[1]) / cs - 0.5f, fz = (q[2] - bb[2]) / cs - 0.5f;
+    int x0 = (int)floorf(fx), y0 = (int)floorf(fy), z0 = (int)floorf(fz); float tx = fx - x0, ty = fy - y0, tz = fz - z0;
+    int fc[3] = {dd[0] < 0 ? 0 : 1, dd[1] < 0 ? 2 : 3, dd[2] < 0 ? 4 : 5};      /* face looking toward the origin = emits along -d: d<0 -> +axis face */
+    float w3[3] = {dd[0] * dd[0], dd[1] * dd[1], dd[2] * dd[2]};
+    float A = 0, R[3] = {0, 0, 0};
+    for (int c = 0; c < 8; c++) {
+        int x = x0 + (c & 1), y = y0 + ((c >> 1) & 1), z = z0 + (c >> 2);
+        if (x < 0 || y < 0 || z < 0 || x >= L->nx || y >= L->ny || z >= L->nz) continue;
+        float w = ((c & 1) ? tx : 1 - tx) * (((c >> 1) & 1) ? ty : 1 - ty) * ((c >> 2) ? tz : 1 - tz);
+        size_t i = vidx(L, x, y, z); A += w * L->a[i];
+        for (int ax = 0; ax < 3; ax++) for (int ch = 0; ch < 3; ch++) R[ch] += w * w3[ax] * L->r[i * 18 + fc[ax] * 3 + ch];
+    }
+    *a = A; rgb[0] = R[0]; rgb[1] = R[1]; rgb[2] = R[2];
+}
+
+static void cone(const float *o, const float *d, float tanHalf, float maxd, float *out) {
+    float C[3] = {0, 0, 0}, A = 0; float t = 1.0f * vox;
+    while (t < maxd && A < 0.97f) {
+        float diam = fmaxf(vox, 2.0f * tanHalf * t);
+        float lf = log2f(diam / vox); if (lf > nlv - 1) lf = (float)(nlv - 1);
+        int l0 = (int)floorf(lf), l1 = l0 + 1 < nlv ? l0 + 1 : l0; float fr = lf - l0;
+        float q[3] = {o[0] + d[0] * t, o[1] + d[1] * t, o[2] + d[2] * t};
+        if (q[0] < bb[0] || q[1] < bb[1] || q[2] < bb[2] || q[0] > bb[3] || q[1] > bb[4] || q[2] > bb[5]) break;
+        float a0, a1, r0[3], r1[3];
+        sample_level(l0, q, d, &a0, r0); if (l1 != l0) sample_level(l1, q, d, &a1, r1); else { a1 = a0; memcpy(r1, r0, 12); }
+        float a = a0 + fr * (a1 - a0), r[3] = {r0[0] + fr * (r1[0] - r0[0]), r0[1] + fr * (r1[1] - r0[1]), r0[2] + fr * (r1[2] - r0[2])};
+        float step = 0.55f * diam, vl = vox * (float)(1 << (int)floorf(lf + 0.5f));
+        if (a > 1e-6f) {
+            float ac = fminf(a, 0.999f), ap = 1.0f - powf(1.0f - ac, step / vl);          /* VCT+: opacity per step */
+            float sc = ap / ac;
+            for (int c = 0; c < 3; c++) C[c] += (1 - A) * r[c] * sc;
+            A += (1 - A) * ap;
+        }
+        t += step;
+    }
+    out[0] = C[0]; out[1] = C[1]; out[2] = C[2];
+}
+
+static void gather(float maxd) {
+    const float cw[6] = {0.25f, 0.15f, 0.15f, 0.15f, 0.15f, 0.15f};
+    const float th = 0.577f;
+    for (int k = 0; k < 2; k++) {
+        Page *P = &pg[k]; size_t n = (size_t)P->w * P->h;
+#pragma omp parallel for schedule(dynamic, 64)
+        for (long o = 0; o < (long)n; o++) {
+            if (!P->cov[o]) continue;
+            float *p = &P->pos[o * 3], *nn = &P->nrm[o * 3];
+            /* tangent frame */
+            float a[3] = {fabsf(nn[0]) < 0.9f ? 1.f : 0.f, fabsf(nn[0]) < 0.9f ? 0.f : 1.f, 0.f};
+            float t1[3] = {nn[1] * a[2] - nn[2] * a[1], nn[2] * a[0] - nn[0] * a[2], nn[0] * a[1] - nn[1] * a[0]};
+            float l1 = sqrtf(t1[0] * t1[0] + t1[1] * t1[1] + t1[2] * t1[2]); for (int c = 0; c < 3; c++) t1[c] /= l1;
+            float t2[3] = {nn[1] * t1[2] - nn[2] * t1[1], nn[2] * t1[0] - nn[0] * t1[2], nn[0] * t1[1] - nn[1] * t1[0]};
+            float acc[3] = {0, 0, 0};
+            float o3[3] = {p[0] + nn[0] * vox * 0.9f, p[1] + nn[1] * vox * 0.9f, p[2] + nn[2] * vox * 0.9f};
+            for (int c = 0; c < 6; c++) {
+                float d[3];
+                if (c == 0) { d[0] = nn[0]; d[1] = nn[1]; d[2] = nn[2]; }
+                else {
+                    float ang = (c - 1) * 2.0f * 3.14159265f / 5.0f, s = 0.8660254f, cc = 0.5f;           /* 60 degrees off the normal */
+                    for (int j = 0; j < 3; j++) d[j] = cc * nn[j] + s * (cosf(ang) * t1[j] + sinf(ang) * t2[j]);
+                }
+                float r[3]; cone(o3, d, th, maxd, r);
+                for (int j = 0; j < 3; j++) acc[j] += cw[c] * r[j];
+            }
+            for (int j = 0; j < 3; j++) P->B[o * 3 + j] = acc[j];
+        }
+    }
+}
+
+int main(int argc, char **argv) {
+    if (argc < 3) { fprintf(stderr, "usage\n"); return 1; }
+    float albedo = argc > 4 ? atof(argv[4]) : 0.4f, maxd = argc > 5 ? atof(argv[5]) : 1500.f;
+    if (argc > 3) vox = atof(argv[3]);
+    FILE *f = fopen(argv[1], "rb"); char mg[4]; if (fread(mg, 1, 4, f) != 4 || memcmp(mg, "VCT1", 4)) return 2;
+    int32_t hd[2]; fread(bb, 4, 6, f); fread(hd, 4, 2, f); ntri = hd[0]; nlight = hd[1];
+    for (int k = 0; k < 2; k++) { int32_t d[2]; fread(d, 4, 2, f); pg[k].w = d[0]; pg[k].h = d[1]; }
+    for (int k = 0; k < 2; k++) { int32_t d[2]; fread(d, 4, 2, f); pg[k].mw = d[0]; pg[k].mh = d[1]; pg[k].mask = malloc((size_t)d[0] * d[1]); fread(pg[k].mask, 1, (size_t)d[0] * d[1], f); }
+    lights = malloc(sizeof(Light) * nlight); fread(lights, sizeof(Light), nlight, f);
+    tris = malloc(sizeof(Tri) * ntri); fread(tris, sizeof(Tri), ntri, f); fclose(f);
+    fprintf(stderr, "tris %d lights %d voxel %.0f albedo %.2f maxdist %.0f\n", ntri, nlight, vox, albedo, maxd);
+    raster(); direct(); voxelise(albedo); gather(maxd);
+    f = fopen(argv[2], "wb");
+    for (int k = 0; k < 2; k++) {
+        size_t n = (size_t)pg[k].w * pg[k].h; int32_t d[2] = {pg[k].w, pg[k].h}; fwrite(d, 4, 2, f);
+        fwrite(pg[k].D, 4, n * 3, f); fwrite(pg[k].B, 4, n * 3, f); fwrite(pg[k].cov, 1, n, f);
+    }
+    fclose(f);
+    return 0;
+}

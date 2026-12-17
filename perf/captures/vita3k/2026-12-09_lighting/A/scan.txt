@@ -1,0 +1,19 @@
+base fxthin_status                  487/124095  400/108866  157/29423   159/28551   217/53123   301/60955 
+r_vita_worldsort 0 fxthin_status    671/124893  665/123843  187/29227   192/42032   259/52801   351/59973 
+r_vita_worldsortbig 0 fxthin_statu  492/124509  402/109718  157/28311   140/42078   214/52525   307/60559 
+r_vita_worldmergekey 1 fxthin_stat  484/123589  408/109570  165/31073   163/28323   219/53041   302/60183 
+r_vita_worldmergekey 0 fxthin_stat  489/124635  477/122727  164/31337   146/40812   214/52975   303/60035 
+r_vita_lmprefetch 0 fxthin_status   487/126703  400/109500  162/30449   144/41828   207/52945   305/60695 
+r_vita_fastlmap 1 fxthin_status     489/124865  408/110726  163/31215   164/29163   213/53075   302/60175 
+r_lightMap 2 fxthin_status          281/65940   277/66186   115/18244    74/18870   116/29734   200/38154 
+
+step                               win   draws     d%     tris      t% | unlit  lmap probe  none | batch/f   wm/f cells  nat/f
+------------------------------------------------------------------------------------------------------------------------------
+base fxthin_status                   6     287    +0%    67502     +0% |   100   113    72     3 |     196     95   3.1    254   +0%
+r_vita_worldsort 0 fxthin_status     6     388   +35%    72128     +7% |   102   206    76     4 |     271    171   3.2    336  +32%
+r_vita_worldsortbig 0 fxthin_statu   6     285    -1%    69617     +3% |    93   116    73     4 |     193     95   3.2    250   -2%
+r_vita_worldmergekey 1 fxthin_stat   6     290    +1%    67630     +0% |   102   113    72     3 |     198     94   3.1    254   +0%
+r_vita_worldmergekey 0 fxthin_stat   6     299    +4%    72087     +7% |   100   119    76     4 |     196     95   3.2    251   -1%
+r_vita_lmprefetch 0 fxthin_status    6     284    -1%    70353     +4% |    91   116    73     4 |     204     98   3.2    263   +3%
+r_vita_fastlmap 1 fxthin_status      6     290    +1%    68203     +1% |   102   113    72     4 |     200     96   3.1    258   +2%
+r_lightMap 2 fxthin_status           6     177   -38%    39521    -41% |    98     0    76     4 |     206     99   3.2    153  -40%
