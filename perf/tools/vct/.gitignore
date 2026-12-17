@@ -1,0 +1,6 @@
+# batch_bake.py: built bakers, local settings and output
+pt_bake
+vct_bake
+*.exe
+bake_settings.ini
+baked/
