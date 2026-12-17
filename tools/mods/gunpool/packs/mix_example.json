@@ -1,0 +1,167 @@
+{
+ "id": "gunpool_mix",
+ "name": "GUN POOL MIX",
+ "author": "Weapons from the Cheese Cube, PORT and Nuketown Zombies custom maps (wonder weapon scripts by Shippuden1592); pack by Claude",
+ "desc": "Your own pick of box guns from three custom maps on every original map (BO2: 870 MCS, AN-94, B23R, DSR 50, Skorpion EVO, Five-Seven, HAMR, PDW-57, SCAR-H, MTAR, M1927, M8A1, Ray Gun Mark II; BO3: KN-44, 205 Brecci, KT-4, PPSh-41; MW2: Intervention, M240, Paralyzer) plus stock guns you chose. Pack-a-Punch works. Guns only.",
+ "stock": "/tmp/w/stock",
+ "zones": [
+  {
+   "src": "/tmp/x/cc/cheese_cube",
+   "zmap": "/tmp/w/zmap/cheese.zmap",
+   "guns": {
+    "870mcs": [
+     "shotgun"
+    ],
+    "an94": [
+     "assault"
+    ],
+    "beretta93r": [
+     "pistol"
+    ],
+    "dsr50": [
+     "sniper"
+    ],
+    "evoskorpion": [
+     "smg"
+    ],
+    "fiveseven": [
+     "pistol"
+    ],
+    "hamr": [
+     "mg"
+    ],
+    "pdw57": [
+     "smg"
+    ],
+    "scar": [
+     "assault"
+    ],
+    "tar21": [
+     "assault"
+    ],
+    "thompson": [
+     "smg"
+    ],
+    "xm8": [
+     "assault"
+    ],
+    "raygun_mark2": [
+     "pistol",
+     10000
+    ]
+   },
+   "alias_re": "^(fly_|wpn_|weap_|ww_)",
+   "empty_re": "^(vehicle_|c_zom_player|p6_zm_vending|.*perk_bottle|c_t7_)"
+  },
+  {
+   "src": "/tmp/x/port/port",
+   "zmap": "/tmp/w/zmap/port.zmap",
+   "guns": {
+    "arak": [
+     "assault"
+    ],
+    "gator": [
+     "shotgun"
+    ],
+    "kt4": [
+     "launcher"
+    ],
+    "t7ppsh": [
+     "smg"
+    ]
+   },
+   "alias_re": "^(weap_|fly_|rk5_|hg40_|t7ppsh_|kuda_|pkmk2_|ffar_|kt4_|mk3_|wpn_)",
+   "empty_re": "^(vehicle_|c_zom_player|p6_zm_vending|t6_wpn_zmb_perk_bottle_|bo3_widows|bo3_t7_ww_grenade|wpn_t7_zmb_dlc2_mirg|c_t7_)"
+  },
+  {
+   "src": "/tmp/x/nt/nuketown",
+   "zmap": "/tmp/w/zmap/nt.zmap",
+   "guns": {
+    "cheytac": [
+     "sniper"
+    ],
+    "m240": [
+     "mg"
+    ],
+    "slowgun": [
+     "pistol",
+     10
+    ]
+   },
+   "extra_weapons": [],
+   "alias_re": "^(weap_|fly_mgun_|zapgun_|cherry_explode$|fly_crossbow_explode$|ww_lp_end$)",
+   "empty_re": "^(vehicle_|bo3_|t6_wpn_zmb_perk_bottle_|c_zom_player|p6_zm_vending)",
+   "env": {
+    "KEEP_FX": "slowgun/slowgun_splash",
+    "KEEP_SOUND": "nuketown_sounds.all",
+    "SCRIPT_ANIMS": "/tmp/w/script_anims.txt"
+   }
+  }
+ ],
+ "files": {
+  "animtrees/generic_human.atr": "/tmp/ng/mods/nukeguns/animtrees/generic_human.atr",
+  "maps/shippuden_utility.gsc": "/tmp/ng/mods/nukeguns/maps/shippuden_utility.gsc",
+  "maps/_zombiemode_weap_slowgun.gsc": "/tmp/ng/mods/nukeguns/maps/_zombiemode_weap_slowgun.gsc"
+ },
+ "extra_gsc": "\tmaps\\_zombiemode_weapons::add_limited_weapon( \"slowgun_zm\", 1 );",
+ "main_end": "\tif ( !is_true( level.gunpool_mix_on ) )\n\t{\n\t\treturn;\n\t}\n\tmaps\\_zombiemode_weap_slowgun::init();\n",
+ "add_stock": [
+  [
+   "aug_acog_zm",
+   "aug_acog_mk_upgraded_zm"
+  ],
+  [
+   "famas_zm",
+   "famas_upgraded_zm"
+  ],
+  [
+   "galil_zm",
+   "galil_upgraded_zm"
+  ],
+  [
+   "python_zm",
+   "python_upgraded_zm"
+  ],
+  [
+   "l96a1_zm",
+   "l96a1_upgraded_zm"
+  ],
+  [
+   "g11_lps_zm",
+   "g11_lps_upgraded_zm"
+  ],
+  [
+   "ak74u_zm",
+   "ak74u_upgraded_zm"
+  ],
+  [
+   "commando_zm",
+   "commando_upgraded_zm"
+  ],
+  [
+   "cz75_zm",
+   "cz75_upgraded_zm"
+  ],
+  [
+   "mp5k_zm",
+   "mp5k_upgraded_zm"
+  ],
+  [
+   "mp40_zm",
+   "mp40_upgraded_zm"
+  ]
+ ],
+ "remove_stock": [
+  "hk21_zm",
+  "dragunov_zm",
+  "ithaca_zm",
+  "rottweil72_zm",
+  "hs10_zm",
+  "m14_zm",
+  "m16_zm",
+  "spas_zm",
+  "rpk_zm",
+  "fnfal_zm",
+  "spectre_zm"
+ ]
+}

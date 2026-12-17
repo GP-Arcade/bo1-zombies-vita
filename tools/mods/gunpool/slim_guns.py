@@ -23,9 +23,9 @@ for g in GUNS:
 KEEP_WEAPONS |= EXTRA_W
 _UNUSED = ({'microwavegundw_zm', 'microwavegundw_upgraded_zm', 'microwavegunlh_zm', 'microwavegunlh_upgraded_zm',
                  'microwavegun_zm', 'microwavegun_upgraded_zm'})
-KEEP_FX = set()
-KEEP_SOUND = set()
-SCRIPT_ANIMS = set()
+KEEP_FX = set(filter(None, os.environ.get('KEEP_FX', '').split(',')))
+KEEP_SOUND = set(filter(None, os.environ.get('KEEP_SOUND', '').split(',')))
+SCRIPT_ANIMS = set(open(os.environ['SCRIPT_ANIMS']).read().split()) if os.environ.get('SCRIPT_ANIMS') else set()
 # sound aliases kept: the guns' (weap_*, reload foley fly_mgun_*), the wonder weapon scripts' and their loop end
 ALIAS_KEEP = re.compile(ALIAS_ARG)
 
@@ -134,6 +134,7 @@ while True:
 
 # kept only because a kept asset points into them (shared strings): their geometry is left out
 import model_lowpoly
+model_lowpoly.DEDUP = bool(os.environ.get('DEDUP'))
 WS = float(os.environ.get('WSCALE', '0'))
 LPS = float(os.environ.get('LPS', '1'))
 if LPS != 1:
