@@ -3,13 +3,13 @@
 set -eu
 HERE=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 . "$HERE/common.sh"
-TID=$1; SECS=$2; EXTRA=\${3:-}; SHOT=\${4:-30}
-OUT=\${OUT:-/tmp/v3k_run_$TID}
+TID=$1; SECS=$2; EXTRA=${3:-}; SHOT=${4:-30}
+OUT=${OUT:-/tmp/v3k_run_$TID}
 CMD="$FS/ux0/app/$TID/bench/cmdline.txt"
 [ -x "$V3K/AppRun" ] || { echo "Vita3K not found: $V3K/AppRun" >&2; exit 2; }
 [ "$SECS" -gt 0 ] && [ "$SHOT" -gt 0 ] || { echo "seconds and screenshot interval must be positive" >&2; exit 2; }
 rm -rf "$OUT"; mkdir -p "$OUT/shots"
-export XDG_RUNTIME_DIR=\${XDG_RUNTIME_DIR:-/tmp/xdg}
+export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/tmp/xdg}
 mkdir -p -m 700 "$XDG_RUNTIME_DIR"
 RESTORE=0; XPID=; VPID=
 cleanup() {
@@ -26,7 +26,7 @@ if [ -n "$EXTRA" ]; then
   printf '\n%s\n' "$EXTRA" >> "$CMD"
 fi
 touch "$OUT/.start"
-DISP=:\${DISP:-77}
+DISP=:${DISP:-77}
 Xvfb "$DISP" -screen 0 1280x720x24 >/dev/null 2>&1 & XPID=$!
 sleep 2
 DISPLAY=$DISP "$V3K/AppRun" --frontend sdl -B Vulkan -r "$TID" > "$OUT/vita3k.log" 2>&1 & VPID=$!

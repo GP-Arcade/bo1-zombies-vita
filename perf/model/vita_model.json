@@ -1,0 +1,61 @@
+{
+  "holdout_error": {
+    "2026-12-08_exp1": "skipped: the other captures lack its resolution",
+    "2026-12-08_run1": "skipped: the other captures lack its resolution",
+    "cycle 1": {
+      "mean_pct": 2.6,
+      "n": 88,
+      "p90_pct": 5.8
+    },
+    "cycle 2": {
+      "mean_pct": 2.44,
+      "n": 88,
+      "p90_pct": 5.67
+    },
+    "cycle 3": {
+      "mean_pct": 2.25,
+      "n": 88,
+      "p90_pct": 4.65
+    }
+  },
+  "map_offsets_ms": {
+    "zombie_temple": {
+      "fps": 37.5,
+      "model_fps_before": 43.09,
+      "ms": 3.457,
+      "note": "Gisel's Vita: 37-38 fps at the very start of Shangri-La (2026-12-19). Counters: Vita3K spawn view, res 960, film 2, HD models on, no zombies.",
+      "run": "captures/vita3k/2026-12-09_effects/sl_orig_analysis",
+      "window": "6000-31000"
+    }
+  },
+  "params": {
+    "c0": 6.2138941149439315,
+    "c1": 0.537706149581398,
+    "c2": 0.025996104762203032,
+    "g0": 17.549090642996948,
+    "g1": 0.02215902482297857,
+    "g2": -0.015314554266616376,
+    "g3": 0.5186977673305514
+  },
+  "pipeline_error": {
+    "max_pct": 6.59,
+    "mean_pct": 1.76,
+    "n": 4
+  },
+  "train_error": {
+    "mean_pct": 2.27,
+    "n": 264,
+    "p90_pct": 5.29
+  },
+  "trained_on": [
+    "captures/2026-12-08_exp1/analysis/frameperf.csv",
+    "captures/2026-12-08_run1/analysis/frameperf.csv"
+  ],
+  "v3k_scale": 1.03,
+  "validation_pairs": [
+    [
+      "captures/vita3k/2026-12-08/chk_P1/analysis",
+      "captures/2026-12-08_exp1/analysis"
+    ]
+  ]
+}

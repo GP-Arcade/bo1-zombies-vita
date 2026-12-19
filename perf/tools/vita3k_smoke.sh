@@ -3,10 +3,10 @@
 set -u
 HERE=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 . "$HERE/common.sh"
-VPK=$1; TID=$2; SECS=\${3:-60}
-OUT=\${OUT:-/tmp/v3k_$TID}
+VPK=$1; TID=$2; SECS=${3:-60}
+OUT=${OUT:-/tmp/v3k_$TID}
 mkdir -p "$OUT"
-export XDG_RUNTIME_DIR=\${XDG_RUNTIME_DIR:-/tmp/xdg}
+export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/tmp/xdg}
 mkdir -p -m 700 "$XDG_RUNTIME_DIR"
 [ -x "$V3K/AppRun" ] || { echo "Vita3K not found: $V3K/AppRun" >&2; exit 2; }
 rm -rf "$FS/ux0/app/$TID"
