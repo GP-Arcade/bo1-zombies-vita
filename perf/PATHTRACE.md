@@ -198,3 +198,31 @@ repository, so run them from a checkout.
 | `render_view.py` | camera view of a scene lit by a bake (for comparison pictures) |
 | `compare_pt_vct.py` | runs every test above and writes `results.md` and the pictures |
 | `batch_bake.py`, `bake_drop.bat` | drag-and-drop batch baking of many zones, with `bake_settings.ini` |
+
+## Open sky and thin roof tests (2026-12-19)
+
+On 2026-12-17 VCT's bounce came out much brighter than the path tracer's on Shangri-La. Two causes were testable
+without game data: the x1.75 scale was fitted in closed rooms and might over-read where the sky is open, and the
+voxels might leak sunlight through the one-sided ground that sits over the map's interiors.
+`tools/vct/open_sky_test.py` builds those cases (lit floor or lit plain, unlit receivers, albedo 0.4, one bounce;
+path tracer at 1024 samples, two seeds) and compares the receivers' mean bounce:
+
+| scene | path tracer | VCT x1.75 | VCT / PT |
+|---|---|---|---|
+| closed room, lit floor | 0.0956 | 0.0693 | 0.72 |
+| same with a half-covered roof (slats) | 0.0956 | 0.0693 | 0.72 |
+| same with no roof (courtyard) | 0.0956 | 0.0693 | 0.72 |
+| alley (two tall walls, lit ground) | 0.0706 | 0.0641 | 0.91 |
+| one wall on a big lit plain | 0.1585 | 0.0960 | 0.61 |
+| closed unlit room under a sunlit plain, roof 0 / 4 / 8 / 16 / 32 units thick | 0.0000 | 0.0002 to 0.0003 | (no leak to speak of) |
+
+With `VCT_TYPE_SCALE=0.078,0.25,0.15` (as `batch_bake.py` uses) both bakers scale D the same way and the ratios
+stay the same (closed room 0.77, lone wall 0.60). A roof only changes the result with more than one bounce, since an
+unlit roof neither lights nor shades the walls on the first bounce.
+
+**Findings.** In these scenes VCT x1.75 is never brighter than the path tracer: it reads 9 to 39 % low, lowest where a
+surface sees a large lit area at grazing angles, and it does not leak through one-sided roofs. So neither the open sky
+nor thin ground explains the Shangri-La gap, which has to come from something in the real map's input (lights,
+masks or geometry), not from the gather itself. The path tracer matches every known answer, so it stays the
+recommended baker. Pinning down the Shangri-La gap needs that map's `scene.bin` (in the batch tool's
+`baked/work/zombie_temple/` folder on the PC).
