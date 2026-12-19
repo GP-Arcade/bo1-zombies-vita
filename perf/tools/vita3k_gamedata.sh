@@ -3,9 +3,9 @@
 set -eu
 HERE=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 . "$HERE/common.sh"
-SRC=\${1:-/mnt/project-files}
-SHACC=\${2:-}
-TMP=\${TMP:-\${TMPDIR:-/tmp}/bo1zombies-gamedata}
+SRC=${1:-/mnt/project-files}
+SHACC=${2:-}
+TMP=${TMP:-${TMPDIR:-/tmp}/bo1zombies-gamedata}
 mkdir -p "$TMP" "$FS/ux0/data" "$FS/ur0/data"
 set -- "$SRC"/bo1zombies.zip.0*
 [ -f "$1" ] || { echo "No split archives found in $SRC" >&2; exit 2; }
