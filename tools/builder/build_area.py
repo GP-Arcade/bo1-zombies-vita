@@ -48,6 +48,7 @@ import paths  # noqa: E402
 import objmesh  # noqa: E402
 import tools_version  # noqa: E402
 import check_area  # noqa: E402
+import check_walk  # noqa: E402
 from zw import K_INLINE, K_INSERT, K_OFFSET, K_ALIAS  # noqa: E402
 
 SURF = 80
@@ -1332,6 +1333,14 @@ def build(data, name, obj, rep=print, tex=128, spawn=None, shade=True, skip_draw
 
     # ---- start points
     p, spots = find_spawn(cpos, ctris, cn, mesh.tri_m[ctake], mesh, (lo, hi), rep, spawn)
+    if check is not None:
+        # what will play wrong: drawn floor with no collision, undrawn ramps, a start in a wall (check_walk.py)
+        t4 = time.time()
+        dsel = np.nonzero(good & draw_m[mesh.tri_m])[0]
+        wl, _ = check_walk.check_walk(mesh.pos, tv[dsel], cpos, ctris, spawn=np.asarray(p, float),
+                                      draw_mat=mesh.tri_m[dsel], names=mesh.materials)
+        check += [""] + wl
+        rep("check: %s (%.0f s)" % (wl[0], time.time() - t4))
     if me and src.ptr(me + 4):
         text = src.string(src.ptr(me + 4)).decode("latin-1")
         text, moved = move_starts(text, spots)
